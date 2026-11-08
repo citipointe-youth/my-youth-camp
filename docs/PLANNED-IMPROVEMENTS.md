@@ -7,6 +7,19 @@ without going through clarifying questions first.
 
 ---
 
+## 2026-11-09 status of the 7 Nov round (docs tidy)
+
+The architecture round is fully shipped: Phase A `camp-v151` (6e44f59), Phase B `camp-v152` (faf06d1), Phase C C1-C16 `camp-v153` to `camp-v157` (C16 937738b), final patch `camp-v158` (be3e29c, rollback 937738b). The Phase A and B "Deferred" sections below are historical except the items listed here as still OPEN.
+
+Still OPEN (from `camp-arch-2026-11-07/REPORT.md`):
+- Left out by ruling: S5 (split index.html), D5 (atomic wipe/restore; Reset logs is not atomic), A5 (one audited-reveal module), P5 (delete `departed`), A4 (route floors as data, 104 routes).
+- Optional DDL: drop `zones`/`groups` tables and `people.group_id` (0 rows). I3 name normalisation, I1 `needsReview` latch, A3 lock vs PATCH: all need a ruling.
+- Tom's checks: first real check-in after Phase B saved (most important); phone checks for A, B, C1/C11, C15 and the camp-v158 items; load-test check-in bursts before next camp; fresh export before the next Reset logs (~8,300 rows); watch the deleteAll cascade at New Year (CR-P2).
+- Known nits: pulse "Show all" clears saved filters; no "cancelled" hint on search row for a student cancelled after arrival; prayer profile shows "Sign out of camp"; NIT-1 banner reset duplicated, NIT-2 prayer phone masked then nulled, NIT-3 CR-M1 labels every refusal "cancelled"; 70 extra 'in' events from 28 Sep inflate export totals; payment standing has 6 states but the SPA reads only "owing"; 3-file import body not measured against Vercel 4.5 MB.
+- CLOSED: console `WARNING_CODES` for `absent-kept-needs-review` / `ticket-possible-match` (done 7 Nov); SettingsService intents (D4); B-1 race (P3+D2).
+
+---
+
 ## 2026-11-07 — Deferred from the camp architecture round (Phase B, `camp-v152`) — OPEN
 
 Source: `src/camp-arch-2026-11-07/build/b-*.md`. None is a defect in what shipped.

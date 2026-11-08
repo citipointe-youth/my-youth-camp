@@ -622,6 +622,22 @@ tolerate absence via `?? false`.
 
 ## Symptom router (fastest path)
 
+### 2026-11-07 — architecture round (`camp-v151` to `camp-v158`): known behaviours, not bugs (source: round `REPORT.md` section 7)
+
+| Symptom | Go to |
+|---|---|
+| **A check-in tap "vanishes" or a red banner names a student** | By design (B-17): only a 4xx drops a tap. 5xx/429/timeout stays queued (`ycp_ciq_<login>`, backoff 30 s to 5 min, over 48 h old is named and not sent). Never add a refusal to the `checkIn` intent in `presence.ts`. |
+| **Signed-out camper signed back in / presence reverted after an edit** | Presence is written only via `IPersonRepository.transition`/`transitionMany`/`clearPresence`; a plain `save`/PATCH/import must not touch it (`PERSON_UPDATE_COLS`, `keepPresence()`). Contract tests in `src/repositories/contract/`. |
+| **Reset / Reset logs / New Year refused** | Needs an audit workbook export after the last wipe (A-2); each wipe nulls `lastExportedAt` via `patchSingleton`. Reset logs deletes ~8,300 history rows. |
+| **Data Import stops with a missing-consent-column error** | Intended hard stop (consents are tri-state). It also makes the 11.1 daily job fail loudly if Elvanto drops a consent column. |
+| **Absent person kept after Form import, listed "needs review"** | Intended (Q12): anyone with ticket/invoice/payment data, including a hand-set paymentStatus, is kept. The `absent-kept-needs-review` list is uncapped. Fuzzy Ticket/billing-name matches are never applied (orphan created, `ticket-possible-match`). |
+| **Offline sheet import refused** | Director/admin only, at-camp only (disabled with a note before camp). A person cancelled mid-import counts as `cancelledSkipped`. |
+| **Prayer or firstAid sees blank/null phone, money or blue-card fields** | By design (T-1, 7 Nov): server masks parent phone, guardian name and camper mobile for prayer; money fields null for both. |
+| **Offline reopen after login expiry boots in pre-camp** | Known limit L1. Also: a tap in flight at expiry may send twice (server dedupes); a timed-out tap holds the queue until its retry (L-2). |
+| **3-file Data Import preview fails** | The SPA falls back from `POST /import/batch` to per-file preview on a 404 (CR-N2). The 3-file body was never measured against Vercel's 4.5 MB limit. |
+| **Pulse "Show all" cleared saved filters / cancelled student shows no hint on search row / prayer profile shows "Sign out of camp"** | Known nits from the round report, unfixed. |
+| **A rare 5xx on cancel (bulk deadlock)** | The two-step cancel PATCH converges on retry. |
+
 ### 2026-10-01 — `camp-v142` pulse / first-aid filter / Student Edit overrides
 
 | Symptom | Go to |
