@@ -28,7 +28,6 @@ export interface User {
    * contact email (which lives on Person/Church, unchanged).
    */
   username: string;
-  mobile?: string;
   role: UserRole;
   churchId?: string | null;
   churchName?: string | null;

@@ -7,7 +7,6 @@ export function toChurch(row: Record<string, unknown>): Church {
     id: row['id'] as string,
     name: row['name'] as string,
     zone: row['zone'] as Church['zone'],
-    contactPhone: (row['contact_phone'] as string | null) ?? undefined,
     accommodationOverride: (row['accommodation_override'] as Church['accommodationOverride']) ?? null,
     accommodationPerRegistration: row['accommodation_per_registration'] === true,
     contacts: (row['contacts'] as Church['contacts']) ?? {
@@ -24,7 +23,6 @@ export function churchColumns(c: Church): Record<string, unknown> {
     id: c.id,
     name: c.name,
     zone: c.zone,
-    contact_phone: c.contactPhone ?? null,
     accommodation_override: c.accommodationOverride ?? null,
     accommodation_per_registration: c.accommodationPerRegistration ?? false,
     contacts: c.contacts,
@@ -34,7 +32,7 @@ export function churchColumns(c: Church): Record<string, unknown> {
 }
 
 const UPDATE_COLS = [
-  'name', 'zone', 'contact_phone', 'accommodation_override', 'accommodation_per_registration', 'contacts', 'updated_at',
+  'name', 'zone', 'accommodation_override', 'accommodation_per_registration', 'contacts', 'updated_at',
 ] as const;
 
 export class SupabaseChurchRepository implements IChurchRepository {

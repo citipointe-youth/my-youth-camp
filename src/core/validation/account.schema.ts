@@ -13,7 +13,6 @@ export const CreateUserSchema = z.object({
   // last name rather than forcing a duplicated/placeholder one.
   lastName: z.string().default('').transform(cleanText),
   username: usernameField,
-  mobile: z.string().optional(),
   role: z.enum(USER_ROLES),
   churchId: z.string().nullable().optional(),
   churchName: z.string().nullable().optional(),
@@ -30,7 +29,6 @@ export const UpdateUserSchema = z.object({
   firstName: z.string().min(1).optional(),
   lastName: z.string().optional(),
   username: usernameField.optional(),
-  mobile: z.string().optional(),
   role: z.enum(USER_ROLES).optional(),
   churchId: z.string().nullable().optional(),
   churchName: z.string().nullable().optional(),
@@ -66,7 +64,6 @@ export type ImportPasswordsInput = z.infer<typeof ImportPasswordsSchema>;
 export const CreateChurchWithAccountSchema = z.object({
   churchName: z.string().min(1),
   zone: z.enum(ZONE_NAMES),
-  contactPhone: z.string().optional(),
   // Feature 2: a church now always gets TWO gender-scoped logins — b-<slug> (boys) and
   // g-<slug> (girls). `accountUsername`, when supplied, is the SLUG BASE for those two
   // usernames (else the church name is slugified). Passwords are auto-generated (Feature 6),
@@ -102,7 +99,6 @@ const ChurchContactsSchema = z.object({
 export const UpdateChurchSchema = z.object({
   name: z.string().min(1).optional(),
   zone: z.enum(ZONE_NAMES).optional(),
-  contactPhone: z.string().optional(),
   contacts: ChurchContactsSchema.optional(),
   // Applied to STUDENTS at import time only (see Church.accommodationOverride).
   accommodationOverride: z.enum(ACCOMMODATION_KINDS).nullable().optional(),

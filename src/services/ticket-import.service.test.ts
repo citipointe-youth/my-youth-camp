@@ -43,12 +43,11 @@ function person(over: Partial<Person> = {}): Person {
     gender: 'other',
     dateOfBirth: null,
     grade: null,
-    school: null,
     kind: 'youth',
     churchId: 'c1',
     churchName: 'Victory',
     zone: 'Yellow',
-    groupId: null,
+   
     mobile: null,
     email: null,
     suburb: null,

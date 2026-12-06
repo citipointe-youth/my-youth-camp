@@ -103,7 +103,6 @@ export interface CamperDto {
   churchId: string;
   churchName: string;
   zone: string;
-  groupId: string | null;
   mobile: string | null;
   gender: Person['gender'];
   grade: Person['grade'];
@@ -273,7 +272,6 @@ export function toCamperDto(p: Person, actor: Actor): CamperDto {
     churchId: p.churchId,
     churchName: p.churchName,
     zone: p.zone,
-    groupId: p.groupId ?? null,
     mobile: p.mobile ?? null,
     gender: p.gender,
     grade: p.grade ?? null,

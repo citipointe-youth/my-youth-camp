@@ -50,7 +50,7 @@ describe('dashboard cache seam (D3)', () => {
   });
 
   it('every other write path flushes it through the wrapped repos', async () => {
-    expect(await flushes((c) => c.services.person.update(admin, 'x', { school: 'Hill' } as Partial<Person>))).toBe(true);
+    expect(await flushes((c) => c.services.person.update(admin, 'x', { suburb: 'Hill' } as Partial<Person>))).toBe(true);
     expect(await flushes((c) => c.services.person.update(admin, 'x', { lifecycle: 'cancelled' } as Partial<Person>))).toBe(true);
     expect(await flushes((c) => c.services.person.create(admin, {
       firstName: 'N', lastName: 'K', gender: 'male', churchId: 'c1', churchName: 'Victory', zone: 'Yellow' } as never))).toBe(true);

@@ -67,14 +67,12 @@ export interface Person {
   gender: Gender;
   dateOfBirth?: string | null;
   grade?: Grade | null;
-  school?: string | null;
   kind: PersonKind;
 
   // ----- affiliation -----
   churchId: ID;
   churchName: string;
   zone: string;
-  groupId?: string | null;
 
   // ----- contact + care (ordinary data per D1) -----
   mobile?: string | null;

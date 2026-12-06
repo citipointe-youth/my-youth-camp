@@ -42,8 +42,8 @@ describe('B-1 presence column split', () => {
     const repo = await repoWith(P({ id: 'x', lifecycle: 'cancelled', cancelledAt: now,
       checkInHistory: [{ id: 'c0', sessionId: 's', sessionLabel: 'S', type: 'in', leaderId: 'u', timestamp: now }],
       signOutHistory: [{ id: 'so0', type: 'in', ...ev }] }));
-    await repo.save(P({ id: 'x', cancelledAt: null, checkInHistory: [], signOutHistory: [], school: 'New' }));
-    expect((await repo.findById('x'))!).toMatchObject({ cancelledAt: now, school: 'New', lifecycle: 'cancelled' });
+    await repo.save(P({ id: 'x', cancelledAt: null, checkInHistory: [], signOutHistory: [], suburb: 'New' }));
+    expect((await repo.findById('x'))!).toMatchObject({ cancelledAt: now, suburb: 'New', lifecycle: 'cancelled' });
     expect((await repo.findById('x'))!.checkInHistory).toHaveLength(1);
     expect((await repo.findById('x'))!.signOutHistory).toHaveLength(1);
   });
