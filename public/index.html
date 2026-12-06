@@ -6500,7 +6500,7 @@ function accomGroups(regs){
    A→Z, rooms in natural order (E2 before E10); tint cycles `_ROOM_TINTS` by alphabetical position.
    Nothing is stored — renaming a room is what moves it. DISPLAY ONLY: grow/shrink/freeze read the
    placement map's order, never this list's, so re-ordering cannot change who goes where. */
-const _ROOM_TINTS=[['#2563eb','#eef4ff'],['#16a34a','#edf9f1'],['#d97706','#fff6e6'],['#9333ea','#f6effe'],['#0891b2','#e9f8fb'],['#db2777','#fdeef5'],['#65a30d','#f3f9e8'],['#475569','#f1f4f7']];
+const _ROOM_TINTS=[['var(--zone-blue)','#eef4ff'],['#16a34a','#edf9f1'],['#d97706','#fff6e6'],['#9333ea','#f6effe'],['#0891b2','#e9f8fb'],['#db2777','#fdeef5'],['#65a30d','#f3f9e8'],['#475569','#f1f4f7']];
 function _roomNat(x,y){return String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});}
 // Building = text before the first "-", spaces around it optional ("CHC-E1" = "CHC - E1"). Grouping
 // ignores capitals and extra spaces ("chc  - E1" joins CHC); the heading shows the spelling most
