@@ -81,7 +81,7 @@ for (const r in vm.runInContext('NAV', ctx)) for (const m of ['pre-camp', 'at-ca
   for (const m of ['pre-camp', 'at-camp']) { c2.CAMP_MODE = m; c2.ACTOR = { role: 'church' }; ok(c2._homeMoreHtml() === '', 'church: no More ' + m); }
   c2.CAMP_MODE = 'pre-camp'; c2.ACTOR = { role: 'zoneLeader' }; ok(c2._homeMoreHtml() === '', 'zone pre-camp: no More');
   c2.ACTOR = { role: 'director' }; ok((c2._homeMoreHtml().match(/class="tile"/g) || []).length === 2, 'director pre-camp: 2 tiles');
-  c2.CAMP_MODE = 'at-camp'; c2.ACTOR = { role: 'admin' }; ok((c2._homeMoreHtml().match(/class="tile"/g) || []).length === 6 && /gotoTab\('checkin'\)/.test(c2._homeMoreHtml()), 'admin at camp: 6 tiles, check-in first');
+  c2.CAMP_MODE = 'at-camp'; c2.ACTOR = { role: 'admin' }; ok((c2._homeMoreHtml().match(/class="tile"/g) || []).length === 6 && /openMore\('checkin'\)/.test(c2._homeMoreHtml()), 'admin at camp: 6 tiles, check-in first');
   c2.CAMP_MODE = 'pre-camp'; today = '2026-06-27'; c2.ACTOR = { role: 'admin' }; ok(c2._modeReminderHtml() === '', 'reminder: not before 3 days');
   today = '2026-06-28'; ok(/switchMode\(\)/.test(c2._modeReminderHtml()), 'admin reminder acts');
   c2.ACTOR = { role: 'director' }; const dr = c2._modeReminderHtml(); ok(/An admin switches/.test(dr) && !/onclick|button/.test(dr), 'director reminder is plain text');

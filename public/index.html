@@ -2928,6 +2928,8 @@ function buildTabs(){
     `<button class="tab" data-tab="${t.id}" onclick="gotoTab('${t.id}')"><span class="ic">${ic(t.icon)}</span>${t.label}${t.id==='checkin'?'<span class="tb" id="tabDue"></span>':''}${t.id==='notifs'?'<span class="tab-dot" id="tabDot"></span>':''}</button>`
   ).join('');
   _applyTabMarks();
+  // First aid and prayer have no Home, so the Notices dot is fed here (one read per build).
+  if(['firstAid','prayer'].includes(ACTOR.role))api('/notifications').then(_setNoticeDot).catch(()=>{});
   if(hb)hb.innerHTML='<button type="button" class="hdr-help" aria-label="Help and words" onclick="openHelp()">?</button>';
 }
 function openHelp(){if(STACK[STACK.length-1]!=='help')go('help');}
@@ -2993,6 +2995,7 @@ RENDER.home=async function renderHome(skipModeSync){
     api('/notifications').catch(()=>[]),
     isWide?api('/accounts/churches').catch(()=>[]):Promise.resolve([]),
   ]);
+  _setNoticeDot(feed);
   // Unacknowledged urgent notices (incident auto-alerts + human-sent) render on BOTH home
   // variants — incidents can be, and have been, logged pre-camp. 2026-07-27: the banner moved
   // off the top of the screen to just above the "Notices" heading, matching the at-camp home.
@@ -3193,8 +3196,9 @@ function _homeMoreHtml(){
   if(!ACTOR)return '';
   const m=navModel(ACTOR.role,CAMP_MODE).more;
   if(!m.length)return '';
-  return `<div class="lbl">More</div><div class="tiles more" id="homeMore">${m.map(t=>`<button type="button" class="tile" onclick="${t.id==='checkin'?"gotoTab('checkin')":`go('${t.id}')`}">${ic(t.icon)}<span class="l">${esc(t.label)}</span></button>`).join('')}</div>`;
+  return `<div class="lbl">More</div><div class="tiles more" id="homeMore">${m.map(t=>`<button type="button" class="tile" onclick="openMore('${t.id}')">${ic(t.icon)}<span class="l">${esc(t.label)}</span></button>`).join('')}</div>`;
 }
+function openMore(id){if(id==='checkin')gotoTab('checkin');else go(id);}
 function _homeRow(icon,label,onclick){return `<button type="button" class="hrow" onclick="${onclick}">${ic(icon)}<span>${esc(label)}</span><i>›</i></button>`;}
 // Pure: Now = the last item that has started, Next = the first that has not. Items need startTime 'HH:MM'.
 function _nowNext(items,hhmm){
@@ -3226,12 +3230,13 @@ function _modeReminderHtml(){
   const s=SETTINGS||{},start=s.startDate,end=s.endDate;if(!start)return '';
   const today=localDateISO(),admin=ACTOR.role==='admin';
   const days=Math.round((Date.parse(start+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5);
-  const row=(txt,click)=>click?`<button type="button" class="hrow remind" onclick="${click}"><span>${esc(txt)}</span><i>›</i></button>`:`<p class="remind">${esc(txt)}</p>`;
+  const row=(txt,act)=>act==='switch'?`<button type="button" class="hrow remind" onclick="switchMode()"><span>${esc(txt)}</span><i>›</i></button>`
+    :act==='export'?`<button type="button" class="hrow remind" onclick="go('adminData')"><span>${esc(txt)}</span><i>›</i></button>`:`<p class="remind">${esc(txt)}</p>`;
   if(CAMP_MODE==='pre-camp'&&days<=3&&(!end||today<=end)){
     const when=days>=0?`Camp starts ${dayFmt(start)}.`:`Camp started ${dayFmt(start)}.`;
-    return admin?row(when+' Switch to camp mode','switchMode()'):row(when+' An admin switches the app to camp mode.');
+    return admin?row(when+' Switch to camp mode','switch'):row(when+' An admin switches the app to camp mode.');
   }
-  if(CAMP_MODE==='at-camp'&&end&&today>end)return row(`Camp finished ${_dm(end)}. Export, then switch back`,"go('adminData')");
+  if(CAMP_MODE==='at-camp'&&end&&today>end)return row(`Camp finished ${_dm(end)}. Export, then switch back`,'export');
   return '';
 }
 // Unread dot on the Notices tab: any real notice newer than what this login last opened.
@@ -3333,7 +3338,7 @@ function dismissNotice(btn){
   try{localStorage.setItem(_DISMISS_KEY,JSON.stringify([...s]));}catch(e){}
   const box=document.getElementById('homeNotices');
   card.remove();
-  if(box&&!box.querySelector('.notice'))box.innerHTML='<p class="note-hint">All caught up — no notices right now.</p>';
+  if(box&&!box.querySelector('.notice'))box.innerHTML='<p class="empty-line">No notices yet.</p>';
 }
 
 /* ===== SPRINT 3: MY DAY, OVERSIGHT PULSE, tel: =====
@@ -3743,10 +3748,10 @@ async function markReg(id,patch){try{const u=await api('/registrants/'+id,{metho
 /* CODES */
 /* HELP / FAQ pre-camp */
 RENDER.help=async function(){
-  const faqs=await api('/faq');
-  paint('help',`<h3 class="sec" style="margin-top:2px">Frequently asked</h3>`+
+  const faqs=(await api('/faq').catch(()=>[]))||[];
+  paint('help',(faqs.length?`<h3 class="sec" style="margin-top:2px">Frequently asked</h3>`:'')+ // no heading over nothing (HM-Q11)
     faqs.map(f=>`<div class="faq-item"><div class="q" onclick="this.parentElement.classList.toggle('open')">${esc(f.question)}<span class="pm">+</span></div><div class="a">${esc(f.answer)}</div></div>`).join('')+
-    `<h3 class="sec">Words used in this app</h3><div class="card">
+    `<h3 class="sec"${faqs.length?'':' style="margin-top:2px"'}>Words used in this app</h3><div class="card">
       ${[['Check-in','Who is here for this session, twice a day. AM is morning, PM is afternoon.'],
         ['Sign in / sign out of camp','Arriving at or leaving the campsite. Use Sign out when a parent collects a child.'],
         ['Sign out (top of screen)','Leaves this app. It does not change anyone’s attendance.'],
@@ -3755,7 +3760,7 @@ RENDER.help=async function(){
         ['Sensitive note','Hidden from church logins. Zone leaders, directors, admins and the prayer team can read it.'],
         ['Testimony','A true story of something God did at camp.']]
         .map(w=>`<div class="kv2"><span class="k">${esc(w[0])}</span><span class="v" style="font-weight:400;text-align:right">${esc(w[1])}</span></div>`).join('')}</div>`
-  ,'Help & FAQ','Answers for the lead-up');
+  ,'Help & words','');
 };
 
 function _ciLabel(session){
@@ -5133,14 +5138,22 @@ RENDER.notifs=async function(sub){
     _renderPushCard();
     return;
   }
-  const feed=_noticeFeed(await api('/notifications'));
-  paint('notifs',`${canSend?`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>`:`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
-    ${feed.length?'':`<p class="note-hint">No ${CAMP_MODE==='pre-camp'?'pre-camp':'camp'} notices yet. Directors, zone leaders and admins can post camp, zone or church updates here.</p>`}${feed.map(n=>`<div class="ncard ${n.priority==='urgent'?'urgent':n.scope==='zone'?'zone':''}">
+  let raw;
+  try{raw=await api('/notifications');}
+  catch(e){paint('notifs',`<p class="err" role="alert">Could not load notices.</p><button class="btn ghost" onclick="RENDER.notifs()">Try again</button>`,'Notices','');return;} // a failed load is not "No notices yet."
+  const feed=_noticeFeed(raw);
+  // Opened: everything up to the newest notice is read (clears the dot on the Notices tab).
+  try{localStorage.setItem(_noticeSeenKey(),String(feed.reduce((m,n)=>Math.max(m,new Date(n.scheduledFor||n.createdAt).getTime()||0),0)));}catch(e){}
+  _setNoticeDot([]);
+  // First aid and prayer read only: no Send, no Sent/Scheduled switch, no "who sends" line (L7.4 allows read + push).
+  const readOnly=['firstAid','prayer'].includes(ACTOR.role);
+  paint('notifs',`${canSend?`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>`:readOnly?'':`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
+    ${feed.length?'':`<p class="empty-line">No notices yet.</p>`}${feed.map(n=>`<div class="ncard ${n.priority==='urgent'?'urgent':n.scope==='zone'?'zone':''}">
       <div class="ntop"><span class="ntag">${n.scope==='camp'?icSm('diamond')+' Camp-wide':n.scope==='church'?'Church':esc(n.zone||'')+' Zone'}</span>
       ${n.priority==='urgent'?'<span class="ntag" style="background:#fdecec;color:var(--bad)">Urgent</span>':''}
       <span class="ntime">${dtFmt(n.createdAt)}</span></div>
       <div class="ntitle">${esc(n.title)}</div><div class="nbody">${esc(n.body)}</div>
-      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>${canDel(n)?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices',CAMP_MODE==='pre-camp'?'Pre-camp updates':'Camp & zone updates');
+      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>${canDel(n)?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices','');
   // Async, self-contained, and writes only into the `#pushCard` div painted above.
   _renderPushCard();
 };
@@ -11643,7 +11656,7 @@ function _pushOn(){
      ⚠ Do NOT cut the lock-screen line or the "no names" line to shorten this further — those
      two are the actual substance of the consent, not decoration. */
   modal(`<h3>Alerts on this device</h3>
-    <p class="sub" style="margin:8px 0 14px">You&rsquo;ll be alerted for <b>urgent</b> notices, urgent incidents (leadership only), and when your check-in window is closing. Ordinary notices don&rsquo;t buzz.
+    <p class="sub" style="margin:8px 0 14px">${['firstAid','prayer'].includes(ACTOR.role)?'You&rsquo;ll be alerted for <b>urgent</b> camp-wide notices.':'You&rsquo;ll be alerted for <b>urgent</b> notices, urgent incidents (leadership only), and when your check-in window is closing.'} Ordinary notices don&rsquo;t buzz.
       <br><br>Alerts <b>never include a student&rsquo;s name</b> or any detail &mdash; just &ldquo;open the app&rdquo;. They can show on your lock screen.
       <br><br>Turning this off here removes the device registration.</p>
     <button class="btn" onclick="_pushConsentGo()">Turn on alerts</button>
