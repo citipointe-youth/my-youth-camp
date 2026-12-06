@@ -8593,7 +8593,7 @@ const _churchAccts=churchId=>(window._allUsers||[]).filter(u=>u.role==='church'&
   .sort((a,b)=>String(a.genderScope||'').localeCompare(String(b.genderScope||'')));
 const _churchDualAcct=churchId=>(window._allUsers||[]).find(u=>u.role==='church'&&u.churchId===churchId&&u.isDualGenderLogin);
 const _churchPrefix=cu=>cu.genderScope==='male'?'b-':cu.genderScope==='female'?'g-':'';
-const _OVERRIDE_TIP='When set, EVERYONE from this church — students and leaders — is switched to this accommodation type on the next registration upload — use it to correct wrong ticket purchases. Leave as "No override" if this ministry deliberately splits ticket types (e.g. seniors buy classroom).';
+const _OVERRIDE_TIP='When set, everyone from this church, students and leaders, is switched to this accommodation type on the next registration upload. Use it to correct wrong ticket purchases. Leave as "No override" if this ministry deliberately splits ticket types (e.g. seniors buy classroom).';
 function editLeaderName(id){const u=_findUser(id);
   modal(`<h3>Account Info</h3>
     <label>Name</label><input class="fld" id="enName" placeholder="Full name" value="${esc(((u.firstName||'')+' '+(u.lastName||'')).trim())}">
@@ -8622,12 +8622,12 @@ function editChurchName(id){const c=_findChurch(id);
   const base=accts.length?_churchUserBase(accts[0].username):'';
   modal(`<h3>Account Info</h3>
     <label>Church name</label><input class="fld" id="ecnName" value="${esc(c.name||'')}">
-    <div class="warnbox" style="margin-top:8px">${icSm('alert')} Must match the registration export exactly — registrations are matched by name.</div>
-    ${accts.length?`<label>Login username ${helpTip('One username for the church. Both logins are updated together — the boys account becomes b-<name> and the girls account g-<name>, so they can never collide.')}</label>
+    <div class="warnbox" style="margin-top:8px">${icSm('alert')} Must match the registration export exactly. Registrations are matched by name.</div>
+    ${accts.length?`<label>Login username ${helpTip('One username for the church. Both logins are updated together. The boys account becomes b-<name> and the girls account g-<name>, so they can never collide.')}</label>
       <input class="fld" id="ecnUser" value="${esc(base)}" autocapitalize="none" autocorrect="off" spellcheck="false">
       <p class="note-hint" style="margin:5px 0 0">Logins: <b id="ecnPrev"></b></p>`
       :'<p class="note-hint" style="margin:6px 0 0">No login account for this church yet.</p>'}
-    <label>Zone ${helpTip('Changing zone here does not move students already imported for this church — they keep their current zone until you re-upload the registration CSV. Both gender logins move together.')}</label>${zoneSel('ecnZone',c.zone)}
+    <label>Zone ${helpTip('Changing zone here does not move students already imported for this church. They keep their current zone until you re-upload the registration CSV. Both gender logins move together.')}</label>${zoneSel('ecnZone',c.zone)}
     <button class="btn" style="margin-top:10px" onclick="saveChurchName('${id}')">Save</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>
     <button class="btn outred" style="margin-top:14px" onclick="closeModal();delChurch('${id}')">${icSm('trash')} Delete church and both logins</button>`);
@@ -8716,7 +8716,7 @@ async function addDualLogin(churchId){
   catch(e){toast(e.message||'Could not create dual-gender login');return;}
   await _rAccts();
   modal(`<h3>Dual-gender login created</h3>
-    <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now — the “Start of season: new passwords for everyone” card will regenerate it later, but this is the only time it's shown here.</p>
+    <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now. The “Start of season: new passwords for everyone” card will regenerate it later, but this is the only time it's shown here.</p>
     <div>Username <b>${esc(res.credential.username)}</b></div><div>Password <b>${esc(res.credential.password)}</b></div>
     <button class="btn" style="margin-top:10px" onclick="closeModal()">Done</button>`,{wipe:1});
 }
@@ -8754,13 +8754,13 @@ async function _pwRandomiseExport(endpoint,filenamePrefix,noneMsg,toastVerb){
   try{await _rAccts();}catch(_){/* UI refresh only — export already succeeded */}
 }
 async function randomizeChurchPasswords(){
-  if(!await confirmSheet({title:'Issue new passwords for ALL logins and download the list?',body:'Every church login AND every leadership login (director, zone leader, first aid, any extra admin) gets a new password. The only account left alone is the original admin — this one. Every other current password stops working immediately, so hand out the new CSV.',confirmLabel:'Re-randomise & download',danger:true}))return;
+  if(!await confirmSheet({title:'Issue new passwords for all logins and download the list?',body:'Every church login AND every leadership login (director, zone leader, first aid, any extra admin) gets a new password. The only account left alone is the original admin, this one. Every other current password stops working immediately, so hand out the new CSV.',confirmLabel:'Re-randomise & download',danger:true}))return;
   await _pwRandomiseExport('/accounts/churches/randomize-passwords','camp-passwords','No church accounts to export','New passwords issued and downloaded');
 }
 /* Church accounts ONLY — leadership logins (director/zone leader/first aid/any extra admin) are
    left completely alone. Same confirm-then-download-first shape as the all-accounts version. */
 async function randomizeChurchOnlyPasswords(){
-  if(!await confirmSheet({title:'Issue new passwords for CHURCH logins only and download the list?',body:'Every church login (boys/girls, every ministry) gets a new password. Leadership passwords — director, zone leader, first aid, any extra admin — are NOT changed and keep working. Every current church password stops working immediately, so hand out the new CSV.',confirmLabel:'Re-randomise & download',danger:true}))return;
+  if(!await confirmSheet({title:'Issue new passwords for church logins only and download the list?',body:'Every church login (boys/girls, every ministry) gets a new password. Leadership passwords, director, zone leader, first aid, any extra admin, are not changed and keep working. Every current church password stops working immediately, so hand out the new CSV.',confirmLabel:'Re-randomise & download',danger:true}))return;
   await _pwRandomiseExport('/accounts/churches/randomize-church-passwords','church-passwords','No church accounts to export','New church passwords issued and downloaded');
 }
 
@@ -8826,7 +8826,7 @@ function _pwUpPreview(r,fileName){
   const detail=_pwUpNote('alert','not matched to any account',r.unmatched)
     +_pwUpNote('alert','rejected as too short',(r.invalid||[]).map(i=>i.username))
     +_pwUpNote('alert','listed twice with different passwords, so left alone',r.duplicates)
-    +_pwUpNote('alert','skipped — the original admin is never changed this way',r.protectedSkipped)
+    +_pwUpNote('alert','skipped. The original admin is never changed this way',r.protectedSkipped)
     +_pwUpNote('alert','set, but the account is deactivated and still cannot log in',r.inactive);
   const confirm=r.willSet
     ? `<button class="btn" onclick="_pwUpConfirm()" style="margin-top:10px;width:100%">Set ${r.willSet} password${r.willSet===1?'':'s'}</button>`
@@ -8842,7 +8842,7 @@ async function _pwUpConfirm(){
   const csv=_pwUpCsv,seq=_pwUpSeq;
   if(!csv){toast('Choose the file again');return;}
   if(!await confirmSheet({title:'Set these passwords?',body:'Each listed account’s current password stops working immediately. Accounts not in the file are unchanged.',confirmLabel:'Set passwords',danger:true}))return;
-  if(seq!==_pwUpSeq){toast('A different file was loaded — check the preview and try again');return;}
+  if(seq!==_pwUpSeq){toast('A different file was loaded. Check the preview and try again');return;}
   const box=document.getElementById('pwUpResult');
   if(box)box.innerHTML='<div class="loading"><div class="spin"></div><div class="lt">Setting passwords…</div></div>';
   try{
@@ -8851,7 +8851,7 @@ async function _pwUpConfirm(){
     const detail=_pwUpNote('alert','not matched to any account',r.unmatched)
       +_pwUpNote('alert','rejected as too short',(r.invalid||[]).map(i=>i.username))
       +_pwUpNote('alert','listed twice with different passwords, so left alone',r.duplicates)
-      +_pwUpNote('alert','skipped — the original admin is never changed this way',r.protectedSkipped)
+      +_pwUpNote('alert','skipped. The original admin is never changed this way',r.protectedSkipped)
       +_pwUpNote('alert','set, but the account is deactivated and still cannot log in',r.inactive);
     if(box)box.innerHTML=`<div class="callbox">${icSm('check')} <b>${r.applied}</b> password${r.applied===1?'':'s'} set.</div>`+detail;
     toast('Passwords set ('+r.applied+')');
@@ -8873,7 +8873,7 @@ function bulkChurchUpdate(){
     // _churchAccts() (not a second inline filter) so the dual-gender login exclusion lives in
     // exactly one place.
     const accts=_churchAccts(c.id);
-    if(!accts.length)return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="font-weight:700;font-size:.82rem;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="sub" style="color:var(--bad)">No login account — add one first.</div></div>`;
+    if(!accts.length)return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="font-weight:700;font-size:.82rem;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="sub" style="color:var(--bad)">No login account. Add one first.</div></div>`;
     const base=_churchUserBase(accts[0].username);
     const pw=cu=>`<input class="fld ${cu.genderScope==='male'?'ch-m':'ch-f'}" data-bcp="${cu.id}" type="text" placeholder="${cu.genderScope==='male'?'boys':'girls'} password (blank = keep)" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" style="flex:1;margin:0">`;
     return `<div style="padding:8px 0;border-top:1px solid var(--line)">
@@ -8884,7 +8884,7 @@ function bulkChurchUpdate(){
       <div style="display:flex;gap:6px">${accts.map(pw).join('')}</div></div>`;
   }).join('');
   modal(`<h3>Bulk Church Update</h3>
-    <p class="sub" style="margin:2px 0 6px">Update usernames and passwords for several churches at once. The username is shared — saving it updates <b>b-name</b> and <b>g-name</b> together. Leave a password blank to keep the current one.</p>
+    <p class="sub" style="margin:2px 0 6px">Update usernames and passwords for several churches at once. The username is shared. Saving it updates <b>b-name</b> and <b>g-name</b> together. Leave a password blank to keep the current one.</p>
     <div style="max-height:54vh;overflow:auto;margin:4px 0 10px">${rows||'<p class="note-hint">No churches yet.</p>'}</div>
     <button class="btn" onclick="saveBulkChurch()">Save all</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
@@ -8957,7 +8957,7 @@ RENDER.adminAccom=async function(){
   // Item 23 (2026-07-28): a direct route from setup to the allocations map. Setting up rooms and
   // then placing groups in them is one continuous task, but the two screens had no link.
   paint('adminAccom',`<button class="btn" onclick="go('accom')">${icSm('classroom')} Go to accommodation allocations ${icSm('arrowr')}</button>
-    <div class="infobox">Classrooms have a name &amp; capacity. Tent City is auto-distributed (7 per tent) — no setup needed. Name rooms <b>Building - Room</b> (e.g. <i>CHC - E1</i>) and they group and colour by building here and on the allocations screen.</div>
+    <div class="infobox">Classrooms have a name &amp; capacity. Tent City is auto-distributed (7 per tent). No setup needed. Name rooms <b>Building - Room</b> (e.g. <i>CHC - E1</i>) and they group and colour by building here and on the allocations screen.</div>
     <div class="card"><h3 class="sec" style="margin-top:0">Classrooms</h3>${tileGrid}</div>
     <div class="card"><div class="lbl" style="margin-top:0">Add a room</div>
       <div style="display:flex;gap:6px;align-items:flex-end">
@@ -9041,12 +9041,12 @@ RENDER.adminCloseOut=async function(){
   try{const s=await api('/settings');if(s&&s.defaultsSavedAt)defaultsSaved=dtFmt(s.defaultsSavedAt);}catch(e){}
   const defItem=defaultsSaved
     ? `<div class="kv" style="background:var(--consent-ok-bg);border:1px solid #a7f3d0;border-radius:10px;padding:9px 11px;margin-bottom:12px"><span class="k" style="color:#065f46">${icSm('check')} Defaults saved</span><span class="v" style="color:#065f46">${esc(defaultsSaved)}</span></div>`
-    : `<div class="warnbox" style="margin-bottom:12px">${icSm('alert')} <b>Defaults not saved yet.</b> Run <b>Save defaults</b> on the Data screen before rolling over — the rollover restores from that baseline. <button class="btn alt sm" style="margin-top:6px" onclick="go('adminData')">Go to Data</button></div>`;
+    : `<div class="warnbox" style="margin-bottom:12px">${icSm('alert')} <b>Defaults not saved yet.</b> Run <b>Save defaults</b> on the Data screen before rolling over. The rollover restores from that baseline. <button class="btn alt sm" style="margin-top:6px" onclick="go('adminData')">Go to Data</button></div>`;
   paint('adminCloseOut',`
     <div style="padding:12px 0 4px"><button class="btn ghost sm" onclick="_leaveForm(()=>go('adminData'))">${icSm('arrowl')} Back</button></div>
     <div class="card">
       <div class="lbl" style="margin-top:0">Close-out checklist</div>
-      <div class="note-hint" style="text-align:left;margin:-2px 0 12px">Before you roll over: make sure you've run <b>Save defaults</b> (on the Data screen) at least once this setup — the rollover restores your churches, accounts &amp; content from that baseline. If you haven't, it'll stop and send you there (nothing is purged).</div>
+      <div class="note-hint" style="text-align:left;margin:-2px 0 12px">Before you roll over: make sure you've run <b>Save defaults</b> (on the Data screen) at least once this setup. The rollover restores your churches, accounts &amp; content from that baseline. If you haven't, it'll stop and send you there (nothing is purged).</div>
       ${defItem}
       <div style="margin-bottom:14px">
         <label class="checkbox-label" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
@@ -9085,7 +9085,7 @@ async function doNewYear(){
         temps.map(t=>`<div class="kv"><span class="k">${esc(t.username)}</span><span class="v" style="font-family:monospace">${esc(t.tempPassword)}</span></div>`).join('')+
         '<p class="note-hint" style="color:#166534">Copy these now and share securely. They are also retained for your next compliance export (a "Temp Passwords" tab, included once then cleared). Leaders use them to sign in.</p></div>';
     }
-    modal(`<h3>Year ${esc(String(s.year||year))} — rolled over</h3>
+    modal(`<h3>Year ${esc(String(s.year||year))} rolled over</h3>
       <p>Camp data purged. Baseline restored. Mode set to pre-camp.</p>
       ${pwHtml}
       <button class="btn" style="margin-top:12px" onclick="closeModal();RENDER.admin()">Done</button>`,{wipe:1});
@@ -9096,7 +9096,7 @@ async function doNewYear(){
     // purged on this error path (the snapshot check runs before any delete).
     if(e.message&&e.message.toLowerCase().includes('snapshot')){
       modal(`<h3>Save your setup first</h3>
-        <p class="sub" style="margin:8px 0 14px">This rollover restores your churches, accounts, accommodation, FAQ, schedule &amp; devotionals from a saved baseline — but you haven't saved one yet. Nothing was changed. Go to <b>Data Export/Reset → Save defaults</b>, then come back and roll over.</p>
+        <p class="sub" style="margin:8px 0 14px">This rollover restores your churches, accounts, accommodation, FAQ, schedule &amp; devotionals from a saved baseline. But you haven't saved one yet. Nothing was changed. Go to <b>Data Export/Reset → Save defaults</b>, then come back and roll over.</p>
         <button class="btn" onclick="closeModal();go('adminData')">Go to Data &amp; Save defaults ${icSm('arrowr')}</button>
         <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
     }else if(e.message&&e.message.toLowerCase().includes('export')){
@@ -9130,16 +9130,16 @@ RENDER.adminSettings=async function(){
         </div>
         <label>At-camp check-in days (auto-generated)</label>
         <div id="stDaysPreview" class="sub" style="background:var(--surface-2);border-radius:10px;padding:9px 11px;font-size:.8rem;color:var(--accent-press)"></div>
-        <p class="note-hint">Setting the start date pre-fills the end date to the 4th day; adjust it as needed. Check-in days are generated from the range — one Morning and one Afternoon session per day. Moving the dates carries your schedule and devotionals across with them, day for day.</p>
+        <p class="note-hint">Setting the start date pre-fills the end date to the 4th day; adjust it as needed. Check-in days are generated from the range: one Morning and one Afternoon session per day. Moving the dates carries your schedule and devotionals across with them, day for day.</p>
         <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
-          <label>Site map ${helpTip('Shown behind the “Map” button on the home screen. Upload your venue map and crop it — pick a taller shape for a portrait map, wider for a landscape one.')}</label>
+          <label>Site map ${helpTip('Shown behind the “Map” button on the home screen. Upload your venue map and crop it. Pick a taller shape for a portrait map, wider for a landscape one.')}</label>
           <div id="stMapPreview">${_siteMapPreviewHtml(s.siteMapImage)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
             <button class="btn ghost sm" type="button" onclick="document.getElementById('stMapFile').click()">${icSm('upload')} ${s.siteMapImage?'Replace map':'Upload map'}</button>
             ${s.siteMapImage?`<button class="btn ghost sm" type="button" onclick="removeSiteMap()">${icSm('trash')} Remove map</button>`:''}
             <input type="file" id="stMapFile" accept="image/*" style="display:none" onchange="siteMapFileChosen(this)">
           </div>
-          <p class="note-hint" style="text-align:left">Saved as soon as you confirm the crop — you don't need to press Save Settings.</p>
+          <p class="note-hint" style="text-align:left">Saved as soon as you confirm the crop. You don't need to press Save Settings.</p>
         </div>
       </div>
     </details>
@@ -9158,7 +9158,7 @@ RENDER.adminSettings=async function(){
         </div>
         <p class="note-hint">On Day 1, arrival sign-in switches to daily check-in at the time above. <b>Auto</b> follows that time; <b>Sign-in</b> / <b>Check-in</b> force the phase across the whole app until set back to Auto.</p>
         <div class="tglrow" style="margin-top:14px">
-          <div><div class="tgl-l">Restrict church check-in to the open window ${helpTip('When on, church accounts can only record a check-in during the morning or afternoon window below, on an actual camp day. Zone leaders, directors and admin are never restricted.')}</div><div class="sub">Stops early/late check-ins from church accounts — toggle off any time.</div></div>
+          <div><div class="tgl-l">Restrict church check-in to the open window ${helpTip('When on, church accounts can only record a check-in during the morning or afternoon window below, on an actual camp day. Zone leaders, directors and admin are never restricted.')}</div><div class="sub">Stops early/late check-ins from church accounts. Toggle off any time.</div></div>
           <label class="tgl"><input type="checkbox" id="stChurchCheckinRestrict" ${s.churchCheckinTimeRestricted?'checked':''}><span class="track"></span></label>
         </div>
         <label style="margin-top:14px">Check-in windows (church accounts)</label>
@@ -9170,7 +9170,7 @@ RENDER.adminSettings=async function(){
         </div>
         <p class="note-hint">Windows apply only when the restriction above is on. Outside a window (or on a non-camp day) church check-ins are blocked with a friendly message.</p>
         <label style="margin-top:14px">Test the “still to check in” alert ${helpTip('Sends the real check-in warning to every church login right now, and a copy to you, without waiting for a camp day and the last hour of a window. Titled “(test)” so nobody mistakes it for the real thing. It counts each login’s genuinely outstanding students, so it also tells you whether the counting is right.')}</label>
-        <p class="note-hint" style="text-align:left">The real alert only fires on a camp day, inside a check-in window, in the last hour before it closes — so it can’t normally be rehearsed. This runs the same code now. Church logins with alerts turned on will get a phone notification.</p>
+        <p class="note-hint" style="text-align:left">The real alert only fires on a camp day, inside a check-in window, in the last hour before it closes, so it can’t normally be rehearsed. This runs the same code now. Church logins with alerts turned on will get a phone notification.</p>
         <button class="btn ghost sm" type="button" onclick="testCheckinWarning()">${icSm('bell')} Send test check-in alert</button>
       </div>
     </details>
@@ -9181,7 +9181,7 @@ RENDER.adminSettings=async function(){
           <label class="tgl"><input type="checkbox" id="stChurchLock" ${s.churchLoginLocked?'checked':''}><span class="track"></span></label>
         </div>
         <div class="tglrow">
-          <div><div class="tgl-l">Lock zone leader logins ${helpTip('Stops zone leader accounts signing in. People already signed in stay signed in until they log out or their session expires (up to 24 hours).')}</div><div class="sub">Manual only — toggle on or off whenever you need.</div></div>
+          <div><div class="tgl-l">Lock zone leader logins ${helpTip('Stops zone leader accounts signing in. People already signed in stay signed in until they log out or their session expires (up to 24 hours).')}</div><div class="sub">Manual only. Toggle on or off whenever you need.</div></div>
           <label class="tgl"><input type="checkbox" id="stZoneLock" ${s.zoneLeaderLoginLocked?'checked':''}><span class="track"></span></label>
         </div>
       </div>
@@ -9241,7 +9241,7 @@ let _mapCrop=null;
 function _siteMapPreviewHtml(src){
   return src
     ? `<img src="${esc(src)}" alt="Current site map" style="max-width:180px;width:100%;border-radius:12px;border:1px solid var(--line);display:block">`
-    : '<p class="note-hint" style="text-align:left;margin:0">No site map uploaded — the Map button is hidden from the home screen.</p>';
+    : '<p class="note-hint" style="text-align:left;margin:0">No site map uploaded. The Map button is hidden from the home screen.</p>';
 }
 function siteMapFileChosen(input){
   const file=input.files&&input.files[0];
@@ -9348,7 +9348,7 @@ async function _mapCropConfirm(){
   let dataUrl=canvas.toDataURL('image/png');
   if(dataUrl.length>_MAP_MAX_CHARS)dataUrl=canvas.toDataURL('image/jpeg',0.92);
   if(dataUrl.length>_MAP_MAX_CHARS)dataUrl=canvas.toDataURL('image/jpeg',0.8);
-  if(dataUrl.length>_MAP_MAX_CHARS){toast('That image is too large even after compression — try a smaller crop');return;}
+  if(dataUrl.length>_MAP_MAX_CHARS){toast('That image is too large even after compression. Try a smaller crop');return;}
   _mapCrop=null;closeModal();
   await _saveSiteMap(dataUrl);
 }
@@ -9403,7 +9403,7 @@ async function testCheckinWarning(){
     if(r.failed>0)bits.push(`${r.failed} failed to save`);
     toast(bits.join(' · '));
   }catch(e){
-    toast('Could not send the test — '+((e&&e.message)||'unknown error'));
+    toast('Could not send the test: '+((e&&e.message)||'unknown error'));
   }finally{
     _ckTestBusy=false;
   }
@@ -9528,7 +9528,7 @@ function _ensureXlsx(){
        "try exporting as CSV instead" was advice that could not be followed. The import screen
        offers a visible CSV upload of its own. */
     s.onload=()=>window.XLSX?resolve():reject(new Error('The spreadsheet engine failed to initialise'));
-    s.onerror=()=>{_xlsxLoading=null;reject(new Error('Could not load the spreadsheet engine — check your connection and try again.'));};
+    s.onerror=()=>{_xlsxLoading=null;reject(new Error('Could not load the spreadsheet engine. Check your connection and try again.'));};
     document.head.appendChild(s);
   });
   return _xlsxLoading;
@@ -9557,36 +9557,36 @@ function _xlsxToCsv(arrayBuffer){
    degrades to a prettified version of the code itself, so adding a server-side code without
    touching this file is safe (it just reads slightly worse until a label is added here). */
 const IMPORT_WARN_LABELS={
-  'missing-care-column':['Care column missing from the export — imports blank','critical'],
-  'church-would-be-created':['Unrecognised church — would be created','info'],
-  'church-created':['Unrecognised church — created','info'],
-  'unknown-grade':['Unrecognised school grade — left blank','review'],
-  'manual-allocation-ambiguous':['Manual allocation skipped — duplicate name/mobile','review'],
+  'missing-care-column':['Care column missing from the export. Imports blank','critical'],
+  'church-would-be-created':['Unrecognised church: would be created','info'],
+  'church-created':['Unrecognised church: created','info'],
+  'unknown-grade':['Unrecognised school grade: left blank','review'],
+  'manual-allocation-ambiguous':['Manual allocation skipped: duplicate name/mobile','review'],
   'manual-allocation-church-forced':['Church forced by manual allocation','info'],
   'accommodation-church-override':['Upgrade status undetermined (church override)','note'],
-  'duplicate-submission':['Duplicate submission — most recent won','review'],
-  'duplicate-submission-order-undetermined':['Duplicate submission — most recent COULD NOT be determined','critical'],
+  'duplicate-submission':['Duplicate submission: most recent won','review'],
+  'duplicate-submission-order-undetermined':['Duplicate submission: most recent could not be determined','critical'],
   'absent-but-retained':['Absent from file but KEPT (cancellation/refund/override)','info'],
   'absent-kept-needs-review':['kept (have a ticket or payment)','review'],
-  'absent-will-delete':['Absent from file — will be DELETED','critical'],
+  'absent-will-delete':['Absent from file: will be deleted','critical'],
   'absent-delete-truncated':['More deletions not listed individually','critical'],
-  'occurrence-mismatch':['Row occurrence does not match filter — skipped','info'],
-  'ticket-not-active':['Ticket status not Active — row skipped','info'],
-  'unknown-ticket-type':['Unrecognised ticket type — accommodation unchanged','review'],
-  'unknown-payment-status':['Unrecognised payment status — unchanged','review'],
-  'multiple-active-tickets':['Multiple active tickets — one kept','review'],
-  'unmatched-orphan-created':['No matching student — created as an orphan ("Needs review")','review'],
-  'ticket-possible-match':['Possible match — not applied, orphan created','review'],
+  'occurrence-mismatch':['Row occurrence does not match filter: skipped','info'],
+  'ticket-not-active':['Ticket status not Active: row skipped','info'],
+  'unknown-ticket-type':['Unrecognised ticket type: accommodation unchanged','review'],
+  'unknown-payment-status':['Unrecognised payment status: unchanged','review'],
+  'multiple-active-tickets':['Multiple active tickets: one kept','review'],
+  'unmatched-orphan-created':['No matching student: created as an orphan ("Needs review")','review'],
+  'ticket-possible-match':['Possible match: not applied, orphan created','review'],
   'multiple-occurrences':['Multiple event occurrences in one file','review'],
-  'no-financial-data':['No financial data in row — skipped','info'],
-  'billing-name-match-only':['Matched by billing-contact name only — verify the payer is the registrant','review'],
-  'billing-name-ambiguous':['Billing contact matches several people — invoice unmatched','review'],
-  'invoice-unmatched':['No matching person — invoice NOT imported','critical'],
-  'multiple-invoices-summed':['Multiple invoices for one person — amounts summed','review'],
-  'shared-invoice-split-by-price':['Shared invoice — split cleanly by ticket price','info'],
-  'shared-invoice-split-residual':['Shared invoice — split by the only resolvable price combination','info'],
-  'shared-invoice-split-equally':['Shared invoice — price unknown, split EQUALLY and flagged','review'],
-  'refund-likely':['Paid, then given a free place — refund likely','review'],
+  'no-financial-data':['No financial data in row: skipped','info'],
+  'billing-name-match-only':['Matched by billing-contact name only: verify the payer is the registrant','review'],
+  'billing-name-ambiguous':['Billing contact matches several people: invoice unmatched','review'],
+  'invoice-unmatched':['No matching person: invoice not imported','critical'],
+  'multiple-invoices-summed':['Multiple invoices for one person: amounts summed','review'],
+  'shared-invoice-split-by-price':['Shared invoice: split cleanly by ticket price','info'],
+  'shared-invoice-split-residual':['Shared invoice: split by the only resolvable price combination','info'],
+  'shared-invoice-split-equally':['Shared invoice: price unknown, split equally and flagged','review'],
+  'refund-likely':['Paid, then given a free place: refund likely','review'],
 };
 /* 'note' ranks BELOW 'info' so its group always sorts LAST — it is a standing fact the import
    cannot resolve and is not asking anyone to fix, not a quieter 'info'. Mirrors the severity
@@ -9654,12 +9654,12 @@ function _importExtraLine(type,r,formInBatch){
     const advice=near>=r.created?'Check the spelling in the "Possible match" warnings below.'
       :formInBatch?'Check the names in the Ticket List against the Form.'
       :'Import the <b>Form</b> file first so tickets attach to real students.';
-    return `${icSm('alert')} <b>${r.created}</b> ticket${r.created===1?'':'s'} didn't match an existing student — created as "Needs review". ${advice}`;
+    return `${icSm('alert')} <b>${r.created}</b> ticket${r.created===1?'':'s'} didn't match an existing student. Created as "Needs review". ${advice}`;
   }
   if(type==='invoices'){
     const parts=[];
     if(r.guessedAccommodationCount)parts.push(`${r.guessedAccommodationCount} accommodation type${r.guessedAccommodationCount===1?'':'s'} guessed from price`);
-    if(r.ambiguousGroupInvoices)parts.push(`${r.ambiguousGroupInvoices} invoice${r.ambiguousGroupInvoices===1?'':'s'} covered multiple people — split by ticket price`);
+    if(r.ambiguousGroupInvoices)parts.push(`${r.ambiguousGroupInvoices} invoice${r.ambiguousGroupInvoices===1?'':'s'} covered multiple people: split by ticket price`);
     if(r.unmatchedInvoices&&r.unmatchedInvoices.length)parts.push(`${r.unmatchedInvoices.length} invoice${r.unmatchedInvoices.length===1?'':'s'} couldn't be matched to anyone`);
     return parts.length?`${icSm('alert')} ${parts.join(' · ')}.`:null;
   }
@@ -9669,9 +9669,9 @@ function _importExtraLine(type,r,formInBatch){
    Full-screen viewer (#impGuide in the shell): one step per file, ‹/›+dots+swipe to flick,
    tap a screenshot to zoom (wide Elvanto strips are small on a phone at fit-width). */
 const IMPORT_GUIDE=[
-  {step:'Step 1 of 3 · Form export',cap:'In Elvanto open <b>Forms</b> › your camp registration form › <b>Submissions</b>. Press <b>Export</b> (top right) and pick <b>CSV</b> or <b>XLS</b>. This is the main roster file — students, churches, medical &amp; dietary all come from here.',imgs:[['/img/import-help/form-export.png','Elvanto Forms screen: Export button with the Choose Format (XLS / CSV) dialog open']]},
+  {step:'Step 1 of 3 · Form export',cap:'In Elvanto open <b>Forms</b> › your camp registration form › <b>Submissions</b>. Press <b>Export</b> (top right) and pick <b>CSV</b> or <b>XLS</b>. This is the main roster file: students, churches, medical &amp; dietary all come from here.',imgs:[['/img/import-help/form-export.png','Elvanto Forms screen: Export button with the Choose Format (XLS / CSV) dialog open']]},
   {step:'Step 2 of 3 · Ticket List',cap:'Open <b>Events</b> › your camp event › the <b>Invoices &amp; Tickets</b> tab, then press the green <b>Export</b> button. In the popup choose <b>Ticket List</b>, leave “include canceled” unticked, ignore the additional fields, and export as <b>CSV or XLSX</b>. This file confirms each person’s tent/classroom accommodation and payment status.',imgs:[['/img/import-help/events-export.png','Elvanto Events screen: the Invoices & Tickets tab with the green Export button top right'],['/img/import-help/ticket-export.png','Elvanto Export popup with Ticket List selected']]},
-  {step:'Step 3 of 3 · Billing Contacts',cap:'Still on <b>Invoices &amp; Tickets</b>, press <b>Export</b> again — this time choose <b>Billing Contacts</b> and export as <b>CSV or XLSX</b>. This is the invoice file (costs, discounts and amounts paid). Upload all three files together below — each one is detected automatically.',imgs:[['/img/import-help/billing-export.png','Elvanto Export popup with Billing Contacts selected']]}
+  {step:'Step 3 of 3 · Billing Contacts',cap:'Still on <b>Invoices &amp; Tickets</b>, press <b>Export</b> again. This time choose <b>Billing Contacts</b> and export as <b>CSV or XLSX</b>. This is the invoice file (costs, discounts and amounts paid). Upload all three files together below. Each one is detected automatically.',imgs:[['/img/import-help/billing-export.png','Elvanto Export popup with Billing Contacts selected']]}
 ];
 let _igIdx=0,_igTouchX=null;
 function openImportGuide(){_igIdx=0;_igDraw();document.getElementById('impGuide').classList.add('show');}
@@ -9700,7 +9700,7 @@ function _importUploadCardHtml(){
     <input type="file" id="fileIn" accept="${_importAccept}" multiple class="fld">
     <button class="btn" onclick="adminUpload()">Upload &amp; import</button>
     <button class="btn ghost" onclick="openImportGuide()">${icSm('help')} How do I export these files from Elvanto?</button>
-    <p class="note-hint">Add your <b>Form</b>, <b>Ticket List</b> and/or <b>Invoice</b> export — one or all at once, <b>CSV or Excel</b>. Each file is detected automatically and imported in the right order. You can import just the Form now and add the others later. Always export <b>every</b> submission: anyone missing from the Form file is removed.</p>
+    <p class="note-hint">Add your <b>Form</b>, <b>Ticket List</b> and/or <b>Invoice</b> export: one or all at once, <b>CSV or Excel</b>. Each file is detected automatically and imported in the right order. You can import just the Form now and add the others later. Always export <b>every</b> submission: anyone missing from the Form file is removed.</p>
     <div id="impResult" class="card" style="margin-top:10px;display:none"></div></div>`;
 }
 // Per-source "last imported" lines, loaded after the upload card paints (from /settings stamps).
@@ -9732,7 +9732,7 @@ RENDER.adminData=async function(){
   // on the Notices screen. Don't re-add a bulk button here without asking.
   // R9: surface temp passwords still waiting from a new-year rollover so the admin knows to
   // download the workbook (which includes them once, then clears them) rather than lose them.
-  const tempBanner=pendingTemps?`<div class="warnbox">${icSm('alert')} ${pendingTemps} restored account${pendingTemps===1?'':'s have'} a temporary password from the last rollover. Download the audit workbook below — its "Temp Passwords" tab lists them (included once, then cleared). Share each securely with its leader.</div>`:'';
+  const tempBanner=pendingTemps?`<div class="warnbox">${icSm('alert')} ${pendingTemps} restored account${pendingTemps===1?'':'s have'} a temporary password from the last rollover. Download the audit workbook below. Its "Temp Passwords" tab lists them (included once, then cleared). Share each securely with its leader.</div>`:'';
   const complianceCard=`<div class="card">
     <div class="lbl" style="margin-top:0">Compliance Export</div>
     <div class="kv"><span class="k">Last exported</span><span class="v">${esc(exported)}</span></div>
@@ -9774,7 +9774,7 @@ RENDER.adminData=async function(){
      `sel('rlChurch')` and `_loadRegListChurches()` work regardless of open state. */
   const regListsCard=`<details class="setg"><summary>${icSm('download')} Registration lists (PNG)</summary>
     <div class="card">
-    <p class="note-hint" style="text-align:left;margin-top:0">Images of who is registered, to send to grade leaders in the lead-up to camp. Guys on the left, girls on the right, longest-registered first. Names only — no payment, medical or contact details.</p>
+    <p class="note-hint" style="text-align:left;margin-top:0">Images of who is registered, to send to grade leaders in the lead-up to camp. Guys on the left, girls on the right, longest-registered first. Names only. No payment, medical or contact details.</p>
     <label>Church</label><select id="rlChurch"><option value="">Loading…</option></select>
     <label>Split</label><select id="rlSplit">
       <option value="auto" selected>Automatic</option>
@@ -9797,11 +9797,11 @@ RENDER.adminData=async function(){
   const ciDefault=ciDays.indexOf(ciToday)>=0?ciToday:(ciDays[0]||'');
   const checkinStatusCard=`<details class="setg"><summary>${icSm('download')} Check-in status (PNG)</summary>
     <div class="card">
-    <p class="note-hint" style="text-align:left;margin-top:0">An image of how many check-ins each church missed on a given day, worst first. Morning and afternoon are added together. Counts only — no student names.</p>
+    <p class="note-hint" style="text-align:left;margin-top:0">An image of how many check-ins each church missed on a given day, worst first. Morning and afternoon are added together. Counts only. No student names.</p>
     ${ciDays.length?`<label>Day</label><select id="csDay">${ciDays.map((d,i)=>
       `<option value="${d}"${d===ciDefault?' selected':''}>Day ${i+1} · ${new Date(d+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}</option>`).join('')}</select>
     <button class="btn" style="width:100%;margin-top:8px" onclick="exportCheckinStatusPng()">${icSm('download')} Download image</button>`
-    :'<p class="note-hint" style="text-align:left">Set the camp dates first — there are no check-in days configured.</p>'}
+    :'<p class="note-hint" style="text-align:left">Set the camp dates first. There are no check-in days configured.</p>'}
     <div id="csStatus" class="note-hint" style="text-align:left;display:none"></div>
   </div></details>`;
   // PC-1 order, updated: 1. Data table, 2. Budget, 3. Save Defaults, 4. Compliance Export,
@@ -10064,7 +10064,7 @@ async function _csGather(say){
     try{st=await api('/checkin/sessions/'+encodeURIComponent(s.id)+'/status');}
     catch(e){say('');toast('Could not load '+(s.label||s.id)+': '+e.message);return null;}
     for(const r of (st&&st.roster)||[]){
-      const name=r.church||'—';
+      const name=r.church||'Not recorded';
       const cur=byChurch.get(name)||{church:name,missed:0,total:0};
       cur.total+=1;
       if(!r.checkedIn)cur.missed+=1;
@@ -10164,7 +10164,7 @@ async function exportRegistrationZip(){
     _rlSaveBlob(zip,_rlSlug(out.churchName)+'-registrations-'+out.day+'.zip');
     say(out.files.length+' image'+(out.files.length===1?'':'s')+' zipped ('+out.tier+' split).');
     toast('Zip downloaded');
-  }catch(e){say('');toast('Could not build the zip — use "Download images" instead');}
+  }catch(e){say('');toast('Could not build the zip. Use "Download images" instead');}
 }
 
 /* ===== Minimal ZIP writer =================================================================
@@ -10439,7 +10439,7 @@ async function offlineSignInUpload(){
     if(r.unmatched&&r.unmatched.length)bits.push(`${r.unmatched.length} not signed in (listed below)`);
     // Task 16 fix round 1 — a "Y" against a cancelled person is never signed in; named here so
     // a leader isn't left wondering why the count came up short.
-    if(r.cancelledSkipped&&r.cancelledSkipped.length)bits.push(`${r.cancelledSkipped.length} cancelled — not signed in`);
+    if(r.cancelledSkipped&&r.cancelledSkipped.length)bits.push(`${r.cancelledSkipped.length} cancelled: not signed in`);
     // Gate A UX 5: one name per line (entries can be long, e.g. same-name twins to sign in on the app).
     const unmatchedList=r.unmatched&&r.unmatched.length?`<p class="note-hint" style="text-align:left;margin-top:6px">Not signed in from the sheet:<br>${r.unmatched.map(esc).join('<br>')}</p>`:'';
     const cancelledList=r.cancelledSkipped&&r.cancelledSkipped.length?`<p class="note-hint" style="text-align:left;margin-top:6px">Cancelled, not signed in: ${r.cancelledSkipped.map(esc).join(', ')}</p>`:'';
@@ -10497,11 +10497,11 @@ const ALLOC_VISIBLE_ROWS=4;
 function _renderAllocCards(){
   const wrap=document.getElementById('allocWrap'); if(!wrap) return;
   const un=_allocState.unallocated;
-  const gradeLabel=p=>p.grade?('Grade '+esc(p.grade)):(p.kind==='leader'?'Leader':'—');
+  const gradeLabel=p=>p.grade?('Grade '+esc(p.grade)):(p.kind==='leader'?'Leader':'Not recorded');
   const unRows=un.length?un.map(p=>`
     <div class="card" style="padding:10px">
       <div style="font-weight:600">${esc(p.firstName)} ${esc(p.lastName)}</div>
-      <div class="sub">${esc(p.registrationType||'—')} · ${esc(p.gender||'—')} · ${gradeLabel(p)} · ${p.mobile?telLink(p.mobile):'no phone'}</div>
+      <div class="sub">${esc(p.registrationType||'Not recorded')} · ${esc(p.gender||'Not recorded')} · ${gradeLabel(p)} · ${p.mobile?telLink(p.mobile):'no phone'}</div>
       ${p.churchUnlistedNote?`<div class="note-hint" style="text-align:left;margin:4px 0"><b>They wrote:</b> ${esc(p.churchUnlistedNote)}</div>`:''}
       <div class="rowsb" style="gap:6px;margin-top:6px">
         <select class="fld" id="alloc_${esc(p.id)}" style="flex:1">${_churchOpts('')}</select>
@@ -10550,7 +10550,7 @@ function _renderAllocCards(){
       <div class="rowsb">
         <div style="flex:1;min-width:0">
           <div style="font-weight:600">${esc(o.personName)}</div>
-          <div class="sub">${esc(o.formChurch||'—')} → <b>${esc(o.assignedChurchName)}</b></div>
+          <div class="sub">${esc(o.formChurch||'Not recorded')} → <b>${esc(o.assignedChurchName)}</b></div>
           <div class="sub" style="font-size:var(--t-micro);color:var(--ink-2)">${o.kind==='unallocated'?'Allocated from unlisted':'Overridden'} · ${esc(o.createdBy)} · ${dtFmt(o.updatedAt)}</div>
         </div>
         <button class="btn ghost sm" style="flex:0 0 auto;min-width:92px" onclick="undoOverride('${esc(o.id)}')">${esc(actionLabel)}</button>
@@ -10578,8 +10578,8 @@ function _renderAllocCards(){
     ${scroller(designated.map(o=>ovRow(o,'Unallocate')).join(''),designated.length)}
   </details></div>`:'';
 
-  const accLabel=k=>k==='tent'?'Tent':k==='classroom'?'Classroom':'—';
-  const money=v=>v==null?'—':'$'+Number(v).toFixed(2);
+  const accLabel=k=>k==='tent'?'Tent':k==='classroom'?'Classroom':'Not recorded';
+  const money=v=>v==null?'-':'$'+Number(v).toFixed(2);
   /* The list = everyone with a SAVED override (read from the registrant rows, so it survives a
      reload / re-upload) + anyone searched in this session and not yet saved. Before 2026-09-25 it
      was the session list alone, so every upload (and every reload) appeared to wipe the overrides
@@ -10637,7 +10637,7 @@ function _renderAllocCards(){
   }).join('');
   const cardE=`<div class="card"><details data-ac="crcard">
     <summary style="cursor:pointer;font-weight:700">Registration cancels / refunds (${_crIds.length})</summary>
-    <p class="note-hint" style="text-align:left">Cancelling removes someone from the check-in roster and every on-screen list, but keeps their money in the budget — record a refund separately. The two actions are independent. Undo cancel makes them registered again; anyone already at camp must then be signed in again.</p>
+    <p class="note-hint" style="text-align:left">Cancelling removes someone from the check-in roster and every on-screen list, but keeps their money in the budget. Record a refund separately. The two actions are independent. Undo cancel makes them registered again; anyone already at camp must then be signed in again.</p>
     <input class="fld" id="crSearch" oninput="_renderCrSearch()" placeholder="Search a student to add…">
     <div id="crSearchResults"></div>
     ${crRows}
@@ -10730,7 +10730,7 @@ async function indivSave(id){
     if(!isFinite(n)||n<0){toast('Enter a valid amount');return;}
     body.amountPaidOverride=n;
   }
-  if(!Object.keys(body).length){toast('Both fields are blank — nothing to save');return;}
+  if(!Object.keys(body).length){toast('Both fields are blank. Nothing to save');return;}
   try{
     await api('/registrants/'+id,{method:'PATCH',body});
     toast('Override saved');_invalidate('/registrants');await _loadAllocation();
@@ -10755,7 +10755,7 @@ function crRemove(id){ _crIds=_crIds.filter(x=>x!==id); _renderAllocCards(); }
 function crCancel(id){
   const p=_allocState.regsAll.find(r=>r.id===id); if(!p)return;
   modal(`<div class="h3" style="margin-top:0">Cancel registration</div>
-    <p class="note-hint" style="text-align:left">Cancel <b>${esc(p.firstName)} ${esc(p.lastName)}</b>'s registration? They drop off the check-in roster and every on-screen list immediately. If they are at camp now, they will be signed out as well. <b>Their money stays in the budget</b> — record a refund separately if one is owed.</p>
+    <p class="note-hint" style="text-align:left">Cancel <b>${esc(p.firstName)} ${esc(p.lastName)}</b>'s registration? They drop off the check-in roster and every on-screen list immediately. If they are at camp now, they will be signed out as well. <b>Their money stays in the budget</b>. Record a refund separately if one is owed.</p>
     <div class="rowsb" style="gap:6px;margin-top:10px">
       <button class="btn ghost" onclick="closeModal()">Keep registered</button>
       <button class="btn" onclick="crCancelConfirm('${esc(id)}')">Cancel registration</button>
@@ -10943,12 +10943,12 @@ function dataApply(){
     const av=_dataSortVal(a,_dataSortKey),bv=_dataSortVal(b,_dataSortKey);
     if(av<bv)return -1*_dataSortDir;if(av>bv)return 1*_dataSortDir;return 0;
   });
-  const td=v=>`<td style="border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(v||'—')}</td>`;
+  const td=v=>`<td style="border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(v||'Not recorded')}</td>`;
   // tdRaw skips esc() — only for cells built entirely from enum-like fields / trusted markup (Accommodation, Review).
   const tdRaw=html=>`<td style="border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis">${html}</td>`;
   const body=rows.map(r=>{
-    const grade=r.kind==='leader'?'Leader':(r.grade??'—');
-    const cost=r.registrationCost!=null?'$'+r.registrationCost.toLocaleString():'—';
+    const grade=r.kind==='leader'?'Leader':(r.grade??'-');
+    const cost=r.registrationCost!=null?'$'+r.registrationCost.toLocaleString():'-';
     return `<tr>${td(r.lastName+', '+r.firstName)}${td(r.churchName)}${td(r.gender)}${td(grade)}${td(r.registrationType)}${td(cost)}${td(r.discountCode)}${tdRaw(r.mobile?telLink(r.mobile):'')}${td((r.medicalConditions||[]).join(', '))}${td((r.dietaryRequirements||[]).join(', '))}${td(r.otherMedications)}${td(_medsConsentLabel(r.medicationConsent))}${td(r.blueCardNumber)}${tdRaw(accomCell(r))}${tdRaw(reviewCell(r))}</tr>`;
   }).join('');
   const t=document.getElementById('dataTbl');
@@ -10963,17 +10963,17 @@ function dataApply(){
   if(c)c.innerHTML=esc(`${rows.length} of ${(_dataCache||[]).filter(r=>r.status!=='cancelled').length} registrants`)+(nr?` · <button type="button" class="linkbtn" onclick="dataClearReviews()">Mark ${nr===1?'1 record':nr+' records'} reviewed</button>`:'');
 }
 function accomCell(r){
-  const kind=r.accommodationKind==='tent'?'Tent':r.accommodationKind==='classroom'?'Classroom':'—';
+  const kind=r.accommodationKind==='tent'?'Tent':r.accommodationKind==='classroom'?'Classroom':'Not recorded';
   const badge=r.accommodationKindConfidence==='guessed'?' <span class="pill amb">Guessed</span>':'';
   return kind+badge;
 }
 function reviewCell(r){
-  return r.needsReview?`<span class="pill warn" style="cursor:pointer" onclick="openReviewModal('${r.id}')">${icSm('alert')} Needs review</span>`:'—';
+  return r.needsReview?`<span class="pill warn" style="cursor:pointer" onclick="openReviewModal('${r.id}')">${icSm('alert')} Needs review</span>`:'-';
 }
 function openReviewModal(id){
   const r=(_dataCache||[]).find(x=>x.id===id);
   if(!r){toast('Record not found');return;}
-  modal(`<h3>Needs review · ${esc(r.firstName+' '+r.lastName)} ${helpTip('This record was created or updated by a Ticket List / Invoice import that couldn\'t confidently match it to an existing person. Before confirming: check the name spelling and church are correct, and that the accommodation, cost and discount fields below look right. “Mark reviewed” only clears this flag — it does not change any data. If something’s wrong, fix it with a corrected re-import (matching improves once the name/church lines up), then come back and confirm.')}</h3>
+  modal(`<h3>Needs review · ${esc(r.firstName+' '+r.lastName)} ${helpTip('This record was created or updated by a Ticket List / Invoice import that couldn\'t confidently match it to an existing person. Before confirming: check the name spelling and church are correct, and that the accommodation, cost and discount fields below look right. “Mark reviewed” only clears this flag. It does not change any data. If something’s wrong, fix it with a corrected re-import (matching improves once the name/church lines up), then come back and confirm.')}</h3>
     <p class="sub" style="margin:4px 0 8px">${esc(r.needsReviewReason||'No reason recorded.')}</p>
     <button class="btn" onclick="_markReviewed('${id}')">Mark reviewed</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
@@ -11015,7 +11015,7 @@ async function dataExport(filtered){
          re-implementing the predicate here — a second copy of a filter rule is the documented
          recurring bug class in this codebase (see `dataApply`/`_dataMatchQuery`). */
       if(f.q&&!await confirmSheet({title:'Search is not included',
-        body:'Export filtered uses the dropdown filters only — your search text is not applied, so this file will be wider than the table on screen. Export the dropdown-filtered set anyway?',
+        body:'Export filtered uses the dropdown filters only. Your search text is not applied, so this file will be wider than the table on screen. Export the dropdown-filtered set anyway?',
         confirmLabel:'Export anyway',cancelLabel:'Cancel'}))return;
       const params=new URLSearchParams();
       if(f.churchId)params.set('churchId',f.churchId);
@@ -11059,7 +11059,7 @@ RENDER.adminStudents=async function(){
   paint('adminStudents',`<div class="card">
     <div class="rowsb" style="align-items:center"><div class="h3" style="margin-top:0">Student data</div>
       <button class="btn sm" onclick="stuAdd()">${icSm('plus')} Add student</button></div>
-    <p class="sub" style="margin:2px 0 8px">Tap a student to correct their record ${helpTip('Use this once camp is running — later spreadsheet uploads are unlikely, so fixes are made per student here. Changes apply immediately.')}</p>
+    <p class="sub" style="margin:2px 0 8px">Tap a student to correct their record ${helpTip('Use this once camp is running. Later spreadsheet uploads are unlikely, so fixes are made per student here. Changes apply immediately.')}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <select class="fld" id="sfCh" style="flex:1;min-width:140px" onchange="stuApply()">${chOpts}</select>
       <select class="fld" id="sfGen" style="flex:1;min-width:110px" onchange="stuApply()">
@@ -11081,12 +11081,12 @@ function stuApply(){
     if(q&&!(s.firstName+' '+s.lastName).toLowerCase().includes(q))return false;
     return true;
   }).sort((a,b)=>a.lastName.localeCompare(b.lastName)||a.firstName.localeCompare(b.firstName));
-  const td=v=>`<td style="border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(v||'—')}</td>`;
+  const td=v=>`<td style="border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(v||'Not recorded')}</td>`;
   // tdRaw skips esc() — only for cells built entirely from enum-like fields / trusted markup (Status).
   const tdRaw=html=>`<td style="border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis">${html}</td>`;
-  const accLbl=k=>k==='tent'?'Tent':k==='classroom'?'Classroom':'—';
+  const accLbl=k=>k==='tent'?'Tent':k==='classroom'?'Classroom':'Not recorded';
   const body=rows.map(s=>`<tr role="button" tabindex="0" onclick="stuEdit('${s.id}')" style="cursor:pointer">
-    ${td(s.lastName+', '+s.firstName)}${td(s.churchName)}${td(s.grade??'—')}${td(s.gender==='male'?'M':s.gender==='female'?'F':'—')}${td(accLbl(s.accommodationKind))}${tdRaw(s.atCamp?'<span class="pill ok">At camp</span>':'<span class="pill info">Registered</span>')}
+    ${td(s.lastName+', '+s.firstName)}${td(s.churchName)}${td(s.grade??'-')}${td(s.gender==='male'?'M':s.gender==='female'?'F':'-')}${td(accLbl(s.accommodationKind))}${tdRaw(s.atCamp?'<span class="pill ok">At camp</span>':'<span class="pill info">Registered</span>')}
   </tr>`).join('');
   const hdr=['Name','Church','Gr','M/F','Accom','Status'];
   const t=document.getElementById('stuTbl');
@@ -11098,7 +11098,7 @@ function _stuFormFields(s){
      to the FIRST church — and saving any unrelated field allocated them there. Blank placeholder
      instead; stuSave refuses until a real church is picked. */
   const _chKnown=s&&_stuChurches.some(c=>c.id===s.churchId);
-  const chSel=`<select id="seCh">${s&&!_chKnown?'<option value="" selected>— Select church —</option>':''}${_stuChurches.map(c=>`<option value="${esc(c.id)}"${s&&c.id===s.churchId?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
+  const chSel=`<select id="seCh">${s&&!_chKnown?'<option value="" selected>Select church</option>':''}${_stuChurches.map(c=>`<option value="${esc(c.id)}"${s&&c.id===s.churchId?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
   /* 2026-07-31 (owner request): "Other" is no longer a CHOOSABLE gender.
      ⚠ It is NOT simply deleted, because 'other' records genuinely exist: `import.service`
      defaults a brand-new person to `gender:'other'` when the Form CSV's Gender cell is blank or
@@ -11112,10 +11112,10 @@ function _stuFormFields(s){
      new student can't be created as male by inattention either. */
   const _gKnown=s&&(s.gender==='male'||s.gender==='female');
   const genSel=`<select id="seGen">`
-    +(_gKnown?'':`<option value="" selected>— Select —</option>`)
+    +(_gKnown?'':`<option value="" selected>Select</option>`)
     +`<option value="male"${s&&s.gender==='male'?' selected':''}>Male</option>`
     +`<option value="female"${s&&s.gender==='female'?' selected':''}>Female</option></select>`;
-  const grSel=`<select id="seGr"><option value="">—</option>${GRADES.map(g=>`<option value="${g}"${s&&s.grade===g?' selected':''}>Grade ${g}</option>`).join('')}</select>`;
+  const grSel=`<select id="seGr"><option value="">Not recorded</option>${GRADES.map(g=>`<option value="${g}"${s&&s.grade===g?' selected':''}>Grade ${g}</option>`).join('')}</select>`;
   /* camp-v142: on EDIT this is the individual accommodation override (same record as Data Import's
      "Individual accommodation override" card, survives re-imports). It used to PATCH
      accommodationKind, which writes the importers' RAW column — the next import overwrote it, and
@@ -11123,8 +11123,8 @@ function _stuFormFields(s){
      ADD keeps the plain kind: a new student has no imported value to override. */
   const ov=s?s.accommodationOverride:null;
   const accSel=s
-    ?`<select id="seAccOv"><option value=""${!ov?' selected':''}>— (use imported)</option><option value="tent"${ov==='tent'?' selected':''}>Tent</option><option value="classroom"${ov==='classroom'?' selected':''}>Classroom</option></select>${ov?'<div class="note-hint" style="text-align:left;margin-top:2px">Individual override — survives re-imports</div>':''}`
-    :`<select id="seAcc"><option value="" selected>—</option><option value="tent">Tent</option><option value="classroom">Classroom</option></select>`;
+    ?`<select id="seAccOv"><option value=""${!ov?' selected':''}>(use imported)</option><option value="tent"${ov==='tent'?' selected':''}>Tent</option><option value="classroom"${ov==='classroom'?' selected':''}>Classroom</option></select>${ov?'<div class="note-hint" style="text-align:left;margin-top:2px">Individual override. Survives re-imports</div>':''}`
+    :`<select id="seAcc"><option value="" selected>Not recorded</option><option value="tent">Tent</option><option value="classroom">Classroom</option></select>`;
   return `<label>First name</label><input class="fld" id="seFirst" value="${esc(s?s.firstName:'')}">
     <label>Last name</label><input class="fld" id="seLast" value="${esc(s?s.lastName:'')}">
     <label>Church</label>${chSel}
@@ -11182,7 +11182,7 @@ async function stuSave(id){
   await _rStu();}
 function stuAdd(){
   modal(`<h3>Add student</h3>
-    <p class="sub" style="margin:2px 0 6px">Created as <b>registered</b> — sign them in on the First-day arrivals screen when they arrive on site.</p>
+    <p class="sub" style="margin:2px 0 6px">Created as <b>registered</b>. Sign them in on the First-day arrivals screen when they arrive on site.</p>
     ${_stuFormFields(null)}
     <button class="btn" style="margin-top:10px" onclick="stuCreate()">Add student</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);}
@@ -11297,7 +11297,7 @@ function _renderImportUnknown(unknown){
     <div style="font-weight:700">${esc(u.name)}</div>
     <div class="sub" style="margin:2px 0 6px">Couldn't identify this file. Columns found: ${esc(u.headers.slice(0,8).join(', '))}${u.headers.length>8?'…':''}</div>
     <label style="font-size:var(--t-micro)">Treat as</label>
-    <select class="fld" id="impUnk_${i}"><option value="">— skip this file —</option><option value="form">Form</option><option value="tickets">Ticket List</option><option value="invoices">Invoice</option></select>
+    <select class="fld" id="impUnk_${i}"><option value="">Skip this file</option><option value="form">Form</option><option value="tickets">Ticket List</option><option value="invoices">Invoice</option></select>
   </div>`).join('');
   box.innerHTML=`<div class="warnbox">${icSm('alert')} ${unknown.length} file${unknown.length===1?'':'s'} not recognised as a Form, Ticket List or Invoice export. Pick a type (or skip), then continue.</div>
     ${rows}
@@ -11363,7 +11363,7 @@ async function _renderImportPreview(){
   // Bug-11 guard: importing Ticket/Invoice with no Form ever imported (and none in this batch) means
   // rows can't match a student and become "Needs review" orphans. Warn loudly.
   const needsForm=!formInBatch&&!formImported&&_importBatch.some(b=>b.type==='tickets'||b.type==='invoices');
-  const guardHtml=needsForm?`<div class="warnbox">${icSm('alert')} No <b>Form</b> registrations have been imported yet, so these tickets/invoices have no students to attach to — they'll be flagged "Needs review". Import the <b>Form</b> export first for them to match.</div>`:'';
+  const guardHtml=needsForm?`<div class="warnbox">${icSm('alert')} No <b>Form</b> registrations have been imported yet, so these tickets/invoices have no students to attach to. They'll be flagged "Needs review". Import the <b>Form</b> export first for them to match.</div>`:'';
   // Phantom churches from the Form file must be created before we can confirm.
   let phantomHtml='';
   if(phantoms.length){
@@ -11388,7 +11388,7 @@ async function _renderImportPreview(){
   const stopped=results.some(x=>x.err);
   const confirmHtml=stopped?`<div class="warnbox" style="border-color:var(--bad)">${icSm('alert')} <b>Nothing was imported.</b> Fix the file in Elvanto, export it again, then choose it again.</div>`
     :phantoms.length?'':`<button class="btn${req?' red':''}" style="margin-top:8px" onclick="_confirmImport()">${btnLabel}</button>`;
-  box.innerHTML=`<div class="infobox"><b>Preview (nothing saved yet)</b> — ${_importBatch.length} file${_importBatch.length===1?'':'s'}, imported Form → Ticket → Invoice.</div>
+  box.innerHTML=`<div class="infobox"><b>Preview (nothing saved yet)</b>: ${_importBatch.length} file${_importBatch.length===1?'':'s'}, imported Form → Ticket → Invoice.</div>
     ${cards}${guardHtml}${phantomHtml}${confirmHtml}
     <button class="btn ghost" style="margin-top:8px${confirmHtml||phantomHtml?';margin-left:6px':''}" onclick="_clearImport()">Cancel</button>`;
 }
@@ -11490,7 +11490,7 @@ RENDER.adminWizard=async function(){
   const allDone=checks.every(Boolean);
   paint('adminWizard',`<div class="card"><div class="lbl" style="margin-top:0">Setup checklist</div>
     ${steps}
-    ${allDone?'<div class="callbox" style="margin-top:12px">'+icSm('check')+' All steps complete — camp is ready to go.</div>':'<p class="note-hint">Work down the list. Steps 9 to 11 are for the start of the season and camp day 1.</p>'}
+    ${allDone?'<div class="callbox" style="margin-top:12px">'+icSm('check')+' All steps complete. Camp is ready to go.</div>':'<p class="note-hint">Work down the list. Steps 9 to 11 are for the start of the season and camp day 1.</p>'}
     </div>`,'Setup wizard','Before camp');
 };
 
@@ -11536,7 +11536,7 @@ async function _acScheduleBody(){
     const n=Math.max(SCHED_MIN_ROWS,items.length);
     let rows='';for(let r=0;r<n;r++){const it=items[r]||{};rows+=_schedRow(d,r,it.startTime,it.title);}
     return `<div class="card"><div class="h3" style="margin-top:0">${dayLong(d)} <span style="color:var(--ink-2);font-weight:600">· ${d}</span>
-      ${helpTip('Activities are colour-coded on the schedule screen by keyword — '+_schedKeywordHelp()+' Each item is sized by how long it runs (until the next item starts).',{left:true})}</div>
+      ${helpTip('Activities are colour-coded on the schedule screen by keyword: '+_schedKeywordHelp()+' Each item is sized by how long it runs (until the next item starts).',{left:true})}</div>
       <div style="display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:8px;font-size:.6rem;color:var(--ink-2);font-weight:700;letter-spacing:.04em;margin-bottom:5px"><span>Time</span><span>Activity</span><span style="width:32px"></span></div>
       <div id="schedRows_${d}">${rows}</div>
       <div style="display:flex;gap:6px;margin-top:8px">
@@ -11584,7 +11584,7 @@ function _schedReadRows(d){
 function copySchedDay(d){
   const items=_schedReadRows(d);
   if(items==null)return;
-  if(!items.length){toast('Nothing to copy — this day has no rows with both a time and an activity');return;}
+  if(!items.length){toast('Nothing to copy. This day has no rows with both a time and an activity');return;}
   _schedClip={day:d,items:items};
   toast('Copied '+items.length+' item'+(items.length===1?'':'s')+' from '+dayLong(d));
 }
@@ -11605,7 +11605,7 @@ async function pasteSchedDay(d){
   wrap.innerHTML=rows;
   // The "+ Add row" insert-after-me anchor may have pointed into the markup just replaced.
   if(_schedLastRow&&!_schedLastRow.isConnected)_schedLastRow=null;
-  toast('Pasted — press “Save '+dayLong(d)+'” to keep it');
+  toast('Pasted. Press “Save '+dayLong(d)+'” to keep it');
 }
 // Table is the source of truth: saving replaces the whole day's schedule with the
 // filled rows (time + title both present). Cleared rows are dropped.
@@ -11643,17 +11643,17 @@ RENDER.adminContacts=async function(){
     const pair=(lbl,n,p,nv,pv)=>`<label>${lbl}</label><div style="display:flex;gap:6px"><input class="fld" id="${n}" placeholder="Name" value="${esc(nv||'')}"><input class="fld" id="${p}" placeholder="Phone" value="${esc(pv||'')}"></div>`;
     return `<div class="card" style="padding:0;overflow:hidden">
       <div class="rowsb" style="padding:13px 14px;cursor:pointer" onclick="toggleContactCard('${c.id}')">
-        <div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="sub" style="font-size:var(--t-xs)">${esc(c.zone||'—')}</div></div>
+        <div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="sub" style="font-size:var(--t-xs)">${esc(c.zone||'Not recorded')}</div></div>
         <div style="display:flex;align-items:center;gap:8px;flex:none">
           <span class="pill ${pill}" id="contactPill_${c.id}">${filled}/4 Contacts</span>
           <span id="contactChev_${c.id}" style="display:inline-flex;transition:transform .15s;color:var(--ink-2)">${ic('chevron')}</span>
         </div>
       </div>
       <div id="contactBody_${c.id}" style="display:none;padding:0 14px 14px;border-top:1px solid var(--line)">
-        ${pair('Guys — primary leader','mp_n_'+c.id,'mp_p_'+c.id,mp.name,mp.phone)}
-        ${pair('Guys — secondary leader','mb_n_'+c.id,'mb_p_'+c.id,mb.name,mb.phone)}
-        ${pair('Girls — primary leader','fp_n_'+c.id,'fp_p_'+c.id,fp.name,fp.phone)}
-        ${pair('Girls — secondary leader','fb_n_'+c.id,'fb_p_'+c.id,fb.name,fb.phone)}
+        ${pair('Guys: primary leader','mp_n_'+c.id,'mp_p_'+c.id,mp.name,mp.phone)}
+        ${pair('Guys: secondary leader','mb_n_'+c.id,'mb_p_'+c.id,mb.name,mb.phone)}
+        ${pair('Girls: primary leader','fp_n_'+c.id,'fp_p_'+c.id,fp.name,fp.phone)}
+        ${pair('Girls: secondary leader','fb_n_'+c.id,'fb_p_'+c.id,fb.name,fb.phone)}
         <button class="btn" style="margin-top:10px" onclick="saveContacts('${c.id}')">Save ${esc(c.name)}</button>
         <p class="note-hint">Leave blank to clear. Numbers are masked until audited reveal.</p>
       </div></div>`;};
@@ -11685,10 +11685,10 @@ RENDER.mycontacts=async function(){
   const pair=(lbl,n,p,nv,pv)=>`<label>${lbl}</label><div style="display:flex;gap:6px"><input class="fld" id="${n}" placeholder="Name" value="${esc(nv||'')}"><input class="fld" id="${p}" placeholder="Phone" value="${esc(pv||'')}" inputmode="tel"></div>`;
   paint('mycontacts',`<div class="infobox" style="font-size:.82rem">First aid and the camp office call these leaders about one of your students. They see these numbers straight away, so please check each one. A wrong number is only found in an emergency.</div>
     <div class="card">
-      ${pair('Guys — primary leader','mp_n_'+c.id,'mp_p_'+c.id,mp.name,mp.phone)}
-      ${pair('Guys — secondary leader','mb_n_'+c.id,'mb_p_'+c.id,mb.name,mb.phone)}
-      ${pair('Girls — primary leader','fp_n_'+c.id,'fp_p_'+c.id,fp.name,fp.phone)}
-      ${pair('Girls — secondary leader','fb_n_'+c.id,'fb_p_'+c.id,fb.name,fb.phone)}
+      ${pair('Guys: primary leader','mp_n_'+c.id,'mp_p_'+c.id,mp.name,mp.phone)}
+      ${pair('Guys: secondary leader','mb_n_'+c.id,'mb_p_'+c.id,mb.name,mb.phone)}
+      ${pair('Girls: primary leader','fp_n_'+c.id,'fp_p_'+c.id,fp.name,fp.phone)}
+      ${pair('Girls: secondary leader','fb_n_'+c.id,'fb_p_'+c.id,fb.name,fb.phone)}
       <button class="btn" style="margin-top:12px" onclick="saveContacts('${c.id}')">Save contacts</button>
       <p class="note-hint" style="text-align:left">Leave a row blank to clear it.</p>
     </div>`,'Leader contacts',esc(c.name));
@@ -11903,7 +11903,7 @@ async function _renderPushCard(){
 
     if(_isIOS()&&!_isStandalone()){
       // No prompt is even possible here. Give the actual remedy, not a dead button.
-      body=`<p class="note-hint" style="margin:0">Install this app to your Home Screen to get camp alerts on this device — tap Share, then <b>Add to Home Screen</b>, and open it from there.</p>
+      body=`<p class="note-hint" style="margin:0">Install this app to your Home Screen to get camp alerts on this device. Tap Share, then <b>Add to Home Screen</b>, and open it from there.</p>
         <a class="btn ghost sm" style="margin-top:8px;display:inline-block" href="/install.html">How to install</a>`;
     }else if(perm==='denied'){
       // The app cannot re-prompt once denied; only OS/browser settings can undo it.
@@ -11972,7 +11972,7 @@ function _pushOn(){
      two are the actual substance of the consent, not decoration. */
   modal(`<h3>Alerts on this device</h3>
     <p class="sub" style="margin:8px 0 14px">${['firstAid','prayer'].includes(ACTOR.role)?'You&rsquo;ll be alerted for <b>urgent</b> camp-wide notices.':'You&rsquo;ll be alerted for <b>urgent</b> notices, urgent incidents (leadership only), and when your check-in window is closing.'} Ordinary notices don&rsquo;t buzz.
-      <br><br>Alerts <b>never include a student&rsquo;s name</b> or any detail &mdash; just &ldquo;open the app&rdquo;. They can show on your lock screen.
+      <br><br>Alerts <b>never include a student&rsquo;s name</b> or any detail: just &ldquo;open the app&rdquo;. They can show on your lock screen.
       <br><br>Turning this off here removes the device registration.</p>
     <button class="btn" onclick="_pushConsentGo()">Turn on alerts</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
@@ -12063,7 +12063,7 @@ function _pushConsentGo(){
 async function _pushFinish(permP){
   try{
     const perm=await permP;
-    if(perm!=='granted'){toast(perm==='denied'?'Alerts blocked — allow notifications for this app in your device settings':'Alerts not enabled');return;}
+    if(perm!=='granted'){toast(perm==='denied'?'Alerts blocked. Allow notifications for this app in your device settings':'Alerts not enabled');return;}
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub){
@@ -12092,7 +12092,7 @@ async function _pushFinish(permP){
    `AbortError` = the OS push service refused, anything else = our API). */
 function _pushFail(e){
   const n=(e&&(e.name||e.message))?String(e.name||e.message):'unknown error';
-  toast('Could not turn on alerts — '+n);
+  toast('Could not turn on alerts: '+n);
 }
 
 // Move this phone's alerts to the signed-in account. Permission is already granted, so this is
@@ -12150,14 +12150,14 @@ async function _pushTest(){
   try{
     const r=await api('/push/test',{method:'POST',body:{kind:'checkin'}});
     if(!r||!r.configured){toast('Alerts are not configured on the server');}
-    else if(r.sent>0){toast('Test alert sent — check this device'+(r.sent>1?' (and your other devices)':''));}
+    else if(r.sent>0){toast('Test alert sent. Check this device'+(r.sent>1?' (and your other devices)':''));}
     // sent:0 with a subscription present means every endpoint failed or was dead. Say which
     // rather than a bare "sent" the user then waits on for a notification that never comes.
-    else if(r.pruned>0){toast('This device’s registration had expired — turn alerts off and on again');}
+    else if(r.pruned>0){toast('This device’s registration had expired. Turn alerts off and on again');}
     else if(r.failed>0){toast('Test alert could not be delivered to this device');}
     else{toast('No devices registered for this account yet');}
   }catch(e){
-    toast('Could not send the test — '+((e&&e.message)||'unknown error'));
+    toast('Could not send the test: '+((e&&e.message)||'unknown error'));
   }finally{
     _pushBusy=false;
   }
