@@ -98,7 +98,7 @@ html{font-size:16px;}
    Side effect (accepted): the letterbox either side of the capped `.app` column between ~540 and
    980px is now white rather than tinted. At ≥980px `#app` is `max-width:none`, so there is no
    letterbox there at all and nothing changes. */
-html{background:#fff;}
+html{background:var(--surface);}
 /* body background is LIGHT (matches YS Connection) so the home-indicator strip and desktop letterbox
    blend with the near-white nav instead of reading as a black bar.
    NO `overflow:hidden` / fixed `height:100dvh` on body+app (matches YS Connection): iOS mis-positions
@@ -106,7 +106,7 @@ html{background:#fff;}
    app's short 100dvh edge instead of the true viewport bottom (the nav "floated" with a gap below,
    in Safari AND standalone — verified 2026-07-24). A natural `min-height` shell lets the fixed nav
    anchor to the real viewport bottom. Screens still scroll internally (see `.stage`/`.screen`). */
-body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff;display:flex;justify-content:center;min-height:100dvh;overscroll-behavior:none;}
+body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--surface);display:flex;justify-content:center;min-height:100dvh;overscroll-behavior:none;}
 /* min-height (NOT fixed height) + NO overflow:hidden — see the body note above: an overflow:hidden
    ancestor breaks `position:fixed` on iOS, floating the bottom nav. The internal scroll lives on the
    screens (`.stage`/`.screen`), not here, so dropping the clip doesn't let the shell scroll. The
@@ -120,7 +120,7 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 /* Sticky header (matches YS Connection's `.hdr`): as the BODY scrolls (phone body-scroll model,
    see the body/.app/.stage/.screen notes), the bar pins to the viewport top. The ≥980px grid
    block resets it to position:relative because the desktop shell scrolls internally, not the body. */
-.bar{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 14px 6px;display:flex;align-items:center;flex-wrap:wrap;column-gap:7px;row-gap:2px;flex:none;z-index:30;position:sticky;top:0;}
+.bar{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 14px 6px;display:flex;align-items:center;flex-wrap:wrap;column-gap:7px;row-gap:2px;flex:none;z-index:30;position:sticky;top:0;}
 .bar .bk{width:34px;height:34px;border-radius:50%;display:none;place-items:center;background:var(--accent-tint);color:var(--accent-press);font-size:var(--t-h3);flex:none;cursor:pointer;align-self:center;}
 .bar.canback .bk{display:grid;}
 /* Title + subtitle share one line ("My Church Hub — All churches"); the subtitle
@@ -134,7 +134,7 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .bar-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;}
 .mode-badge{font-size:var(--t-micro);font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;flex:none;letter-spacing:.03em;border:1px solid rgba(0,0,0,.12);}
 .role-badge{font-size:var(--t-micro);font-weight:800;background:var(--accent-tint);color:var(--accent-press);border:1px solid var(--line-2);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:none;letter-spacing:.03em;}
-.sign-out{padding:3px 10px;border-radius:999px;background:#fff;color:var(--ink);font-size:var(--t-2xs);font-weight:700;flex:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);}
+.sign-out{padding:3px 10px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:var(--t-2xs);font-weight:700;flex:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);}
 /* PHONE: the stage is a plain flex child — no clip, no positioning. The active screen flows in
    the normal document and the BODY scrolls (YS Connection body-scroll model). This is what makes
    the fixed bottom nav anchor to the true viewport bottom on iOS: with no overflow:hidden /
@@ -162,7 +162,7 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
    sat at 815pt with `innerHeight` 816, i.e. the page cannot paint past `innerHeight`. The strip
    between the short viewport and the physical screen bottom belongs to iOS, not to the document.
    See `_vpShortfall()` for the full measurements. */
-.tabs{display:flex;background:#fff;border-top:1px solid var(--line);padding:4px 6px max(6px,env(safe-area-inset-bottom));gap:2px;box-shadow:0 -2px 10px rgba(30,27,75,.05);position:fixed;left:0;right:0;bottom:0;z-index:100;}
+.tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);padding:4px 6px max(6px,env(safe-area-inset-bottom));gap:2px;box-shadow:0 -2px 10px rgba(30,27,75,.05);position:fixed;left:0;right:0;bottom:0;z-index:100;}
 /* ~~`.tabs::after`~~ REMOVED 2026-07-31 — it was dead paint. It extended the nav's white surface
    120px BELOW itself, added for Bug 15 (2026-07-28) to hide a light-purple strip under the nav.
    Removing it changed nothing on screen, and the reason is worth recording, because it also
@@ -174,7 +174,7 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 
    The strip below it belongs to iOS. Note it is NOT filled with the manifest `background_color`
    (`#0b1220`, near-black) — it is white, because iOS extends the DOCUMENT's own backdrop colour
-   into it. That is why the 2026-07-26 `html{background:#fff}` change worked and why the strip used
+   into it. That is why the 2026-07-26 `html{background:var(--surface)}` change worked and why the strip used
    to read light-purple when `html`/`body` carried `--page`. The backgrounds are the real fix for
    the COLOUR of that strip; this pseudo-element never was.
    DO NOT re-add it. If a coloured strip appears under the nav, fix `html`/`body`. */
@@ -182,8 +182,8 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .tab .ic{display:block;transition:transform .15s;}
 .tab.on{color:var(--accent);font-weight:700;background:var(--accent-tint);}
 .tab.on .ic{transform:scale(1.08);}
-.tab .tb{position:absolute;top:4px;right:50%;transform:translateX(16px);background:var(--bad);color:#fff;font-size:var(--t-micro);font-weight:800;border-radius:999px;min-width:16px;height:16px;padding:0 4px;display:none;place-items:center;}
-.hero{background:radial-gradient(130% 130% at 0% 0%,#9333ea,#1e1b4b 72%);color:#fff;border-radius:22px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden;}
+.tab .tb{position:absolute;top:4px;right:50%;transform:translateX(16px);background:var(--bad);color:var(--surface);font-size:var(--t-micro);font-weight:800;border-radius:999px;min-width:16px;height:16px;padding:0 4px;display:none;place-items:center;}
+.hero{background:radial-gradient(130% 130% at 0% 0%,#9333ea,var(--navy) 72%);color:var(--surface);border-radius:22px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden;}
 .hero:after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;background:rgba(255,255,255,.06);border-radius:50%;}
 .hero:before{content:"";position:absolute;left:-20px;bottom:-30px;width:100px;height:100px;background:rgba(124,58,237,.3);border-radius:50%;}
 .hero .k{font-size:var(--t-2xs);letter-spacing:.16em;text-transform:uppercase;color:#d8b4fe;font-weight:700;}
@@ -197,7 +197,7 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .hero h2{overflow-wrap:anywhere;}
 .hero .cd{display:flex;gap:12px;align-items:flex-end;margin-top:12px;}
 .hero .big{font-size:var(--t-display);font-weight:800;line-height:.9;}.hero .cd .meta{font-size:var(--t-sm);color:#e9d5ff;padding-bottom:4px;}
-.nownext{background:linear-gradient(135deg,var(--accent-press),#1e1b4b);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;}
+.nownext{background:linear-gradient(135deg,var(--accent-press),var(--navy));color:var(--surface);border-radius:16px;padding:14px 16px;margin-bottom:12px;}
 .nownext .now{font-weight:800;}.nownext .nx{font-size:var(--t-sm);color:var(--line-2);margin-top:2px;}
 /* Incident alert banner (2026-07-26) — replaces the full-screen "Incident logged" modal that fired
    on every app open. Compact, non-blocking; one row per unacknowledged urgent notice, cleared per
@@ -213,7 +213,7 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .inc-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35;cursor:pointer;}
 .inc-txt b{font-size:var(--t-sm);color:var(--bad);font-weight:800;}
 .inc-txt span{font-size:var(--t-xs);color:#7f1d1d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.inc-ack{flex:none;border:none;background:var(--bad);color:#fff;font-family:inherit;font-weight:700;font-size:var(--t-xs);border-radius:999px;padding:7px 13px;cursor:pointer;}
+.inc-ack{flex:none;border:none;background:var(--bad);color:var(--surface);font-family:inherit;font-weight:700;font-size:var(--t-xs);border-radius:999px;padding:7px 13px;cursor:pointer;}
 .notice{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;margin-bottom:12px;cursor:pointer;transition:background .12s;}
 .notice:active{background:var(--accent-tint);}
 .notice.urg{background:#fef2f2;border-color:#fecaca;}
@@ -230,13 +230,13 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 h3.sec{font-size:var(--t-xs);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:18px 2px 9px;}
 .bar7{height:9px;border-radius:999px;background:var(--accent-tint);overflow:hidden;margin:9px 0 8px;}.bar7>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent));}.bar7.amber>i{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
 .pill{font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:999px;display:inline-block;letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
-.pill.ok{background:#dcfce7;color:#15803d;}.pill.warn{background:#fee2e2;color:#b91c1c;}.pill.amb{background:#fef3c7;color:#92400e;}.pill.info{background:var(--accent-tint);color:var(--accent-press);}
+.pill.ok{background:#dcfce7;color:var(--ok);}.pill.warn{background:#fee2e2;color:var(--bad);}.pill.amb{background:#fef3c7;color:#92400e;}.pill.info{background:var(--accent-tint);color:var(--accent-press);}
 .pills{display:flex;gap:7px;flex-wrap:wrap;}
 /* A4: fluid tile grid — auto-fill gives a continuous 2→3→4 column progression as the
    container widens (min tile 132px), instead of a single 2→3 jump at 980px. */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:11px;margin-bottom:4px;grid-auto-rows:1fr;}
-.tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 10px;min-height:92px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;transition:transform .12s,box-shadow .12s;box-shadow:0 2px 8px rgba(30,27,75,.06);position:relative;}
-.tile:active{transform:scale(.95);box-shadow:none;}.tile .ic{font-size:1.65rem;display:block;color:var(--accent);}.tile .l{font-size:var(--t-xs);font-weight:700;margin-top:7px;color:#1e1a3a;}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 10px;min-height:92px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;transition:transform .12s,box-shadow .12s;box-shadow:0 2px 8px rgba(30,27,75,.06);position:relative;}
+.tile:active{transform:scale(.95);box-shadow:none;}.tile .ic{font-size:1.65rem;display:block;color:var(--accent);}.tile .l{font-size:var(--t-xs);font-weight:700;margin-top:7px;color:var(--ink);}
 .tile .sub{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* Item 8: greyed (time-locked) controls — visibly disabled but still tappable to explain why. */
 .tile.tdis{opacity:.45;box-shadow:none;cursor:default;}
@@ -244,14 +244,14 @@ h3.sec{font-size:var(--t-xs);font-weight:800;letter-spacing:.08em;text-transform
 .wide-signin{margin:2px 0 12px;box-shadow:0 6px 16px rgba(124,58,237,.28);}
 .btn.bdis{background:#e5e7eb;color:#9ca3af;box-shadow:none;cursor:default;}
 /* Item 4: grouped, collapsible settings sections. */
-.setg{margin-bottom:10px;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(30,27,75,.05);}
-.setg>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;display:flex;align-items:center;gap:9px;color:#1e1a3a;}
+.setg{margin-bottom:10px;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden;box-shadow:0 2px 8px rgba(30,27,75,.05);}
+.setg>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;display:flex;align-items:center;gap:9px;color:var(--ink);}
 .setg>summary::-webkit-details-marker{display:none;}
 .setg>summary::after{content:'⌄';margin-left:auto;opacity:.5;font-weight:700;}
 .setg[open]>summary::after{content:'⌃';}
 /* Login activity (2026-09-22): one compact line per account; a logged-in row is a <details>
    whose summary IS the row, so tapping it expands the history. */
-.la-row{margin-bottom:5px;border:1px solid var(--line);border-radius:12px;background:#fff;}
+.la-row{margin-bottom:5px;border:1px solid var(--line);border-radius:12px;background:var(--surface);}
 .la-line{display:flex;align-items:center;gap:10px;padding:7px 12px;font-size:var(--t-sm);}
 .la-name{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .la-when{flex:0 0 auto;font-size:var(--t-micro);color:var(--ink-2);white-space:nowrap;}
@@ -283,7 +283,7 @@ h3.sec{font-size:var(--t-xs);font-weight:800;letter-spacing:.08em;text-transform
 .ic-svg.ic-sm{width:16px;height:16px;}
 .ic-svg.ic-lg{width:32px;height:32px;}
 .ic-svg.ic-xl{width:48px;height:48px;}
-.ic-svg.cwhite{stroke:#fff;color:#fff;width:16px;height:16px;}
+.ic-svg.cwhite{stroke:var(--surface);color:var(--surface);width:16px;height:16px;}
 /* Empty-state component (C4): consistent icon + message across lists */
 .emptyst{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:40px 16px;color:var(--ink-2);text-align:center;}
 .emptyst .ic-svg{color:var(--line-2);}
@@ -377,8 +377,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .acct-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:var(--t-xs);color:var(--ink-2);background:var(--surface-2);border-radius:10px;padding:9px 11px;margin-bottom:10px;}
 .acct-legend span{display:inline-flex;align-items:center;gap:5px;}
 .acct-legend .ic-svg{width:15px;height:15px;}
-.tile .b{position:absolute;top:7px;right:8px;background:var(--bad);color:#fff;font-size:var(--t-micro);font-weight:800;border-radius:999px;padding:2px 6px;}
-.row{display:flex;align-items:center;gap:11px;padding:11px 13px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer;transition:background .12s;}
+.tile .b{position:absolute;top:7px;right:8px;background:var(--bad);color:var(--surface);font-size:var(--t-micro);font-weight:800;border-radius:999px;padding:2px 6px;}
+.row{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer;transition:background .12s;}
 .row:active{background:var(--surface-2);}
 .row.checked{background:#f0fdf4;border-color:#bbf7d0;}
 .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:var(--t-sm);font-weight:700;color:var(--accent-press);background:var(--accent-tint);flex:none;}
@@ -386,14 +386,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 /* Grade badge shown to the LEFT of a name on the check-in + My-group rows (items 5/9/11).
    Gender-coloured so admin/director/zoneLeader can read gender at a glance; church logins are
    single-gender so theirs read uniformly. Replaces the old round initials bubble on those rows. */
-.gbadge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:23px;border-radius:6px;font-size:.68rem;font-weight:800;padding:0 6px;color:#fff;background:#94a3b8;flex:none;line-height:1;letter-spacing:.02em;}
+.gbadge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:23px;border-radius:6px;font-size:.68rem;font-weight:800;padding:0 6px;color:var(--surface);background:#94a3b8;flex:none;line-height:1;letter-spacing:.02em;}
 .gbadge.male{background:var(--male);}.gbadge.female{background:var(--female);}
 .gbadge.leader{background:var(--accent-press);}
 .nm{font-weight:700;font-size:var(--t-body);color:var(--ink);}.sub{font-size:var(--t-xs);color:var(--ink-2);}
 .chev{color:var(--line-2);font-size:var(--t-h3);font-weight:700;}
-.search{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;box-shadow:0 0 0 3px rgba(79,70,229,.08);}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;box-shadow:0 0 0 3px rgba(79,70,229,.08);}
 .search input{border:none;outline:none;font-size:var(--t-lg);flex:1;background:none;font-family:inherit;}
-.faq-item{background:#fff;border:1px solid var(--line);border-radius:13px;margin-bottom:8px;overflow:hidden;}
+.faq-item{background:var(--surface);border:1px solid var(--line);border-radius:13px;margin-bottom:8px;overflow:hidden;}
 .faq-item .q{padding:13px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600;font-size:var(--t-body);gap:10px;}
 .faq-item .q .pm{color:var(--accent);font-size:var(--t-h2);transition:transform .2s;flex:none;}
 .faq-item .a{max-height:0;overflow:hidden;transition:max-height .25s ease;font-size:var(--t-sm);color:#475569;padding:0 14px;}
@@ -403,16 +403,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .kv:last-of-type{border:none;}.kv .k{color:var(--ink-2);}.kv .v{font-weight:600;text-align:right;}
 .kv2{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:var(--t-body);gap:10px;}
 .kv2:last-child{border:none;}.kv2 .k{color:var(--ink-2);}.kv2 .v{font-weight:600;text-align:right;}
-.med{background:#fde2e1;color:#b91c1c;border-radius:8px;padding:4px 9px;font-size:var(--t-xs);font-weight:600;display:inline-block;margin:5px 0;}
+.med{background:#fde2e1;color:var(--bad);border-radius:8px;padding:4px 9px;font-size:var(--t-xs);font-weight:600;display:inline-block;margin:5px 0;}
 .seg{display:flex;background:var(--accent-tint);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px;}
 .seg button{flex:1;border:none;background:none;padding:9px 4px;border-radius:10px;font-size:var(--t-sm);font-weight:700;color:var(--ink-2);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;font-family:inherit;}
-.seg button.on{background:#fff;color:var(--accent);box-shadow:0 2px 8px rgba(79,70,229,.15);}
+.seg button.on{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px rgba(79,70,229,.15);}
 /* Check-in session picker can grow to 8-13 buttons on a normal-length camp — scroll instead of squeezing labels unreadable. */
 #dayseg{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;flex-wrap:nowrap;}
 #dayseg button{flex:0 0 auto;min-width:68px;scroll-snap-align:start;}
 .filters{display:flex;gap:8px;margin-bottom:11px;}
 .filters select{flex:1;font-size:var(--t-sm);padding:8px 10px;}
-.ncard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line-2);border-radius:14px;padding:12px 14px;margin-bottom:9px;}
+.ncard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-2);border-radius:14px;padding:12px 14px;margin-bottom:9px;}
 .ncard.urgent{border-left-color:var(--bad);}.ncard.zone{border-left-color:var(--teal);}
 .ntag{font-size:var(--t-micro);font-weight:800;text-transform:uppercase;padding:2px 9px;border-radius:999px;background:var(--accent-tint);color:var(--accent-press);letter-spacing:.03em;}
 .ntime{margin-left:auto;font-size:var(--t-2xs);color:#94a3b8;}.ntop{display:flex;gap:7px;align-items:center;margin-bottom:4px;}
@@ -436,7 +436,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .fa-alert .ah{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--alert-ink);font-size:var(--t-h3);margin-bottom:var(--s2);}
 .fa-alert .row{display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--alert-bd);}
 .fa-alert .row:first-of-type{border-top:none;}
-.fa-alert .tag{font-size:var(--t-2xs);font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--alert-ink);background:#fff;border:1px solid var(--alert-bd);padding:3px 7px;border-radius:6px;flex:none;min-width:72px;text-align:center;}
+.fa-alert .tag{font-size:var(--t-2xs);font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--alert-ink);background:var(--surface);border:1px solid var(--alert-bd);padding:3px 7px;border-radius:6px;flex:none;min-width:72px;text-align:center;}
 .fa-alert .b{font-weight:700;font-size:var(--t-sm);}
 .fa-calm{font-size:var(--t-sm);color:var(--ink-2);font-weight:600;}
 /* Quiet counterpart to .fa-alert for reassuring ("nothing flagged") cases — same shell as .fa-lead, kept generic since it's not leader-specific. */
@@ -583,7 +583,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .map-img.zoom{width:250%;max-width:none;cursor:zoom-out;}
 /* The Map button sits in the hero's top-right corner, above the watermark. */
 .hero-map{position:absolute;top:14px;right:14px;z-index:2;display:inline-flex;align-items:center;gap:5px;
-  background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.34);color:#fff;
+  background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.34);color:var(--surface);
   font:600 var(--t-xs)/1 inherit;font-family:inherit;padding:7px 11px;border-radius:999px;cursor:pointer;}
 .hero-map:hover{background:rgba(255,255,255,.26);}
 .hero-map svg{width:14px;height:14px;}
@@ -617,16 +617,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    cramped scrolling box on iOS. This is a button + panel that borrows the .fld/select box
    styling so the four controls read as one row of dropdowns. */
 .msel{position:relative;}
-.msel-btn{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:#fff;color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.msel-btn{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:6px;}
 .msel-btn:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.1);outline:none;}
 .msel-btn .msel-v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .msel-btn .msel-c{flex:0 0 auto;opacity:.55;font-size:var(--t-xs);}
 /* z-index sits above cards but well under the nav (100) — see the overlay ladder note. */
-.msel-pop{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.14);padding:4px;max-height:260px;overflow-y:auto;}
+.msel-pop{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.14);padding:4px;max-height:260px;overflow-y:auto;}
 .msel.open .msel-pop{display:block;}
 .msel-opt{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;font:inherit;font-size:var(--t-sm);color:var(--ink);text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;}
 .msel-opt:hover{background:var(--accent-tint);}
-.msel-box{flex:0 0 auto;width:17px;height:17px;border-radius:5px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;line-height:1;}
+.msel-box{flex:0 0 auto;width:17px;height:17px;border-radius:5px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--surface);line-height:1;}
 .msel-opt.on .msel-box{background:var(--accent);border-color:var(--accent);}
 /* Saved-view strip (2026-08-03; recoloured 2026-08-04). ⚠ NEUTRAL ON PURPOSE — violet tint,
    the app's "informational" register, NOT amber and NOT `.warnbox`. It was amber in the first
@@ -669,7 +669,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    absolute toast anchored to .app landed at the bottom of the tall page instead of on-screen.
    Fixed anchors it to the viewport. Floats near the TOP, just under the sticky header, and slides
    down into view. (top uses the safe-area inset so it clears the notch on standalone iOS.) */
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%) translateY(-20px);background:linear-gradient(135deg,var(--accent-press),#1e1b4b);color:#fff;padding:11px 20px;border-radius:999px;font-size:var(--t-sm);font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:130;max-width:90%;text-align:center;box-shadow:0 4px 16px rgba(79,70,229,.35);}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%) translateY(-20px);background:linear-gradient(135deg,var(--accent-press),var(--navy));color:var(--surface);padding:11px 20px;border-radius:999px;font-size:var(--t-sm);font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:130;max-width:90%;text-align:center;box-shadow:0 4px 16px rgba(79,70,229,.35);}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 /* position:FIXED (not absolute) so the backdrop + bottom sheet track the viewport, not the now-
    growing .app (phone body-scroll model). As absolute, a sheet opened while scrolled down landed
@@ -687,17 +687,17 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    pointer-events:none so it can never swallow a tap; z-index above the tooltip layer (200) so it
    stays legible over any screen, but below the undo toast (9999). */
 .vpdbg{position:fixed;top:0;left:0;z-index:300;pointer-events:none;background:rgba(14,10,30,.86);
-  color:#fff;font:600 10px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;
+  color:var(--surface);font:600 10px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;
   border-radius:0 0 8px 0;max-width:62vw;}
 .modal{position:fixed;inset:0;background:rgba(14,10,30,.6);display:none;align-items:flex-end;z-index:120;}
 .modal.show{display:flex;}
-.sheet{background:#fff;width:100%;border-radius:24px 24px 0 0;padding:20px 17px max(20px,env(safe-area-inset-bottom));animation:rise .2s;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.sheet{background:var(--surface);width:100%;border-radius:24px 24px 0 0;padding:20px 17px max(20px,env(safe-area-inset-bottom));animation:rise .2s;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 .sheet::before{content:"";display:block;width:36px;height:4px;background:#e4e2f5;border-radius:2px;margin:0 auto 14px;}
 .sheet h3{font-size:var(--t-h3);color:var(--navy);margin-bottom:8px;font-weight:800;}
 /* Elvanto export guide (import screen) — full-screen step viewer, swipeable on phone */
 .ig-wrap{position:fixed;inset:0;background:rgba(14,10,30,.72);display:none;z-index:120;align-items:center;justify-content:center;padding:12px;}
 .ig-wrap.show{display:flex;}
-.ig-card{background:#fff;border-radius:20px;width:100%;max-width:720px;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;animation:rise .2s;}
+.ig-card{background:var(--surface);border-radius:20px;width:100%;max-width:720px;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;animation:rise .2s;}
 .ig-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 10px;flex-shrink:0;}
 .ig-hd .t{font-weight:800;color:var(--navy);font-size:var(--t-h3);}
 .ig-x{border:none;background:#f1f0ff;color:var(--accent-press);width:32px;height:32px;border-radius:50%;font-size:18px;font-weight:700;cursor:pointer;flex-shrink:0;line-height:1;}
@@ -717,23 +717,23 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .ig-dots i.on{background:var(--accent);width:20px;}
 label{display:block;font-size:var(--t-xs);font-weight:700;color:var(--ink-2);margin:12px 2px 5px;letter-spacing:.04em;text-transform:uppercase;}
 button,input,select,textarea{font:inherit}
-.fld,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;}
+.fld,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:var(--surface);outline:none;transition:border-color .15s,box-shadow .15s;}
 .fld:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.1);}
 textarea{min-height:84px;resize:vertical;}
-.btn{display:block;width:100%;background:linear-gradient(135deg,var(--accent),var(--accent));color:#fff;border:none;border-radius:14px;padding:14px;font-size:var(--t-body);font-weight:700;text-align:center;cursor:pointer;margin-top:8px;letter-spacing:.01em;}
-.btn:active{transform:scale(.98);opacity:.92;}.btn.alt{background:#fff;color:var(--accent);border:1.5px solid var(--accent);background:none;}
+.btn{display:block;width:100%;background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--surface);border:none;border-radius:14px;padding:14px;font-size:var(--t-body);font-weight:700;text-align:center;cursor:pointer;margin-top:8px;letter-spacing:.01em;}
+.btn:active{transform:scale(.98);opacity:.92;}.btn.alt{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);background:none;}
 .btn.sm{width:auto;padding:8px 13px;margin:0;font-size:var(--t-xs);border-radius:10px;}
-.btn.red{background:linear-gradient(135deg,#e11d48,#9f1239);}
+.btn.red{background:linear-gradient(135deg,var(--zone-red),#9f1239);}
 
 .btn.ghost{background:#f1f0ff;color:var(--accent-press);}
-.detail-hd{background:linear-gradient(135deg,#9333ea,#1e1b4b);color:#fff;border-radius:22px;padding:20px 18px;margin-bottom:14px;text-align:center;}
+.detail-hd{background:linear-gradient(135deg,#9333ea,var(--navy));color:var(--surface);border-radius:22px;padding:20px 18px;margin-bottom:14px;text-align:center;}
 .detail-hd .av-lg{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:var(--t-h1);font-weight:800;margin:0 auto 10px;}
 .detail-hd h2{font-size:var(--t-h1);}
 .snap .bignum{font-size:var(--t-xl);font-weight:800;line-height:1;color:var(--navy);}
 .accbadge{font-size:var(--t-2xs);font-weight:800;padding:7px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
 .snaphead .snapx{flex:1;display:flex;justify-content:center;}
 @media(max-width:480px){.snaphead{flex-wrap:wrap;}.snaphead .snapx{order:3;flex-basis:100%;margin-top:4px;}}
-.accbadge.tent{background:#dcfce7;color:#15803d;}.accbadge.classroom{background:var(--accent-tint);color:var(--accent-press);}.accbadge.mixed{background:#fef3c7;color:#92400e;}
+.accbadge.tent{background:#dcfce7;color:var(--ok);}.accbadge.classroom{background:var(--accent-tint);color:var(--accent-press);}.accbadge.mixed{background:#fef3c7;color:#92400e;}
 .gbar{display:flex;height:16px;border-radius:999px;overflow:hidden;background:#eef2f8;margin:4px 0 6px;}
 .gbar i{display:block;height:100%;}.gbar .m{background:linear-gradient(90deg,#818cf8,#4f46e5);}.gbar .f{background:linear-gradient(90deg,#f472b6,var(--female));}
 .glabels{font-size:var(--t-xs);color:var(--ink-2);font-weight:600;display:flex;justify-content:space-between;}
@@ -742,13 +742,13 @@ textarea{min-height:84px;resize:vertical;}
 .gcol .gbar-col{width:100%;max-width:30px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--line-2),var(--accent));min-height:4px;}
 .gcol.empty .gbar-col{background:#e6ecf5;}.gcol .n{font-size:var(--t-xs);font-weight:800;color:var(--navy);}.gcol .g{font-size:var(--t-micro);color:var(--ink-2);font-weight:700;}
 .statband{display:flex;gap:8px;margin-bottom:12px;}
-.statband .s{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 8px;text-align:center;}
+.statband .s{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 8px;text-align:center;}
 .statband .s b{display:block;font-size:var(--t-h1);color:var(--navy);line-height:1.1;font-weight:800;}.statband .s span{font-size:var(--t-2xs);color:var(--ink-2);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
 /* 4-up accommodation tiles (home): a 2×2 grid on phone so the longer labels stay readable. */
 .statband-4{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 /* Gender filter buttons (first-aid All Students). */
 .fa-seg{display:flex;gap:6px;margin-bottom:10px;}
-.fa-seg button{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px;font-weight:700;font-family:inherit;font-size:var(--t-sm);cursor:pointer;}
+.fa-seg button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px;font-weight:700;font-family:inherit;font-size:var(--t-sm);cursor:pointer;}
 .fa-seg button.on{background:var(--accent-tint);border-color:var(--accent);color:var(--accent);}
 .fa-seg.wrap{flex-wrap:wrap;}
 .fa-seg.wrap button{flex:0 0 auto;padding:8px 14px;}
@@ -756,8 +756,8 @@ textarea{min-height:84px;resize:vertical;}
 /* ── Reusable help tooltip (?) — works on hover (desktop) and tap (mobile via .open) ──
    Use helpTip('plain text') in any markup. Written for leaders who didn't build the app. */
 .htip{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--accent);background:var(--accent-tint);color:var(--accent);font-size:11px;font-weight:800;line-height:1;cursor:pointer;position:relative;padding:0;font-family:inherit;vertical-align:middle;flex:0 0 auto;}
-.htip-pop{position:absolute;z-index:200;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:240px;background:#1e1b4b;color:#fff;border-radius:10px;padding:9px 11px;font-size:var(--t-xs);line-height:1.45;font-weight:500;text-transform:none;letter-spacing:normal;text-align:left;box-shadow:0 10px 28px rgba(20,16,60,.32);opacity:0;visibility:hidden;transition:opacity .12s;white-space:normal;}
-.htip-pop::before{content:"";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:#1e1b4b;}
+.htip-pop{position:absolute;z-index:200;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:240px;background:var(--navy);color:var(--surface);border-radius:10px;padding:9px 11px;font-size:var(--t-xs);line-height:1.45;font-weight:500;text-transform:none;letter-spacing:normal;text-align:left;box-shadow:0 10px 28px rgba(20,16,60,.32);opacity:0;visibility:hidden;transition:opacity .12s;white-space:normal;}
+.htip-pop::before{content:"";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:var(--navy);}
 .htip:hover .htip-pop,.htip.open .htip-pop{opacity:1;visibility:visible;}
 /* Keep the bubble on-screen near the right edge (e.g. icon at end of a heading row). */
 .htip.tip-left .htip-pop{left:auto;right:0;transform:none;}
@@ -765,7 +765,7 @@ textarea{min-height:84px;resize:vertical;}
 /* Flip the bubble ABOVE the "?" when it would run off the bottom of the viewport
    (common on short laptop screens for tips low on the page). Set by _clampTip. */
 .htip-pop.flip-up{top:auto;bottom:calc(100% + 8px);}
-.htip-pop.flip-up::before{bottom:auto;top:100%;border-bottom-color:transparent;border-top-color:#1e1b4b;}
+.htip-pop.flip-up::before{bottom:auto;top:100%;border-bottom-color:transparent;border-top-color:var(--navy);}
 /* On/off toggle switch (admin Settings login locks). */
 .tglrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line);}
 .tglrow .tgl-l{font-weight:700;display:flex;align-items:center;gap:6px;}
@@ -773,23 +773,23 @@ textarea{min-height:84px;resize:vertical;}
 .tgl{position:relative;display:inline-flex;flex:0 0 auto;width:46px;height:26px;}
 .tgl input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1;}
 .tgl .track{position:absolute;inset:0;background:#cbd2e0;border-radius:999px;transition:background .15s;}
-.tgl .track::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s;}
+.tgl .track::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s;}
 .tgl input:checked+.track{background:var(--accent);}
 .tgl input:checked+.track::before{transform:translateX(20px);}
 .selrow{display:flex;gap:8px;margin-bottom:12px;}.selrow>div{flex:1;}.selrow label{margin-top:0;}
-.lead-tag{font-size:var(--t-micro);font-weight:800;background:var(--accent-tint);color:#6d28d9;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
+.lead-tag{font-size:var(--t-micro);font-weight:800;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .gradepill{font-size:var(--t-micro);font-weight:800;background:#eef2f8;color:#475569;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .dietic{color:#db2777;margin-left:4px;vertical-align:middle;}
 .err{background:#fde2e1;color:#7f1d1d;border-radius:10px;padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
 /* Login is white-background / purple-text to match the in-app theme (was dark gradient). */
 /* position:FIXED so these full-screen gates cover the viewport regardless of body scroll
    (phone body-scroll model — an absolute gate is sized to the growing .app, not the viewport). */
-#login,#mcpGate{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;z-index:140;overflow-y:auto;}
+#login,#mcpGate{position:fixed;inset:0;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;z-index:140;overflow-y:auto;}
 /* Match .app's own containment discipline (460-820px stepped) instead of stretching edge-to-edge on wide screens. */
 #login>*,#mcpGate>*{width:100%;max-width:420px;}
 #login h1,#mcpGate h1{color:var(--accent);font-size:1.85rem;text-align:center;margin-bottom:5px;letter-spacing:-.03em;font-weight:800;}
 #login p,#mcpGate p{color:var(--accent);text-align:center;font-size:var(--t-sm);margin-bottom:22px;font-weight:600;}
-#login .card,#mcpGate .card{background:#fff;border:1px solid var(--line);box-shadow:0 14px 40px rgba(124,58,237,.12);border-radius:20px;}
+#login .card,#mcpGate .card{background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 40px rgba(124,58,237,.12);border-radius:20px;}
 /* Login help links (2026-07-29) — mirrors YS Connection: plain links under the card pointing at
    STANDALONE static pages (public/install.html, public/save-password.html) rather than in-app
    overlays, because the SPA shell isn't fully up on the login screen. Phones only (see _loginTips). */
@@ -799,17 +799,17 @@ textarea{min-height:84px;resize:vertical;}
    the help links. iOS never renders this (no `beforeinstallprompt`); the /install.html link in
    .login-tips remains the iPhone path. */
 #login .install-banner{margin-top:14px;background:var(--accent-tint);border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
-#login .install-banner .ib-t{font-size:var(--t-xs);font-weight:700;color:var(--accent-press,#6d28d9);margin-bottom:2px;}
+#login .install-banner .ib-t{font-size:var(--t-xs);font-weight:700;color:var(--accent-press,var(--accent));margin-bottom:2px;}
 #login .install-banner .ib-s{font-size:var(--t-2xs);color:var(--ink-2);font-weight:600;line-height:1.5;}
 #login .install-banner .ib-r{display:flex;gap:8px;margin-top:10px;}
 #login .install-banner button{flex:1;border-radius:11px;padding:9px 8px;font-size:var(--t-xs);font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--line);}
-#login .install-banner .ib-go{background:var(--accent);border-color:var(--accent);color:#fff;}
-#login .install-banner .ib-no{background:#fff;color:var(--ink-2);}
+#login .install-banner .ib-go{background:var(--accent);border-color:var(--accent);color:var(--surface);}
+#login .install-banner .ib-no{background:var(--surface);color:var(--ink-2);}
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
-.quick button{flex:1;min-width:44%;border:1px solid var(--line);background:var(--accent-tint);color:var(--accent-press,#6d28d9);border-radius:12px;padding:9px 8px;font-size:var(--t-xs);cursor:pointer;font-weight:700;font-family:inherit;transition:background .12s;}
-.quick button:active{background:var(--line-2,#ede9fe);}
+.quick button{flex:1;min-width:44%;border:1px solid var(--line);background:var(--accent-tint);color:var(--accent-press,var(--accent));border-radius:12px;padding:9px 8px;font-size:var(--t-xs);cursor:pointer;font-weight:700;font-family:inherit;transition:background .12s;}
+.quick button:active{background:var(--line-2,var(--accent-tint));}
 /* ── At-camp preview banner ── */
-#previewBanner{display:none;background:linear-gradient(90deg,#92400e,#b45309);color:#fff;
+#previewBanner{display:none;background:linear-gradient(90deg,#92400e,var(--warn));color:var(--surface);
   padding:max(8px,env(safe-area-inset-top)) 14px 8px;font-size:var(--t-xs);font-weight:700;
   flex:none;z-index:19;align-items:center;gap:10px;}
 #previewBanner.show{display:flex;}
@@ -819,7 +819,7 @@ textarea{min-height:84px;resize:vertical;}
 #previewBanner.show + .bar{padding-top:14px;}
 #previewBanner .pb-label{flex:1;letter-spacing:.03em;}
 #previewBanner .pb-exit{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);
-  color:#fff;border-radius:999px;padding:4px 12px;font-size:var(--t-xs);font-weight:800;
+  color:var(--surface);border-radius:999px;padding:4px 12px;font-size:var(--t-xs);font-weight:800;
   cursor:pointer;white-space:nowrap;font-family:inherit;}
 #previewBanner .pb-exit:active{background:rgba(255,255,255,.35);}
 /* Wide-nav element is hidden on phone; shown only inside the 980px breakpoint */
@@ -859,7 +859,7 @@ textarea{min-height:84px;resize:vertical;}
   /* Full-width on large screens (owner: no centred bars on a 1080p display) — the cap
      and auto-margins were leaving ~160px gutters each side at 1920px. */
   #app{max-width:none;margin:0;width:100%;display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"header header" "widenav main";height:100dvh;min-height:0;}
-  #bar{grid-area:header;background:#fff;border-bottom:1px solid var(--line);color:var(--ink);padding:10px 20px;flex-wrap:nowrap;row-gap:0;position:relative;top:auto;}
+  #bar{grid-area:header;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink);padding:10px 20px;flex-wrap:nowrap;row-gap:0;position:relative;top:auto;}
   #bar .ttl{flex:0 0 auto;}
   #bar .ttl .s{display:none;}
   #bar .sign-out{background:transparent;border:1px solid var(--line);color:var(--ink);}
