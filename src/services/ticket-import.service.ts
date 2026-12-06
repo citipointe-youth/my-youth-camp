@@ -147,7 +147,7 @@ export function makeTicketImportService(
               row: rowNum,
               message:
                 `Row occurrence "${eventOccurrenceRaw || '(blank)'}" does not match filter ` +
-                `"${opts.eventOccurrence}" — skipped`,
+                `"${opts.eventOccurrence}", skipped`,
             });
             skipped++;
             continue;
@@ -162,7 +162,7 @@ export function makeTicketImportService(
             warnings.push({
               code: 'ticket-not-active',
               row: rowNum,
-              message: `Ticket Status "${ticketStatusRaw}" is not Active — row skipped`,
+              message: `Ticket Status "${ticketStatusRaw}" is not Active, row skipped`,
             });
             skipped++;
             continue;
@@ -178,7 +178,7 @@ export function makeTicketImportService(
             warnings.push({
               code: 'unknown-ticket-type',
               row: rowNum,
-              message: `Unrecognized Ticket Type "${ticketTypeRaw}" — accommodation left unchanged`,
+              message: `Unrecognized Ticket Type "${ticketTypeRaw}", accommodation left unchanged`,
             });
           }
           const phoneRaw = field(row, 'Phone', 'Phone Number', 'Mobile', 'Mobile Number');
@@ -188,7 +188,7 @@ export function makeTicketImportService(
             warnings.push({
               code: 'unknown-payment-status',
               row: rowNum,
-              message: `Unrecognized Payment Status "${paymentStatusRaw}" — left unchanged`,
+              message: `Unrecognized Payment Status "${paymentStatusRaw}", left unchanged`,
             });
           }
 
@@ -244,7 +244,7 @@ export function makeTicketImportService(
                   code: 'accommodation-church-override',
                   row: rowNum,
                   message: isUpgradeQuestion
-                    ? `${firstName} ${lastName} holds a "${ticketTypeRaw}" ticket but their church houses everyone in classrooms — whether an upgrade is owed depends on their arrangement, so no amount is assumed either way.`
+                    ? `${firstName} ${lastName} holds a "${ticketTypeRaw}" ticket but their church houses everyone in classrooms. Whether an upgrade is owed depends on their arrangement, so no amount is assumed either way.`
                     : `${firstName} ${lastName}: accommodation "${parsedKind}" overridden to "${churchOverride}" by the church override`,
                 });
               }
@@ -273,12 +273,12 @@ export function makeTicketImportService(
                 code: 'multiple-active-tickets',
                 row: rowNum,
                 message:
-                  `${firstName} ${lastName} has ${dupTickets} active tickets in this file — ` +
-                  `kept "${kindLabel}" from ticket #${ticketNumber || '—'} (this row). Flagged for review.`,
+                  `${firstName} ${lastName} has ${dupTickets} active tickets in this file: ` +
+                  `kept "${kindLabel}" from ticket ${ticketNumber ? '#' + ticketNumber : '(no number)'} (this row). Flagged for review.`,
               });
               merged.needsReview = true;
               merged.needsReviewReason =
-                `Multiple active tickets found (${dupTickets}) — accommodation taken from ticket #${ticketNumber || '—'}`;
+                `Multiple active tickets found (${dupTickets}): accommodation taken from ticket ${ticketNumber ? '#' + ticketNumber : '(no number)'}`;
             }
 
             const firstTouch = !touched.has(merged.id);
@@ -290,7 +290,7 @@ export function makeTicketImportService(
             // OQ-57: an ambiguous name keeps the same code; only the text now says why.
             const ambiguous = match.status === 'no_match' && match.reason === 'ambiguous' ? match.candidates.length : 0;
             const whyNoMatch = ambiguous
-              ? `No single match for "${firstName} ${lastName}" — ${ambiguous} people share or nearly share this name and the phone did not tell them apart`
+              ? `No single match for "${firstName} ${lastName}": ${ambiguous} people share or nearly share this name and the phone did not tell them apart`
               : `No matching person found for "${firstName} ${lastName}"`;
             const possibleText = possible
               ? `possible match: ${possible.person.firstName} ${possible.person.lastName} (${possible.person.churchName || 'no church'})`
@@ -341,8 +341,8 @@ export function makeTicketImportService(
               needsReview: true,
               needsReviewReason:
                 (ambiguous
-                  ? `${ambiguous} people share or nearly share this name — no single match for ticket row ${rowNum} (ticket #${ticketNumber || '—'}); `
-                  : `No matching person found for ticket row ${rowNum} (ticket #${ticketNumber || '—'}) — `) +
+                  ? `${ambiguous} people share or nearly share this name: no single match for ticket row ${rowNum} (ticket ${ticketNumber ? '#' + ticketNumber : '(no number)'}); `
+                  : `No matching person found for ticket row ${rowNum} (ticket ${ticketNumber ? '#' + ticketNumber : '(no number)'}): `) +
                 'created as an unmatched orphan' + (possible ? ` (${possibleText})` : ''),
               lifecycle: 'registered',
               atCamp: false,
@@ -361,13 +361,13 @@ export function makeTicketImportService(
                   code: 'ticket-possible-match',
                   row: rowNum,
                   message:
-                    `"${firstName} ${lastName}" — ${possibleText}. The spelling is not exact, so the ticket was not ` +
+                    `"${firstName} ${lastName}": ${possibleText}. The spelling is not exact, so the ticket was not ` +
                     'attached to them; a "Needs review" entry was made instead. Fix the name in the Ticket List and import again.',
                 }
               : {
                   code: 'unmatched-orphan-created',
                   row: rowNum,
-                  message: `${whyNoMatch} — created as an unmatched orphan`,
+                  message: `${whyNoMatch}. Created as an unmatched orphan`,
                 });
             created++;
           }
@@ -382,8 +382,8 @@ export function makeTicketImportService(
           code: 'multiple-occurrences',
           row: 0,
           message:
-            `Multiple event occurrences found in this file (${[...occurrencesSeen].join(', ')}) — ` +
-            'consider using the eventOccurrence filter to import one at a time',
+            `Multiple event occurrences found in this file (${[...occurrencesSeen].join(', ')}). ` +
+            'Consider using the eventOccurrence filter to import one at a time',
         });
       }
 

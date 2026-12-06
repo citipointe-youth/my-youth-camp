@@ -123,7 +123,7 @@ describe('[A-4] fuzzy matches are never applied (Q5, IA-OQ-4)', () => {
     expect(r.updated).toBe(0);
     const um = r.warnings.filter((x) => x.code === 'invoice-unmatched');
     expect(um).toHaveLength(1);
-    expect(um[0]!.message).toContain('possible match: Robin Thompson (distance 1)');
+    expect(um[0]!.message).toContain('Possible match: Robin Thompson (distance 1)');
     expect(codes(r)).not.toContain('billing-name-match-only');
     expect(r.unmatchedInvoices.map((u) => u.invoiceNumber)).toEqual(['INV-9']);
     const p = (await w.byName('Robin'))!;

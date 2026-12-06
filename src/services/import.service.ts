@@ -161,7 +161,7 @@ export function makeImportService(
         warnings.push({
           code: 'missing-care-column',
           row: 1,
-          message: `Column "${missing}" is not in this file — every registrant will import with that field BLANK. Check the Elvanto export includes it before confirming.`,
+          message: `Column "${missing}" is not in this file. Every registrant will import with that field BLANK. Check the Elvanto export includes it before confirming.`,
         });
       }
 
@@ -171,7 +171,7 @@ export function makeImportService(
       const missingConsent = missingColumns(rawRows[0], CONSENT_COLUMNS);
       if (missingConsent.length > 0) {
         throw new BadRequestError(
-          `Consent column missing from this file: "${missingConsent.join('", "')}". Import stopped — check the Elvanto export includes every consent question.`,
+          `Consent column missing from this file: "${missingConsent.join('", "')}". Import stopped. Check the Elvanto export includes every consent question.`,
         );
       }
 
@@ -242,10 +242,10 @@ export function makeImportService(
         churchZoneById.set(id, church.zone);
         if (opts.dryRun) {
           phantomChurches.push(name);
-          warnings.push({ code: 'church-would-be-created', row: rowNum, message: `Church "${name}" not found — would be created (dry-run)` });
+          warnings.push({ code: 'church-would-be-created', row: rowNum, message: `Church "${name}" not found, would be created (dry-run)` });
         } else {
           churchesCreated.push(name);
-          warnings.push({ code: 'church-created', row: rowNum, message: `Church "${name}" not found — created (zone defaulted to Yellow)` });
+          warnings.push({ code: 'church-created', row: rowNum, message: `Church "${name}" not found, created (zone defaulted to Yellow)` });
         }
         return id;
       }
@@ -301,7 +301,7 @@ export function makeImportService(
           const gradeRaw = field(row, 'School Grade', 'grade', 'Grade');
           const { kind, grade } = parseGradeOrLeader(gradeRaw);
           if (gradeRaw && grade === null && kind === 'youth') {
-            warnings.push({ code: 'unknown-grade', row: rowNum, message: `Unrecognized School Grade "${gradeRaw}" — grade left blank` });
+            warnings.push({ code: 'unknown-grade', row: rowNum, message: `Unrecognized School Grade "${gradeRaw}", grade left blank` });
           }
 
           const dob = normalizeDate(field(row, 'Date of Birth', 'dateOfBirth', 'dob', 'DOB'));
@@ -315,7 +315,7 @@ export function makeImportService(
           let resolvedChurchId: string;
           let resolvedChurchName: string;
           if (ovMatch === 'ambiguous') {
-            warnings.push({ code: 'manual-allocation-ambiguous', row: rowNum, message: `Manual allocation for "${firstName} ${lastName}" skipped — duplicate name/mobile can't be disambiguated` });
+            warnings.push({ code: 'manual-allocation-ambiguous', row: rowNum, message: `Manual allocation for "${firstName} ${lastName}" skipped: duplicate name/mobile can't be disambiguated` });
           }
           if (ovMatch && ovMatch !== 'ambiguous') {
             resolvedChurchId = ovMatch.assignedChurchId;
@@ -421,10 +421,10 @@ export function makeImportService(
           if (timesSeen > 1) {
             const message = orderUndetermined
               ? `${firstName} ${lastName} appears ${timesSeen} times in this file with the same ` +
-                `(or no) submission date/time — the file's order could NOT be used to determine ` +
+                `(or no) submission date/time. The file's order could NOT be used to determine ` +
                 `which submission is most recent. Check the ticket type and cost by hand.`
-              : `${firstName} ${lastName} appears ${timesSeen} times in this file — ` +
-                `the most recent submission wins field by field, and a blank cell in it keeps ` +
+              : `${firstName} ${lastName} appears ${timesSeen} times in this file. ` +
+                `The most recent submission wins field by field, and a blank cell in it keeps ` +
                 `the earlier value. Check the ticket type and cost.`;
             warnings.push({
               code: orderUndetermined
@@ -632,7 +632,7 @@ export function makeImportService(
           row: 0,
           message:
             `${p.firstName} ${p.lastName} (${p.churchName || 'no church'}) is no longer in this file but ` +
-            'was KEPT — they have a cancellation, refund, individual override or check-in recorded',
+            'was KEPT: they have a cancellation, refund, individual override or check-in recorded',
         });
       }
       for (const p of needsReviewPeople) {
@@ -660,7 +660,7 @@ export function makeImportService(
           row: 0,
           message:
             `${p.firstName} ${p.lastName} (${p.churchName || 'no church'}) is no longer in this file ` +
-            'and will be DELETED — check the name spelling in the export if this is unexpected',
+            'and will be DELETED. Check the name spelling in the export if this is unexpected',
         });
       }
       if (absentPeople.length > DELETE_WARNING_CAP) {

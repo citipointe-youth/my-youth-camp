@@ -170,7 +170,7 @@ export function splitExact(total: number, weights: readonly number[], weightSum:
 
 /** Money for a human-readable warning line. Not for display in the UI. */
 function formatMoney(v: number | null): string {
-  return v === null ? '—' : `$${v.toFixed(2)}`;
+  return v === null ? 'not recorded' : `$${v.toFixed(2)}`;
 }
 
 // The Invoice import never reads or writes churches; the port still names them so one stage serves all three.
@@ -333,16 +333,16 @@ export function makeInvoiceImportService(personRepo: IPersonRepository): Invoice
             row: share.row,
             message: shared
               ? `${person.firstName} ${person.lastName} has ${acc.rows} invoices in this file ` +
-                `(this one is shared) — amounts summed (paid ${acc.amountPaid ?? 0}, ` +
+                `(this one is shared): amounts summed (paid ${acc.amountPaid ?? 0}, ` +
                 `discount ${acc.discountAmount ?? 0}). Flagged for review.`
-              : `${person.firstName} ${person.lastName} has ${acc.rows} invoices in this file — ` +
+              : `${person.firstName} ${person.lastName} has ${acc.rows} invoices in this file: ` +
                 `amounts summed (paid ${acc.amountPaid ?? 0}, discount ${acc.discountAmount ?? 0}); ` +
                 `ticket total taken from this row. Flagged for review.`,
           });
           // Gate (item A/B): a person with more than one invoice is worth a human look before
           // the budget is trusted — same review flag the Ticket List import uses.
           incoming.needsReview = true;
-          incoming.needsReviewReason = `Multiple invoices found (${acc.rows}) — amounts were summed`;
+          incoming.needsReviewReason = `Multiple invoices found (${acc.rows}): amounts were summed`;
         }
         // registrationCost is the TICKET PRICE, not money in — latest row wins, never summed.
         if (share.cost !== null) incoming.registrationCost = share.cost;
@@ -398,7 +398,7 @@ export function makeInvoiceImportService(personRepo: IPersonRepository): Invoice
             feesAmount === null &&
             taxAmount === null
           ) {
-            warnings.push({ code: 'no-financial-data', row: rowNum, message: 'No financial data in row — skipped' });
+            warnings.push({ code: 'no-financial-data', row: rowNum, message: 'No financial data in row, skipped' });
             skipped++;
             continue;
           }
@@ -430,19 +430,19 @@ export function makeInvoiceImportService(personRepo: IPersonRepository): Invoice
               /* IA OQ-4 (with A-4 / ruling Q5): a fuzzy billing-name match applies no money — the
                  payer is often a parent, so a near-miss name is weak evidence. It falls through
                  to invoice-unmatched below, naming the possible match for review. */
-              possibleMatch = ` — possible match: ${result.person.firstName} ${result.person.lastName} (distance ${result.distance})`;
+              possibleMatch = `. Possible match: ${result.person.firstName} ${result.person.lastName} (distance ${result.distance})`;
             } else if (result.status === 'matched') {
               matchedPeople = [result.person];
               warnings.push({
                 code: 'billing-name-match-only',
                 row: rowNum,
-                message: `Matched by billing-contact name only — verify "${billingFirst} ${billingLast}" is actually a covered registrant, not just the payer`,
+                message: `Matched by billing-contact name only. Verify "${billingFirst} ${billingLast}" is actually a covered registrant, not just the payer`,
               });
             } else if (result.reason === 'ambiguous') {
               warnings.push({
                 code: 'billing-name-ambiguous',
                 row: rowNum,
-                message: `Billing contact "${billingFirst} ${billingLast}" matches ${result.candidates.length} people — ambiguous, invoice unmatched`,
+                message: `Billing contact "${billingFirst} ${billingLast}" matches ${result.candidates.length} people: ambiguous, invoice unmatched`,
               });
             }
           }
@@ -458,7 +458,7 @@ export function makeInvoiceImportService(personRepo: IPersonRepository): Invoice
             warnings.push({
               code: 'invoice-unmatched',
               row: rowNum,
-              message: `No matching person for invoice ${invoiceNumber ?? '(no invoice number)'} (amount paid: ${amountPaid ?? 'unknown'}) — not imported${possibleMatch}`,
+              message: `No matching person for invoice ${invoiceNumber ?? '(no invoice number)'} (amount paid: ${amountPaid ?? 'unknown'}). Not imported${possibleMatch}`,
             });
             skipped++;
             continue;
@@ -604,10 +604,10 @@ export function makeInvoiceImportService(personRepo: IPersonRepository): Invoice
               row: rowNum,
               message:
                 split.method === 'ticket-price'
-                  ? `Invoice ${invoiceNumber} covers ${matchedPeople.length} people — split by ticket price (${names(paidParts)})`
+                  ? `Invoice ${invoiceNumber} covers ${matchedPeople.length} people: split by ticket price (${names(paidParts)})`
                   : split.method === 'residual'
-                    ? `Invoice ${invoiceNumber} covers ${matchedPeople.length} people, not all ticket types priced — the total resolves to known ticket prices one way only, so it was split on those (${names(costParts)})`
-                    : `Invoice ${invoiceNumber} covers ${matchedPeople.length} people and the total cannot be resolved to known ticket prices — split EQUALLY and flagged for review`,
+                    ? `Invoice ${invoiceNumber} covers ${matchedPeople.length} people, not all ticket types priced. The total resolves to known ticket prices one way only, so it was split on those (${names(costParts)})`
+                    : `Invoice ${invoiceNumber} covers ${matchedPeople.length} people and the total cannot be resolved to known ticket prices: split EQUALLY and flagged for review`,
             });
 
             for (let m = 0; m < matchedPeople.length; m++) {
@@ -627,7 +627,7 @@ export function makeInvoiceImportService(personRepo: IPersonRepository): Invoice
               if (split.needsReview) {
                 incoming.needsReview = true;
                 incoming.needsReviewReason =
-                  `Shared invoice ${invoiceNumber ?? ''} split equally between ${matchedPeople.length} people — ticket price unknown`.trim();
+                  `Shared invoice ${invoiceNumber ?? ''} split equally between ${matchedPeople.length} people: ticket price unknown`.trim();
               }
               if (Object.keys(incoming).length === 0) continue;
               commit(person, incoming);
@@ -678,7 +678,7 @@ export function makeInvoiceImportService(personRepo: IPersonRepository): Invoice
           message:
             `${person.firstName} ${person.lastName} paid $${refundable.toFixed(2)} on invoice ` +
             `${paidOn}, then invoice ${free.invoiceNumber ?? '(no number)'} gave them a free ` +
-            `place${free.discountCode ? ` (${free.discountCode})` : ''} — $${refundable.toFixed(2)} ` +
+            `place${free.discountCode ? ` (${free.discountCode})` : ''}. $${refundable.toFixed(2)} ` +
             'may be refundable. Nothing has been changed; record a refund on their profile if it is owed.',
         });
       }

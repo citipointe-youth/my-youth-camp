@@ -67,14 +67,14 @@ export const IMPORT_WARNING_META: Record<
   { label: string; severity: 'critical' | 'review' | 'info' | 'note' }
 > = {
   'missing-care-column': {
-    label: 'Care column missing from the export — imports blank',
+    label: 'Care column missing from the export. Imports blank',
     severity: 'critical',
   },
-  'church-would-be-created': { label: 'Unrecognised church — would be created', severity: 'info' },
-  'church-created': { label: 'Unrecognised church — created', severity: 'info' },
-  'unknown-grade': { label: 'Unrecognised school grade — left blank', severity: 'review' },
+  'church-would-be-created': { label: 'Unrecognised church: would be created', severity: 'info' },
+  'church-created': { label: 'Unrecognised church: created', severity: 'info' },
+  'unknown-grade': { label: 'Unrecognised school grade: left blank', severity: 'review' },
   'manual-allocation-ambiguous': {
-    label: 'Manual allocation skipped — duplicate name/mobile',
+    label: 'Manual allocation skipped: duplicate name/mobile',
     severity: 'review',
   },
   'manual-allocation-church-forced': {
@@ -91,11 +91,11 @@ export const IMPORT_WARNING_META: Record<
     severity: 'note',
   },
   'duplicate-submission': {
-    label: 'Duplicate submission — most recent won',
+    label: 'Duplicate submission: most recent won',
     severity: 'review',
   },
   'duplicate-submission-order-undetermined': {
-    label: 'Duplicate submission — most recent COULD NOT be determined',
+    label: 'Duplicate submission: most recent COULD NOT be determined',
     severity: 'critical',
   },
   'absent-but-retained': {
@@ -103,56 +103,56 @@ export const IMPORT_WARNING_META: Record<
     severity: 'info',
   },
   'absent-kept-needs-review': {
-    label: 'Absent from file — KEPT, needs review (ticket/invoice/payment on record)',
+    label: 'Absent from file: KEPT, needs review (ticket/invoice/payment on record)',
     severity: 'review',
   },
-  'absent-will-delete': { label: 'Absent from file — will be DELETED', severity: 'critical' },
+  'absent-will-delete': { label: 'Absent from file: will be DELETED', severity: 'critical' },
   'absent-delete-truncated': { label: 'More deletions not listed individually', severity: 'critical' },
-  'occurrence-mismatch': { label: 'Row occurrence does not match filter — skipped', severity: 'info' },
-  'ticket-not-active': { label: 'Ticket status not Active — row skipped', severity: 'info' },
+  'occurrence-mismatch': { label: 'Row occurrence does not match filter: skipped', severity: 'info' },
+  'ticket-not-active': { label: 'Ticket status not Active: row skipped', severity: 'info' },
   'unknown-ticket-type': {
-    label: 'Unrecognised ticket type — accommodation unchanged',
+    label: 'Unrecognised ticket type: accommodation unchanged',
     severity: 'review',
   },
-  'unknown-payment-status': { label: 'Unrecognised payment status — unchanged', severity: 'review' },
-  'multiple-active-tickets': { label: 'Multiple active tickets — one kept', severity: 'review' },
+  'unknown-payment-status': { label: 'Unrecognised payment status: unchanged', severity: 'review' },
+  'multiple-active-tickets': { label: 'Multiple active tickets: one kept', severity: 'review' },
   'unmatched-orphan-created': {
-    label: "No matching student — created as an orphan ('Needs review')",
+    label: "No matching student: created as an orphan ('Needs review')",
     severity: 'review',
   },
   'ticket-possible-match': {
-    label: 'Possible match — not applied, orphan created',
+    label: 'Possible match: not applied, orphan created',
     severity: 'review',
   },
   'multiple-occurrences': { label: 'Multiple event occurrences in one file', severity: 'review' },
-  'no-financial-data': { label: 'No financial data in row — skipped', severity: 'info' },
+  'no-financial-data': { label: 'No financial data in row: skipped', severity: 'info' },
   'billing-name-match-only': {
-    label: 'Matched by billing-contact name only — verify the payer is the registrant',
+    label: 'Matched by billing-contact name only: verify the payer is the registrant',
     severity: 'review',
   },
   'billing-name-ambiguous': {
-    label: 'Billing contact matches several people — invoice unmatched',
+    label: 'Billing contact matches several people: invoice unmatched',
     severity: 'review',
   },
-  'invoice-unmatched': { label: 'No matching person — invoice NOT imported', severity: 'critical' },
+  'invoice-unmatched': { label: 'No matching person: invoice NOT imported', severity: 'critical' },
   'multiple-invoices-summed': {
-    label: 'Multiple invoices for one person — amounts summed',
+    label: 'Multiple invoices for one person: amounts summed',
     severity: 'review',
   },
   'shared-invoice-split-by-price': {
-    label: 'Shared invoice — split cleanly by ticket price',
+    label: 'Shared invoice: split cleanly by ticket price',
     severity: 'info',
   },
   'shared-invoice-split-residual': {
-    label: 'Shared invoice — split by the only resolvable price combination',
+    label: 'Shared invoice: split by the only resolvable price combination',
     severity: 'info',
   },
   'shared-invoice-split-equally': {
-    label: 'Shared invoice — price unknown, split EQUALLY and flagged',
+    label: 'Shared invoice: price unknown, split EQUALLY and flagged',
     severity: 'review',
   },
   'refund-likely': {
-    label: 'Paid, then given a free place — refund likely',
+    label: 'Paid, then given a free place: refund likely',
     severity: 'review',
   },
 };

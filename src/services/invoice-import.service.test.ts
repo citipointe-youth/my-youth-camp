@@ -771,7 +771,7 @@ describe('invoice-import: fuzzy billing-name match is unmatched (OQ-4)', () => {
     expect(res.updated).toBe(0);
     const w = res.warnings.filter((x) => x.code === 'invoice-unmatched');
     expect(w).toHaveLength(1);
-    expect(w[0]!.message).toContain('possible match: Robin Thompson (distance 1)');
+    expect(w[0]!.message).toContain('Possible match: Robin Thompson (distance 1)');
     expect(res.warnings.some((x) => x.code === 'billing-name-match-only')).toBe(false);
   });
 
