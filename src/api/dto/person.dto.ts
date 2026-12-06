@@ -3,7 +3,7 @@ import { paymentStanding, type PaymentStanding } from '../../services/payment-st
 import type { Actor } from '../../core/entities/user';
 import { isCamper } from '../../core/entities/person';
 import { maskPhone } from '../../utils/mask';
-import { lastEntryFor } from '../../services/session-roster';
+import { countedEntryFor } from '../../services/session-roster';
 
 /**
  * The JSON shape /registrants returns — the SPA's pre-camp My Youth screen reads
@@ -363,7 +363,7 @@ export function toCrossScopeHitDto(p: Person): CrossScopeHitDto {
 }
 
 export function toRosterEntry(p: Person, sessionId: string): RosterEntry {
-  const last = lastEntryFor(p, sessionId); // last-entry-wins (session-roster.ts)
+  const last = countedEntryFor(p, sessionId); // last-entry-wins, excluded rows skipped (session-roster.ts)
   return {
     camperId: p.id,
     firstName: p.firstName,

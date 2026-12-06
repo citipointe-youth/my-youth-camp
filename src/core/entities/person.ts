@@ -16,6 +16,9 @@ export interface CheckInEntry {
   type: 'in' | 'out';
   leaderId: string;
   timestamp: ISODateString;
+  /** L7.8: flagged by a reviewed data fix. The row stays; pulse, totals and the export ignore it. */
+  excluded?: boolean;
+  excludedReason?: string | null;
 }
 
 export interface SignOutEvent {

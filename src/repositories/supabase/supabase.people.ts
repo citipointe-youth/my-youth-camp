@@ -83,6 +83,7 @@ function toCheckInEntry(row: Record<string, unknown>): CheckInEntry {
     type: row['type'] as 'in' | 'out',
     leaderId: row['leader_id'] as string,
     timestamp: (row['timestamp'] as Date).toISOString(),
+    ...(row['excluded'] === true ? { excluded: true, excludedReason: (row['excluded_reason'] as string | null) ?? null } : {}),
   };
 }
 
