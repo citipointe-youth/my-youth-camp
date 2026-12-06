@@ -1031,7 +1031,7 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
   <!-- Full-page gate for accounts flagged mustChangePassword (admin-set or new-year
        temp password) — shown instead of #login/the app shell; see _showChangePasswordGate(). -->
   <div id="mcpGate" style="display:none">
-    <h1>Set a New Password</h1>
+    <h1>Set a new password</h1>
     <p>This account's password must be changed before continuing</p>
     <!-- A real <form> with a submit button, not a bare <div> of onclick buttons: the submit
          event is the main signal password managers watch for when deciding to offer to UPDATE
@@ -1040,11 +1040,11 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
          false), so this is pre-emptive — don't "simplify" it back to a div when it's switched on. -->
     <form class="card" id="mcpForm" onsubmit="event.preventDefault();submitChangePassword();return false;">
       <input type="text" id="mcp-user" name="username" autocomplete="username" style="display:none" tabindex="-1" aria-hidden="true">
-      <label>Current Password</label><input class="fld" id="mcp-cur" name="current-password" type="password" autocomplete="current-password">
-      <label>New Password (min 6 chars)</label><input class="fld" id="mcp-new" name="new-password" type="password" autocomplete="new-password">
-      <label>Confirm New Password</label><input class="fld" id="mcp-new2" type="password" autocomplete="new-password">
-      <button class="btn" type="submit">Set Password &amp; Continue</button>
-      <button class="btn ghost" type="button" style="margin-top:8px" onclick="leave('logout')">Sign Out</button>
+      <label>Current password</label><input class="fld" id="mcp-cur" name="current-password" type="password" autocomplete="current-password">
+      <label>New password (min 6 chars)</label><input class="fld" id="mcp-new" name="new-password" type="password" autocomplete="new-password">
+      <label>Confirm new password</label><input class="fld" id="mcp-new2" type="password" autocomplete="new-password">
+      <button class="btn" type="submit">Set password &amp; continue</button>
+      <button class="btn ghost" type="button" style="margin-top:8px" onclick="leave('logout')">Sign out</button>
       <div class="err" id="mcpErr"></div>
     </form>
   </div>
@@ -1859,7 +1859,7 @@ function _isDemoHost(){const h=location.hostname;return h==='localhost'||h==='12
 function _initDemoLogin(){
   if(!_isDemoHost())return;
   const box=document.getElementById('demoLogin');if(!box)return;
-  const accts=[['victory','Church (Victory)'],['gracepoint','Church (Grace Point)'],['yellowzone','Zone Leader'],['director','Director'],['admin','Admin']];
+  const accts=[['victory','Church (Victory)'],['gracepoint','Church (Grace Point)'],['yellowzone','Zone leader'],['director','Director'],['admin','Admin']];
   box.innerHTML=`<p style="color:#9cc0ff;font-size:var(--t-2xs);margin:12px 0 4px;text-align:center;font-weight:700;letter-spacing:.08em">Quick login · demo</p>
     <div class="quick">${accts.map(([u,l])=>`<button onclick="quick('${u}')">${l}</button>`).join('')}</div>`;
 }
@@ -2216,7 +2216,7 @@ function _applyModeChange(mode){
   updateModeUI();buildTabs();
   // This function only runs when a REAL change was just detected (the mode===CAMP_MODE guard
   // above already dedupes it) — safe to always announce, no separate one-time flag needed.
-  toast('Camp switched to '+(mode==='at-camp'?'At Camp':'Pre-Camp')+' mode');
+  toast('Switched to '+(mode==='at-camp'?'camp mode':'before camp'));
   const cur=STACK[STACK.length-1]||'home';
   const tabs=new Set(navModel(ACTOR.role,CAMP_MODE).tabs.map(t=>t.id));
   const owner=TAB_OF[cur]||cur;
@@ -3007,7 +3007,7 @@ RENDER.home=async function renderHome(skipModeSync){
       <div class="s"><b>${h.totalLeaders||0}</b><span>Leaders</span></div>
     </div>`;
   }else{
-    body+=`<div class="rowsb" style="margin-bottom:6px"><span class="lbl" style="margin:0">Registrations by accommodation</span>${helpTip('Your registered people, split by type (Student or Leader) and sleeping kind (Tent or Classroom), as set in the import.',{left:true})}</div>
+    body+=`<div class="rowsb" style="margin-bottom:6px"><span class="lbl" style="margin:0">Registrations by accommodation</span>${helpTip('Registered people by type and sleeping kind, from the import.',{left:true})}</div>
     <div class="statband statband-4">
       <div class="s"><b>${_acc('camper','tent')}</b><span>Student (Tent)</span></div>
       <div class="s"><b>${_acc('leader','tent')}</b><span>Leader (Tent)</span></div>
@@ -3445,7 +3445,7 @@ async function renderOversightPulse(sessId){
     const nav=SESSIONS.length>1
       ?`<div style="display:flex;align-items:center;gap:6px;flex:0 0 auto">${arrow(-1,'‹',idx<=0)}<span style="font-size:.8rem;font-weight:700;min-width:62px;text-align:center">${esc(_ciLabel(sess))}${_pulseSess===curId?' •':''}</span>${arrow(1,'›',idx<0||idx>=SESSIONS.length-1)}</div>`
       :`<span style="font-size:.8rem;font-weight:700">${esc(_ciLabel(sess))}</span>`;
-    return `<div id="homePulse"><div class="rowsb" style="align-items:center;margin-bottom:8px"><div class="lbl" style="margin:0">Check-in pulse ${helpTip('Checked in for this session, out of the youth on site. People not on site are not counted.')}</div>${nav}</div>${bars||'<p class="note-hint" style="margin:0">No students on this roster.</p>'}</div>`;
+    return `<div id="homePulse"><div class="rowsb" style="align-items:center;margin-bottom:8px"><div class="lbl" style="margin:0">Check-in pulse ${helpTip('Checked in for this session, out of students on site.')}</div>${nav}</div>${bars||'<p class="note-hint" style="margin:0">No students on this roster.</p>'}</div>`;
   }catch(e){return '';}
 }
 async function _pulseStep(dir){
@@ -4629,7 +4629,7 @@ function _faSignedInToggleHtml(onchange){
 }
 function _faSetSignedIn(el,redraw){_faSignedInOnly=!!el.checked;_stuShowOff=false;redraw();}
 // Screen subtitle for the logins that share the first-aid screens (first aid + prayer team).
-const _teamLabel=()=>ACTOR&&ACTOR.role==='prayer'?'Prayer Team':'First Aid';
+const _teamLabel=()=>ACTOR&&ACTOR.role==='prayer'?'Prayer team':'First aid';
 // Shared first-aid person row (the Students list). FA1: anyone NOT currently on site gets a red
 // "Not on site" mark while still being findable. Presence is only meaningful once the camp is live.
 function faResultRow(c){
