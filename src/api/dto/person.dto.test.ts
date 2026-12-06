@@ -27,12 +27,11 @@ function personFixture(over: Partial<Person> = {}): Person {
     gender: 'female',
     dateOfBirth: '2010-05-01',
     grade: 9,
-    school: null,
     kind: 'youth',
     churchId: 'c1',
     churchName: 'Victory Church',
     zone: 'Yellow',
-    groupId: null,
+   
     mobile: '0411 928 301',
     email: null,
     suburb: null,

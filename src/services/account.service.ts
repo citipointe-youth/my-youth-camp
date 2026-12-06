@@ -344,7 +344,6 @@ export function makeAccountService(
         firstName: data.firstName,
         lastName: data.lastName,
         username: data.username.toLowerCase(),
-        mobile: data.mobile,
         role: data.role,
         churchId: data.churchId ?? null,
         churchName: data.churchName ?? null,
@@ -448,7 +447,6 @@ export function makeAccountService(
         id: churchId,
         name: data.churchName,
         zone: data.zone,
-        contactPhone: data.contactPhone,
         contacts: {
           male: { primary: { name: '', phone: '' }, backup: { name: '', phone: '' } },
           female: { primary: { name: '', phone: '' }, backup: { name: '', phone: '' } },

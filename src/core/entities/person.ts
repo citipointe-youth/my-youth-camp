@@ -16,6 +16,9 @@ export interface CheckInEntry {
   type: 'in' | 'out';
   leaderId: string;
   timestamp: ISODateString;
+  /** L7.8: flagged by a reviewed data fix. The row stays; pulse, totals and the export ignore it. */
+  excluded?: boolean;
+  excludedReason?: string | null;
 }
 
 export interface SignOutEvent {
@@ -64,14 +67,12 @@ export interface Person {
   gender: Gender;
   dateOfBirth?: string | null;
   grade?: Grade | null;
-  school?: string | null;
   kind: PersonKind;
 
   // ----- affiliation -----
   churchId: ID;
   churchName: string;
   zone: string;
-  groupId?: string | null;
 
   // ----- contact + care (ordinary data per D1) -----
   mobile?: string | null;

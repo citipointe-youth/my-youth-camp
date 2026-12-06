@@ -73,8 +73,8 @@ describe('A-2 admin wipes', () => {
     const c = await setup([person('a', { lifecycle: 'arrived', atCamp: true, checkInHistory: [ci()], signOutHistory: [ev()] })]);
     const stale = await get(c, 'a');
     await c.services.admin.resetLogs(admin, FORCE);
-    await c.repos.people.save({ ...stale, school: 'Hill' });
-    expect(await get(c, 'a')).toMatchObject({ checkInHistory: [], signOutHistory: [], atCamp: false, school: 'Hill' });
+    await c.repos.people.save({ ...stale, suburb: 'Hill' });
+    expect(await get(c, 'a')).toMatchObject({ checkInHistory: [], signOutHistory: [], atCamp: false, suburb: 'Hill' });
   });
 
   for (const [name, run] of [
@@ -158,13 +158,13 @@ describe('B-1 stale full-row saves cannot undo presence', () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => (open = r));
     raw.save = async (p) => { raw.save = realSave; await gate; return realSave(p); };
-    const patch = c.services.person.update(admin, 'x', { school: 'Hill' } as Partial<Person>);
+    const patch = c.services.person.update(admin, 'x', { suburb: 'Hill' } as Partial<Person>);
     await tick();
     await c.services.person.signEvent(admin, 'x', sign('out'));
     open();
     await patch;
     const after = await get(c, 'x');
-    expect(after).toMatchObject({ atCamp: false, lifecycle: 'checked_out', school: 'Hill' });
+    expect(after).toMatchObject({ atCamp: false, lifecycle: 'checked_out', suburb: 'Hill' });
     expect(after.signOutHistory.map((e) => e.type)).toEqual(['in', 'out']);
   });
 
@@ -172,10 +172,10 @@ describe('B-1 stale full-row saves cannot undo presence', () => {
     const c = await setup([person('r')]);
     const stale = await get(c, 'r');
     await c.services.person.signEvent(admin, 'r', sign('in'));
-    await c.repos.people.save({ ...stale, school: 'A' });
-    await c.repos.people.saveMany([{ ...stale, school: 'B' }]);
+    await c.repos.people.save({ ...stale, suburb: 'A' });
+    await c.repos.people.saveMany([{ ...stale, suburb: 'B' }]);
     const after = await get(c, 'r');
-    expect(after).toMatchObject({ atCamp: true, lifecycle: 'arrived', school: 'B' });
+    expect(after).toMatchObject({ atCamp: true, lifecycle: 'arrived', suburb: 'B' });
     expect(after.signOutHistory).toHaveLength(1);
   });
 });
@@ -467,7 +467,7 @@ describe('C10 D3 dashboard cache per container, flushed at the repo seam', () =>
     await a.c.services.offlineSignIn.importSignIns(admin, 'First Name,Last Name,Church,Gender,Grade,Signed In?\nAda,r,Victory,female,9,Y');
     expect(await a.home()).not.toBe(a.first);
     const b = await cachedHome();
-    await b.c.services.person.update(admin, 'x', { school: 'Hill' } as Partial<Person>);
+    await b.c.services.person.update(admin, 'x', { suburb: 'Hill' } as Partial<Person>);
     expect(await b.home()).not.toBe(b.first);
   });
 

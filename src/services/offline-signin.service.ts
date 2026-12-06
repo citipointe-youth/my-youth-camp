@@ -135,7 +135,9 @@ export function makeOfflineSignInService(personRepo: IPersonRepository, settings
         // Task 16 fix round 1 — a cancelled person can appear on the template (marked "Cancelled").
         // The module refuses them, so no phantom 'in' row and no inflated `signedIn`.
         if (o.result === 'refused') {
-          cancelledSkipped.push(`${firstName} ${lastName} (${church})`);
+          // NIT-3: only a cancelled person is labelled cancelled; any other refusal says its own reason.
+          if (person.lifecycle === 'cancelled') cancelledSkipped.push(`${firstName} ${lastName} (${church})`);
+          else unmatched.push(`${firstName} ${lastName} (${church}) — ${o.reason}`);
           continue;
         }
         if (person.atCamp || queued.has(person.id) || o.result === 'noop') {
@@ -156,7 +158,9 @@ export function makeOfflineSignInService(personRepo: IPersonRepository, settings
           const o = transition(current, { kind: 'signIn', event }, { actor, campMode, now });
           // CR-M1: cancelled since the read above, so report it as cancelled, not already signed in.
           if (o.result === 'refused') {
-            cancelledSkipped.push(`${current.firstName} ${current.lastName} (${current.churchName})`);
+            const who = `${current.firstName} ${current.lastName} (${current.churchName})`;
+            if (current.lifecycle === 'cancelled') cancelledSkipped.push(who);
+            else unmatched.push(`${who} — ${o.reason}`);
             return null;
           }
           const w = writeOf(current, o);

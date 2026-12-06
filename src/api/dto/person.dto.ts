@@ -3,7 +3,7 @@ import { paymentStanding, type PaymentStanding } from '../../services/payment-st
 import type { Actor } from '../../core/entities/user';
 import { isCamper } from '../../core/entities/person';
 import { maskPhone } from '../../utils/mask';
-import { lastEntryFor } from '../../services/session-roster';
+import { countedEntryFor } from '../../services/session-roster';
 
 /**
  * The JSON shape /registrants returns — the SPA's pre-camp My Youth screen reads
@@ -103,7 +103,6 @@ export interface CamperDto {
   churchId: string;
   churchName: string;
   zone: string;
-  groupId: string | null;
   mobile: string | null;
   gender: Person['gender'];
   grade: Person['grade'];
@@ -273,7 +272,6 @@ export function toCamperDto(p: Person, actor: Actor): CamperDto {
     churchId: p.churchId,
     churchName: p.churchName,
     zone: p.zone,
-    groupId: p.groupId ?? null,
     mobile: p.mobile ?? null,
     gender: p.gender,
     grade: p.grade ?? null,
@@ -363,7 +361,7 @@ export function toCrossScopeHitDto(p: Person): CrossScopeHitDto {
 }
 
 export function toRosterEntry(p: Person, sessionId: string): RosterEntry {
-  const last = lastEntryFor(p, sessionId); // last-entry-wins (session-roster.ts)
+  const last = countedEntryFor(p, sessionId); // last-entry-wins, excluded rows skipped (session-roster.ts)
   return {
     camperId: p.id,
     firstName: p.firstName,

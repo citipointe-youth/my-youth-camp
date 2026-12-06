@@ -10,7 +10,6 @@ export interface Church {
   id: ID;
   name: string;
   zone: ZoneName;
-  contactPhone?: string;
   /**
    * Accommodation override — when set, EVERYONE at this church (students AND leaders) has
    * their accommodationKind forced to this value at CSV import time (corrects wrong

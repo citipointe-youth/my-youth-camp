@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cleanText, requiredText, stripControls } from './text';
 import { ACCOMMODATION_KINDS, USER_ROLES, ZONE_NAMES } from '../types/enums';
 
 // Login identifier is a USERNAME (plain string), not an email — e.g. "grade7g",
@@ -7,12 +8,11 @@ import { ACCOMMODATION_KINDS, USER_ROLES, ZONE_NAMES } from '../types/enums';
 const usernameField = z.string().min(2).max(40).regex(/^[A-Za-z0-9._-]+$/, 'Username may use letters, numbers, . _ -');
 
 export const CreateUserSchema = z.object({
-  firstName: z.string().min(1),
+  firstName: requiredText(100),
   // A first-aid (or other) account may be a single word with no surname — allow an empty
   // last name rather than forcing a duplicated/placeholder one.
-  lastName: z.string().default(''),
+  lastName: z.string().default('').transform(cleanText),
   username: usernameField,
-  mobile: z.string().optional(),
   role: z.enum(USER_ROLES),
   churchId: z.string().nullable().optional(),
   churchName: z.string().nullable().optional(),
@@ -29,7 +29,6 @@ export const UpdateUserSchema = z.object({
   firstName: z.string().min(1).optional(),
   lastName: z.string().optional(),
   username: usernameField.optional(),
-  mobile: z.string().optional(),
   role: z.enum(USER_ROLES).optional(),
   churchId: z.string().nullable().optional(),
   churchName: z.string().nullable().optional(),
@@ -65,7 +64,6 @@ export type ImportPasswordsInput = z.infer<typeof ImportPasswordsSchema>;
 export const CreateChurchWithAccountSchema = z.object({
   churchName: z.string().min(1),
   zone: z.enum(ZONE_NAMES),
-  contactPhone: z.string().optional(),
   // Feature 2: a church now always gets TWO gender-scoped logins — b-<slug> (boys) and
   // g-<slug> (girls). `accountUsername`, when supplied, is the SLUG BASE for those two
   // usernames (else the church name is slugified). Passwords are auto-generated (Feature 6),
@@ -91,7 +89,7 @@ const isPhoneLike = (v: string) => {
 const ChurchContactSchema = z.object({
   name: z.string().default(''),
   // iOS wraps a pasted number in invisible direction marks; they must not be stored or refused.
-  phone: z.string().default('').transform((v) => v.replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '')).refine(isPhoneLike, 'Check the phone number: use digits only, like 0411 222 333'),
+  phone: z.string().default('').transform(stripControls).refine(isPhoneLike, 'Check the phone number: use digits only, like 0411 222 333'),
 });
 const ChurchContactsSchema = z.object({
   male: z.object({ primary: ChurchContactSchema, backup: ChurchContactSchema }),
@@ -101,7 +99,6 @@ const ChurchContactsSchema = z.object({
 export const UpdateChurchSchema = z.object({
   name: z.string().min(1).optional(),
   zone: z.enum(ZONE_NAMES).optional(),
-  contactPhone: z.string().optional(),
   contacts: ChurchContactsSchema.optional(),
   // Applied to STUDENTS at import time only (see Church.accommodationOverride).
   accommodationOverride: z.enum(ACCOMMODATION_KINDS).nullable().optional(),

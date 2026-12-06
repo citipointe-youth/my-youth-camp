@@ -1,5 +1,6 @@
 import type { AllocationOverride } from '../core/entities/allocation-override';
 import type { AccommodationKind, PersonKind } from '../core/types/enums';
+import { stripControls } from '../core/validation/text';
 
 /** Reserved sentinel church for registrants with no church yet. NOT a churches-table row. */
 export const UNALLOCATED_CHURCH_ID = '__unallocated__';
@@ -15,7 +16,8 @@ export function isUnlistedChurchCell(cell: string): boolean {
 }
 
 export function overrideNameKey(first: string, last: string): string {
-  return `${first.trim().toLowerCase()}::${last.trim().toLowerCase()}`;
+  // stripped: names stored before L7.2 may still hold invisibles the cleaned import no longer has
+  return `${stripControls(first).trim().toLowerCase()}::${stripControls(last).trim().toLowerCase()}`;
 }
 
 export function overrideMobileKey(mobile: string | null | undefined): string {
@@ -28,10 +30,10 @@ export function overrideMobileKey(mobile: string | null | undefined): string {
  * - A candidate without a mobileKey matches only a row that also has no mobile.
  * Exactly one match → that override; zero matches → null; >1 → 'ambiguous' (skip, don't guess).
  */
-export function matchOverride(
-  candidates: AllocationOverride[],
+export function matchOverride<T extends Pick<AllocationOverride, 'mobileKey'>>(
+  candidates: T[],
   rowMobileKey: string,
-): AllocationOverride | 'ambiguous' | null {
+): T | 'ambiguous' | null {
   if (candidates.length === 0) return null;
   const matches = candidates.filter((c) => (c.mobileKey ? c.mobileKey === rowMobileKey : rowMobileKey === ''));
   if (matches.length === 1) return matches[0]!;

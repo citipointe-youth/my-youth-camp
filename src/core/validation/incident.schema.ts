@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { requiredText } from './text';
 import { INCIDENT_SEVERITIES, ZONE_NAMES } from '../types/enums';
 
 export const CreateIncidentSchema = z.object({
-  summary: z.string().min(1).max(2000),
+  summary: requiredText(2000),
   severity: z.enum(INCIDENT_SEVERITIES),
   /**
    * The zone the incident relates to. Constrained to the four real zones (2026-07-30) — it was

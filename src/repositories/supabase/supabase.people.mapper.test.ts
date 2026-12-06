@@ -11,8 +11,8 @@ function samplePerson(): Person {
   return {
     id: 'p_enc1',
     firstName: 'Ivy', lastName: 'Sample', gender: 'female',
-    dateOfBirth: '2010-05-01', grade: 9, school: null, kind: 'youth',
-    churchId: 'ch_1', churchName: 'Sample Church', zone: 'Blue', groupId: null,
+    dateOfBirth: '2010-05-01', grade: 9, kind: 'youth',
+    churchId: 'ch_1', churchName: 'Sample Church', zone: 'Blue',
     mobile: '0400000000', email: null, suburb: null, postcode: null, state: null,
     medicalConditions: ['Asthma', 'Peanut allergy'],
     dietaryRequirements: ['Vegetarian'],
@@ -113,8 +113,8 @@ describe('people mapper encryption', () => {
   it('reads legacy plaintext rows when *_enc is absent (rollout tolerance)', () => {
     const legacyRow: Record<string, unknown> = {
       id: 'p_legacy', first_name: 'Old', last_name: 'Row', gender: 'male',
-      date_of_birth: null, grade: null, school: null, kind: 'youth',
-      church_id: 'ch_1', church_name: 'C', zone: 'Blue', group_id: null,
+      date_of_birth: null, grade: null, kind: 'youth',
+      church_id: 'ch_1', church_name: 'C', zone: 'Blue',
       mobile: null, email: null, suburb: null, postcode: null, state: null,
       // legacy plaintext, no *_enc columns present:
       medical_conditions: ['Diabetes'], dietary_requirements: [],
@@ -144,8 +144,8 @@ describe('individual accommodation override (0022)', () => {
   function baseRow(): Record<string, unknown> {
     return {
       id: 'p_ovr1', first_name: 'Sam', last_name: 'Override', gender: 'male',
-      date_of_birth: null, grade: null, school: null, kind: 'youth',
-      church_id: 'ch_1', church_name: 'C', zone: 'Blue', group_id: null,
+      date_of_birth: null, grade: null, kind: 'youth',
+      church_id: 'ch_1', church_name: 'C', zone: 'Blue',
       mobile: null, email: null, suburb: null, postcode: null, state: null,
       medical_conditions: [], dietary_requirements: [],
       other_medications: null, medicare_number: null,
@@ -169,8 +169,8 @@ describe('individual accommodation override (0022)', () => {
     return {
       id: 'p_hb1',
       firstName: 'Hand', lastName: 'Built', gender: 'male',
-      dateOfBirth: null, grade: null, school: null, kind: 'youth',
-      churchId: 'ch_1', churchName: 'C', zone: 'Blue', groupId: null,
+      dateOfBirth: null, grade: null, kind: 'youth',
+      churchId: 'ch_1', churchName: 'C', zone: 'Blue',
       mobile: null, email: null, suburb: null, postcode: null, state: null,
       medicalConditions: [], dietaryRequirements: [],
       otherMedications: null, medicareNumber: null,

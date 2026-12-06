@@ -8,7 +8,6 @@ export function toUser(row: Record<string, unknown>): User {
     firstName: row['first_name'] as string,
     lastName: row['last_name'] as string,
     username: row['username'] as string,
-    mobile: (row['mobile'] as string | null) ?? undefined,
     role: row['role'] as User['role'],
     churchId: (row['church_id'] as string | null) ?? undefined,
     churchName: (row['church_name'] as string | null) ?? undefined,
@@ -19,6 +18,7 @@ export function toUser(row: Record<string, unknown>): User {
     passwordHash: (row['password_hash'] as string | null) ?? undefined,
     mustChangePassword: (row['must_change_password'] as boolean | null) ?? false,
     loginHistory: (row['login_history'] as string[] | null) ?? [],
+    failedLoginHistory: (row['failed_login_history'] as string[] | null) ?? [],
     createdAt: (row['created_at'] as Date).toISOString(),
     updatedAt: (row['updated_at'] as Date).toISOString(),
   };
@@ -30,7 +30,6 @@ export function userColumns(u: User): Record<string, unknown> {
     first_name: u.firstName,
     last_name: u.lastName,
     username: u.username,
-    mobile: u.mobile ?? null,
     role: u.role,
     church_id: u.churchId ?? null,
     church_name: u.churchName ?? null,
@@ -47,7 +46,7 @@ export function userColumns(u: User): Record<string, unknown> {
 }
 
 const UPDATE_COLS = [
-  'first_name', 'last_name', 'username', 'mobile', 'role',
+  'first_name', 'last_name', 'username', 'role',
   'church_id', 'church_name', 'zone', 'gender_scope', 'is_dual_gender_login', 'status',
   'password_hash', 'must_change_password', 'login_history', 'updated_at',
 ] as const;
@@ -97,6 +96,11 @@ export class SupabaseUserRepository implements IUserRepository {
       for (const u of users) await this.save(u, tx);
     });
     return users;
+  }
+
+  /** L7.3 (migration 0034): this column only; userColumns() never writes it. */
+  async saveFailedLogins(id: string, history: string[]): Promise<void> {
+    await this.sql`update users set failed_login_history = ${this.sql.json(history)} where id = ${id}`;
   }
 
   async delete(id: string): Promise<boolean> {

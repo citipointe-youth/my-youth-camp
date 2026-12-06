@@ -21,8 +21,8 @@ function existing(over: Partial<Person> = {}): Person {
   const now = '2026-01-01T00:00:00.000Z';
   return {
     id: 'p1', firstName: 'Ada', lastName: 'Lovelace', gender: 'female', dateOfBirth: '2012-01-01',
-    grade: 9, school: null, kind: 'youth', churchId: 'c1', churchName: 'Victory', zone: 'Yellow',
-    groupId: null, mobile: '0400000001', email: 'old@example.com', suburb: 'Oldtown', postcode: null,
+    grade: 9, kind: 'youth', churchId: 'c1', churchName: 'Victory', zone: 'Yellow',
+    mobile: '0400000001', email: 'old@example.com', suburb: 'Oldtown', postcode: null,
     state: null, medicalConditions: ['Asthma'], dietaryRequirements: [], otherMedications: null,
     medicareNumber: null, churchUnlistedNote: null,
     elvantoMeta: { dateSubmitted: '01/01/2026', submissionStatus: '', person: '', personStatus: '', todaysDate: '' },

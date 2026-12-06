@@ -132,7 +132,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Set<Action>> = {
   // session entries, only physical presence events. note:write:firstaid lets it log first-aid
   // records (category 'firstaid' only — enforced in note.service); note:read:firstaid lets it
   // read them. firstAid does NOT get general note:write/note:read (no testimonies/general notes).
-  // Cannot send notifications — canSendNotification() returns false via default paths (intentional).
+  // Reads camp-wide notices only and may turn on push (L7.4); never sends or deletes one.
   firstAid: new Set<Action>([
     'camper:read',
     'camper:read:sensitive',
@@ -142,7 +142,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Set<Action>> = {
   ]),
   // prayer: find a student, see the leader to contact and every note on that student, and record a
   // prayer/disclosure (category 'prayer', forced sensitive). No camper:read:sensitive (no Medicare/
-  // parent reveal), no attendance/check-in, no camp-wide notes feed, no notifications.
+  // parent reveal), no attendance/check-in, no camp-wide notes feed. Camp-wide notices read-only (L7.4).
   prayer: new Set<Action>([
     'camper:read',
     'note:write:prayer',
@@ -159,6 +159,11 @@ export function assertCan(actor: Actor, action: Action): void {
   if (!can(actor, action)) {
     throw new ForbiddenError(`Role '${actor.role}' cannot perform '${action}'`);
   }
+}
+
+/** firstAid or prayer: the care roles. Camp-wide notices only, read-only (L7.4, HM-?3). */
+export function isCareRole(actor: Pick<Actor, 'role'>): boolean {
+  return actor.role === 'firstAid' || actor.role === 'prayer';
 }
 
 /** admin or director: the camp-wide oversight roles. */
@@ -227,7 +232,7 @@ export function canAccessChurch(actor: Actor, churchId: string, churchZone?: str
  */
 export function reach(actor: Actor, person: Person): 'full' | 'locate' | 'none' {
   if (inScope(actor, person)) {
-    const care = actor.role === 'firstAid' || actor.role === 'prayer';
+    const care = isCareRole(actor);
     // T-2 (Tom, 7 Nov): a student cancelled after arriving (any check-in or sign history) stays
     // reachable for first aid and prayer, so their records stay visible and can still be logged.
     const cancelledAfterArrival = person.lifecycle === 'cancelled' &&

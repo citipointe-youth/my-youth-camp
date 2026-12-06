@@ -3,6 +3,7 @@ import type { User } from '../../core/entities/user';
 import type { Church } from '../../core/entities/church';
 import type { Person, CheckInEntry, SignOutEvent } from '../../core/entities/person';
 import type { AllocationOverride } from '../../core/entities/allocation-override';
+import type { ResetKeep } from '../../core/entities/reset-keep';
 import type { Classroom, RoomAllocation, ClassroomFreeze } from '../../core/entities/accommodation';
 import type { StudentNote } from '../../core/entities/note';
 import type { Notification } from '../../core/entities/notification';
@@ -19,6 +20,9 @@ export interface IUserRepository extends IRepository<User> {
   findByUsername(username: string): Promise<User | null>;
   findByChurch(churchId: string): Promise<User[]>;
   findByRole(role: UserRole): Promise<User[]>;
+  /** L7.3: write ONLY the failed-login list, so a failed attempt can never write back a stale
+   *  password hash or status over a concurrent admin change. */
+  saveFailedLogins(id: string, history: string[]): Promise<void>;
 }
 
 export interface IChurchRepository extends IRepository<Church> {
@@ -28,6 +32,9 @@ export interface IChurchRepository extends IRepository<Church> {
 export interface IAllocationOverrideRepository extends IRepository<AllocationOverride> {
   findByPersonId(personId: string): Promise<AllocationOverride | null>;
 }
+
+/** L7.7: manual work a Full reset saved for the next Form import (see reset-keep.ts). */
+export type IResetKeepRepository = IRepository<ResetKeep>;
 
 /**
  * Unified person repository (design D2): registrants and campers in one store.

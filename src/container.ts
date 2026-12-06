@@ -10,6 +10,7 @@ import {
   InMemoryClassroomRepository,
   InMemoryAllocationRepository,
   InMemoryClassroomFreezeRepository,
+  InMemoryResetKeepRepository,
   InMemoryNoteRepository,
   InMemoryNotificationRepository,
   InMemoryIncidentRepository,
@@ -30,6 +31,7 @@ import {
   SupabaseClassroomRepository,
   SupabaseAllocationRepository,
   SupabaseClassroomFreezeRepository,
+  SupabaseResetKeepRepository,
   SupabaseNoteRepository,
   SupabaseNotificationRepository,
   SupabaseIncidentRepository,
@@ -50,6 +52,7 @@ import type {
   IClassroomRepository,
   IAllocationRepository,
   IClassroomFreezeRepository,
+  IResetKeepRepository,
   INoteRepository,
   INotificationRepository,
   IIncidentRepository,
@@ -65,6 +68,7 @@ import type { User } from './core/entities/user';
 import type { Church } from './core/entities/church';
 import type { Person } from './core/entities/person';
 import type { AllocationOverride } from './core/entities/allocation-override';
+import type { ResetKeep } from './core/entities/reset-keep';
 import type { Classroom, RoomAllocation, ClassroomFreeze } from './core/entities/accommodation';
 import type { StudentNote } from './core/entities/note';
 import type { Notification } from './core/entities/notification';
@@ -113,6 +117,7 @@ export interface Repositories {
   classrooms: IClassroomRepository;
   allocations: IAllocationRepository;
   classroomFreeze: IClassroomFreezeRepository;
+  resetKeeps: IResetKeepRepository;
   notes: INoteRepository;
   notifications: INotificationRepository;
   incidents: IIncidentRepository;
@@ -169,6 +174,7 @@ export function supabaseRepos(sql: SqlClient): Repositories {
     classrooms: new SupabaseClassroomRepository(sql),
     allocations: new SupabaseAllocationRepository(sql),
     classroomFreeze: new SupabaseClassroomFreezeRepository(sql),
+    resetKeeps: new SupabaseResetKeepRepository(sql),
     notes: new SupabaseNoteRepository(sql),
     notifications: new SupabaseNotificationRepository(sql),
     incidents: new SupabaseIncidentRepository(sql),
@@ -197,6 +203,7 @@ export function memoryRepos(opts: { dataDir?: string } = {}): Repositories {
     classrooms: new InMemoryClassroomRepository(file<Classroom>('classrooms.json')),
     allocations: new InMemoryAllocationRepository(file<RoomAllocation>('allocations.json')),
     classroomFreeze: new InMemoryClassroomFreezeRepository(file<ClassroomFreeze>('classroom-freeze.json')),
+    resetKeeps: new InMemoryResetKeepRepository(file<ResetKeep>('reset-keeps.json')),
     notes: new InMemoryNoteRepository(file<StudentNote>('notes.json')),
     notifications: new InMemoryNotificationRepository(file<Notification>('notifications.json')),
     incidents: new InMemoryIncidentRepository(file<Incident>('incidents.json')),
@@ -228,7 +235,7 @@ export function buildServices(repos: Repositories): Services {
   const notifications = invalidateOnWrite(repos.notifications, ['save', 'saveMany', 'delete', 'deleteAll'], flush);
   const settingsRepo = invalidateOnWrite(repos.settings, ['saveSingleton', 'patchSingleton'], flush);
   const {
-    users, allocationOverrides, classrooms, allocations, classroomFreeze,
+    users, allocationOverrides, classrooms, allocations, classroomFreeze, resetKeeps,
     notes, incidents, revealAudit, schedule: scheduleRepo, devotionals, faqs,
     snapshots, pushSubscriptions,
   } = repos;
@@ -257,7 +264,7 @@ export function buildServices(repos: Repositories): Services {
   const note = makeNoteService(notes, people);
   const schedule = makeScheduleService(scheduleRepo);
   const content = makeContentService(faqs, devotionals);
-  const importSvc = makeImportService(people, churches, allocationOverrides);
+  const importSvc = makeImportService(people, churches, allocationOverrides, resetKeeps);
   const exportSvc = makeExportService(people, churches, allocationOverrides);
   const allocation = makeAllocationService(people, churches, allocationOverrides);
   const ticketImportSvc = makeTicketImportService(people, churches);
@@ -273,7 +280,7 @@ export function buildServices(repos: Repositories): Services {
   const admin = makeAdminService(
     users, churches, people, classrooms, allocations, faqs, scheduleRepo,
     notifications, notes, devotionals, settingsRepo, snapshots, allocationOverrides,
-    incidents, pushSubscriptions, revealAudit, classroomFreeze,
+    incidents, pushSubscriptions, revealAudit, classroomFreeze, resetKeeps,
   );
   const cron = makeCronService({ notifications, people, users, settings: settingsRepo, push });
 

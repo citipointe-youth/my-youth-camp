@@ -41,12 +41,12 @@ export function personRepositoryContract(name: string, make: () => Promise<IPers
     it('save/saveMany on an existing id write fields but never presence or history (B-1, P3)', async () => {
       const r = await make();
       await r.save(person({ lifecycle: 'cancelled', cancelledAt: T0, checkInHistory: [ci('c1')], signOutHistory: [so('s1', 'out')] }));
-      const stale = person({ school: 'Hill', lifecycle: 'arrived', atCamp: true, cancelledAt: null,
+      const stale = person({ suburb: 'Hill', lifecycle: 'arrived', atCamp: true, cancelledAt: null,
         checkInHistory: [ci('c1'), ci('c2', 'out')], signOutHistory: [] });
       for (const write of [() => r.save(stale), () => r.saveMany([stale])]) {
         await write();
         const p = (await r.findById('p1'))!;
-        expect(p).toMatchObject({ school: 'Hill', lifecycle: 'cancelled', atCamp: false, cancelledAt: T0 });
+        expect(p).toMatchObject({ suburb: 'Hill', lifecycle: 'cancelled', atCamp: false, cancelledAt: T0 });
         expect(p.checkInHistory.map((e) => e.id)).toEqual(['c1']);
         expect(p.signOutHistory.map((e) => e.id)).toEqual(['s1']);
       }
@@ -103,8 +103,8 @@ export function personRepositoryContract(name: string, make: () => Promise<IPers
       await r.save(person());
       const stale = (await r.findById('p1'))!;
       await r.transition('p1', () => signIn('e1'));
-      await r.save({ ...stale, school: 'X' });
-      expect(await r.findById('p1')).toMatchObject({ atCamp: true, lifecycle: 'arrived', school: 'X' });
+      await r.save({ ...stale, suburb: 'X' });
+      expect(await r.findById('p1')).toMatchObject({ atCamp: true, lifecycle: 'arrived', suburb: 'X' });
       expect((await r.findById('p1'))!.signOutHistory).toHaveLength(1);
     });
 

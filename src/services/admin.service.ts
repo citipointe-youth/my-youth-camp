@@ -16,6 +16,7 @@ import type {
   IIncidentRepository,
   IRevealAuditRepository,
   IPushSubscriptionRepository,
+  IResetKeepRepository,
 } from '../repositories/interfaces/entity-repositories';
 import type { CampSettings } from '../core/entities/settings';
 import type { Church } from '../core/entities/church';
@@ -35,6 +36,7 @@ import { makeSettingsService } from './settings.service';
 import { generateTempPassword } from '../utils/temp-password';
 import { hashPassword } from '../utils/crypto';
 import { transition, writeOf } from './presence';
+import { overrideNameKey, overrideMobileKey } from './church-allocation';
 
 export interface TempPasswordEntry {
   username: string;
@@ -104,6 +106,8 @@ export function makeAdminService(
   // cleared by reset and newYear alongside the allocations it refers to. Optional so older test
   // wiring builds unchanged.
   classroomFreezeRepo?: IClassroomFreezeRepository,
+  // L7.7 (EST Q-7): Full reset saves manual work here for the next Form import; New Year clears it.
+  resetKeepRepo?: IResetKeepRepository,
 ): AdminService {
   const settingsService = makeSettingsService(settingsRepo);
 
@@ -118,6 +122,24 @@ export function makeAdminService(
     const settings = await settingsRepo.getSingleton();
     if (!settings?.lastExportedAt) {
       throw new WipeGuardError();
+    }
+    // L7.6 (DR-?2): an export from before camp must not back a wipe of what camp recorded. The
+    // export must be at least as new as the newest check-in, sign event, note (first-aid and
+    // prayer records are notes) or incident (all server-stamped).
+    // ponytail: reads every person, note and incident; fine for one camp (~1,500 people) on a rare admin action.
+    const [people, notes, incidents] = await Promise.all([personRepo.findAll(), noteRepo.findAll(), incidentRepo.findAll()]);
+    // Date.parse, not string order: a client timestamp may carry an offset instead of Z.
+    const stamps = [
+      ...people.flatMap((p) => [...(p.checkInHistory ?? []), ...(p.signOutHistory ?? [])].map((e) => e.timestamp)),
+      ...notes.map((n) => n.createdAt),
+      ...incidents.map((i) => i.createdAt),
+    ];
+    const exportedAt = Date.parse(settings.lastExportedAt);
+    if (stamps.some((t) => Date.parse(t) > exportedAt)) {
+      throw new WipeGuardError(
+        'There are check-ins, notes, first-aid records or incidents newer than the last audit export. ' +
+          'Download the audit workbook export again (Records & Export), then retry.',
+      );
     }
   }
 
@@ -143,6 +165,31 @@ export function makeAdminService(
       if (actor.role !== 'admin') throw new ForbiddenError('Only admin can reset data');
       await assertExported(opts);
       await clearExportStamp();
+
+      // L7.7: save each person's accommodation/amount-paid override, refund and cancellation
+      // before the people go, keyed like allocation_overrides. Saved first, so a failure here
+      // stops the reset before anything is deleted.
+      if (resetKeepRepo) {
+        const now = nowISO();
+        const keeps = (await personRepo.findAll())
+          .filter((p) => p.accommodationOverride != null || p.amountPaidOverride != null || p.refundAmount != null || p.lifecycle === 'cancelled')
+          .map((p) => {
+            const [firstNameKey = '', lastNameKey = ''] = overrideNameKey(p.firstName, p.lastName).split('::');
+            return {
+              id: newId('keep'), firstNameKey, lastNameKey, mobileKey: overrideMobileKey(p.mobile),
+              accommodationOverride: p.accommodationOverride ?? null, amountPaidOverride: p.amountPaidOverride ?? null,
+              refundAmount: p.refundAmount ?? null, refundedAt: p.refundedAt ?? null,
+              cancelled: p.lifecycle === 'cancelled', cancelledAt: p.cancelledAt ?? null, createdAt: now,
+            };
+          });
+        // The current state supersedes an older keep for the same person (a retried reset, or a keep
+        // never consumed): two keeps on one key would match as ambiguous and restore nothing.
+        // Not deleteAll: a reset with no people must not wipe unconsumed keeps.
+        const keyOf = (k: { firstNameKey: string; lastNameKey: string; mobileKey: string }) => `${k.firstNameKey}::${k.lastNameKey}::${k.mobileKey}`;
+        const fresh = new Set(keeps.map(keyOf));
+        for (const old of await resetKeepRepo.findAll()) if (fresh.has(keyOf(old))) await resetKeepRepo.delete(old.id);
+        await resetKeepRepo.saveMany(keeps);
+      }
 
       await Promise.all([
         personRepo.deleteAll(),
@@ -228,7 +275,7 @@ export function makeAdminService(
         // loginHistory is excluded for the same class of reason: it's per-year login activity,
         // not part of what a new year starts from.
         users: users.filter((u) => !u.isDualGenderLogin).map((u) => {
-          const { passwordHash: _pw, loginHistory: _lh, ...rest } = u;
+          const { passwordHash: _pw, loginHistory: _lh, failedLoginHistory: _fl, ...rest } = u;
           return rest;
         }),
         classrooms,
@@ -271,6 +318,8 @@ export function makeAdminService(
         allocationRepo.deleteAll(),
         classroomFreezeRepo?.deleteAll() ?? Promise.resolve(0),
         overrideRepo.deleteAll(),
+        // L7.7: New Year starts clean; a Full reset's saved manual work does not cross years.
+        resetKeepRepo?.deleteAll() ?? Promise.resolve(0),
         // Last year's leaders must not carry alerts into a new camp with a partly different
         // team. `reset()` already did this (bug 16); newYear did not, and was relying by
         // accident on the users FK cascade below — which does clean up on Supabase but not

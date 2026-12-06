@@ -1,3 +1,4 @@
+import { stripControls } from '../core/validation/text';
 import type { Grade } from '../core/types/enums';
 
 /** The canonical 29 Elvanto export columns, in order. */
@@ -255,7 +256,7 @@ export function field(row: Record<string, string>, ...aliases: string[]): string
  * every mixed-case name above.
  */
 export function titleCaseName(raw: string): string {
-  const v = raw ?? '';
+  const v = stripControls(raw ?? ''); // L7.2: imported names are cleaned, never refused
   if (v.trim() === '') return v;
   const hasLower = /\p{Ll}/u.test(v);
   const hasUpper = /\p{Lu}/u.test(v);

@@ -1,6 +1,6 @@
 import type { Notification } from '../core/entities/notification';
 import type { Actor } from '../core/entities/user';
-import { isOversight } from './access-control';
+import { isCareRole, isOversight } from './access-control';
 
 /**
  * Can this actor see this notification right now?
@@ -47,13 +47,16 @@ export function canSeeNotification(
   // real notice under them (Home renders only the newest three).
   if (n.targetUserId != null && n.targetUserId !== actor.id) return false;
 
-  // Leaders-only notices (e.g. incident alerts) never reach church/firstAid, whatever
+  // Leaders-only notices (e.g. incident alerts) never reach church/firstAid/prayer, whatever
   // the scope — their bodies can describe a minor.
   if (n.leadersOnly && actor.role !== 'zoneLeader' && !isOversight(actor)) {
     return false;
   }
 
   if (n.scope === 'camp') return true;
+
+  // First aid and prayer read camp-wide notices only, whatever zone/church their login carries (L7.4).
+  if (isCareRole(actor)) return false;
 
   if (n.scope === 'zone') {
     if (isOversight(actor)) return true;

@@ -3,6 +3,8 @@ import { buildContainer, type Container } from '../container';
 import { seedAll } from '../data/seed';
 import { env } from '../config/env';
 import { canAccessChurch } from './access-control';
+import { canSeeNotification } from './notification-visibility';
+import type { Notification } from '../core/entities/notification';
 import { canAccessPerson } from './person.service';
 import { isAppError } from '../core/errors/app-error';
 import type { Actor } from '../core/entities/user';
@@ -271,4 +273,8 @@ describe('A1 access truth table (pinned pre-refactor)', () => {
       }
     `);
   });
+  it('L7.4 notices (HM-?3): firstAid and prayer read camp-wide notices only, never leadersOnly, zone or church notices', () => {
+    const notice = (over: Partial<Notification>) => ({ id: 'a1-notice', scope: 'camp', zone: 'Yellow', churchId: 'pc1', leadersOnly: false, expiresAt: null, scheduledFor: null, createdAt: NOW, ...over }) as Notification;
+    const noticeRow = (a: Actor) => [notice({}), notice({ leadersOnly: true }), notice({ scope: 'zone' }), notice({ scope: 'church' })].map((n) => (canSeeNotification(a, n, NOW) ? 'Y' : 'N')).join('');
+    expect(['firstAid', 'prayer'].map((r) => `${r} notices camp/leadersOnly/zone/church=${noticeRow(ACTORS[r]!)}, on a zoned login=${noticeRow({ ...ACTORS[r]!, zone: 'Yellow', churchId: 'pc1' })}`)).toEqual(['firstAid notices camp/leadersOnly/zone/church=YNNN, on a zoned login=YNNN', 'prayer notices camp/leadersOnly/zone/church=YNNN, on a zoned login=YNNN']); });
 });

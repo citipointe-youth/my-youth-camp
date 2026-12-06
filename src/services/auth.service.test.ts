@@ -4,7 +4,7 @@ import { makeAuthService, toActor, assertSessionSecret } from './auth.service';
 import { InMemoryUserRepository } from '../repositories/in-memory';
 import { hashPassword } from '../utils/crypto';
 import type { User } from '../core/entities/user';
-import { MAX_LOGIN_HISTORY } from '../core/entities/user';
+import { MAX_LOGIN_HISTORY, MAX_FAILED_LOGIN_HISTORY } from '../core/entities/user';
 import type { CampSettings } from '../core/entities/settings';
 import { SETTINGS_ID } from '../core/entities/settings';
 import type { ISettingsRepository } from '../repositories/interfaces/entity-repositories';
@@ -169,6 +169,71 @@ describe('AuthService.login', () => {
     expect(result.user.id).toBe(user.id);
     expect(saveCalls).toBe(1);
     repo.save = originalSave;
+  });
+
+  // L7.3 (EST-?13): failed logins per account, beside loginHistory, with their own cap.
+  it('records a failed password attempt in failedLoginHistory, newest first, capped on its own', async () => {
+    const user = await seedUser(repo, { username: 'victory' });
+    const svc = makeAuthService(repo);
+    for (let i = 0; i < MAX_FAILED_LOGIN_HISTORY + 2; i++) {
+      await expect(svc.login({ username: 'victory', password: 'wrong-password' })).rejects.toThrow('Invalid credentials');
+    }
+    const saved = await repo.findById(user.id);
+    expect(saved?.failedLoginHistory).toHaveLength(MAX_FAILED_LOGIN_HISTORY);
+    expect(saved?.loginHistory ?? []).toHaveLength(0);
+    expect(saved?.passwordHash).toBe(user.passwordHash);
+    const times = saved!.failedLoginHistory!.map((iso) => Date.parse(iso));
+    for (let i = 0; i < times.length - 1; i++) expect(times[i]!).toBeGreaterThanOrEqual(times[i + 1]!);
+    // A good login afterwards records a success and leaves the failures for the admin to see.
+    await svc.login({ username: 'victory', password: 'demo1234' });
+    expect((await repo.findById(user.id))?.failedLoginHistory).toHaveLength(MAX_FAILED_LOGIN_HISTORY);
+  });
+
+  it('stores nothing for an unknown username', async () => {
+    await seedUser(repo, { username: 'victory' });
+    const svc = makeAuthService(repo);
+    const before = (await repo.findAll()).length;
+    const ids = (await repo.findAll()).map((u) => u.id);
+    const saveSpy = vi.spyOn(repo, 'save');
+    const failSpy = vi.spyOn(repo, 'saveFailedLogins');
+    await expect(svc.login({ username: 'nobody-here', password: 'x' })).rejects.toThrow('Invalid credentials');
+    expect(saveSpy).not.toHaveBeenCalled();
+    // IA-25: same UPDATE as a known user, against an id that matches no row.
+    expect(failSpy).toHaveBeenCalledTimes(1);
+    expect(ids).not.toContain(failSpy.mock.calls[0]![0]);
+    expect((await repo.findAll()).every((u) => (u.failedLoginHistory ?? []).length === 0)).toBe(true);
+    expect((await repo.findAll()).length).toBe(before);
+  });
+
+  // IA-25: known and unknown usernames must cost the same on failure (no timing leak).
+  it('known and unknown usernames do the same repo calls on failure', async () => {
+    await seedUser(repo, { username: 'victory' });
+    const svc = makeAuthService(repo);
+    const counts = async (username: string) => {
+      const find = vi.spyOn(repo, 'findByUsername');
+      const fail = vi.spyOn(repo, 'saveFailedLogins').mockResolvedValue(undefined); // stub: the in-memory write calls save() itself
+      const save = vi.spyOn(repo, 'save');
+      await expect(svc.login({ username, password: 'wrong-password' })).rejects.toThrow('Invalid credentials');
+      const out = [find.mock.calls.length, fail.mock.calls.length, save.mock.calls.length];
+      vi.restoreAllMocks();
+      return out;
+    };
+    expect(await counts('victory')).toEqual([1, 1, 0]);
+    expect(await counts('nobody-here')).toEqual([1, 1, 0]);
+  });
+
+  it('unknown username still answers Invalid credentials if the write throws', async () => {
+    await seedUser(repo, { username: 'victory' });
+    repo.saveFailedLogins = async () => { throw new Error('simulated DB write failure'); };
+    const svc = makeAuthService(repo);
+    await expect(svc.login({ username: 'nobody-here', password: 'x' })).rejects.toThrow('Invalid credentials');
+  });
+
+  it('a failed attempt still answers Invalid credentials if recording it throws (fail-open)', async () => {
+    await seedUser(repo, { username: 'victory' });
+    repo.saveFailedLogins = async () => { throw new Error('simulated DB write failure'); };
+    const svc = makeAuthService(repo);
+    await expect(svc.login({ username: 'victory', password: 'wrong-password' })).rejects.toThrow('Invalid credentials');
   });
 });
 

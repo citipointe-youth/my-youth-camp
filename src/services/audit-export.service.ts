@@ -235,7 +235,7 @@ export function makeAuditExportService(
       // group all of one student's entries together regardless of when they occurred.
       const checkinEntries: { p: Person; ci: Person['checkInHistory'][number] }[] = [];
       for (const p of people) {
-        for (const ci of p.checkInHistory) checkinEntries.push({ p, ci });
+        for (const ci of p.checkInHistory) if (!ci.excluded) checkinEntries.push({ p, ci }); // L7.8
       }
       // Item 24 (2026-07-28): newest first — the most recent activity is at the top of the sheet.
       checkinEntries.sort((a, b) => b.ci.timestamp.localeCompare(a.ci.timestamp));
@@ -411,7 +411,7 @@ export function makeAuditExportService(
       // group all of one student's entries together regardless of when they occurred.
       const checkinEntries: { p: Person; ci: Person['checkInHistory'][number] }[] = [];
       for (const p of people) {
-        for (const ci of p.checkInHistory) checkinEntries.push({ p, ci });
+        for (const ci of p.checkInHistory) if (!ci.excluded) checkinEntries.push({ p, ci }); // L7.8
       }
       checkinEntries.sort((a, b) => b.ci.timestamp.localeCompare(a.ci.timestamp)); // item 24: newest first
       for (const { p, ci } of checkinEntries) {

@@ -6,3 +6,4 @@ export * from './account.schema';
 export * from './content.schema';
 export * from './accommodation.schema';
 export * from './person.schema';
+export * from './text';

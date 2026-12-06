@@ -16,9 +16,21 @@ export function lastEntryFor(p: Person, sessionId: string): CheckInEntry | null 
   return null;
 }
 
-/** Checked in for the session: its last entry is an 'in' (in -> out reads as not checked in). */
+/**
+ * The last entry that counts (L7.8: not flagged `excluded`). For pulse, totals and roster state.
+ * `lastEntryFor` above stays as-is for the presence module's N5 dedupe: the check-in path is untouched.
+ */
+export function countedEntryFor(p: Person, sessionId: string): CheckInEntry | null {
+  for (let i = p.checkInHistory.length - 1; i >= 0; i--) {
+    const e = p.checkInHistory[i];
+    if (e && e.sessionId === sessionId && !e.excluded) return e;
+  }
+  return null;
+}
+
+/** Checked in for the session: its last counted entry is an 'in' (in -> out reads as not checked in). */
 export function isCheckedInFor(p: Person, sessionId: string): boolean {
-  return lastEntryFor(p, sessionId)?.type === 'in';
+  return countedEntryFor(p, sessionId)?.type === 'in';
 }
 
 /**

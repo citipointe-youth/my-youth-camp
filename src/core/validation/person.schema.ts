@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { requiredText } from './text';
 import { GENDERS, GRADES } from '../types/enums';
 
 /**
@@ -7,7 +8,7 @@ import { GENDERS, GRADES } from '../types/enums';
  * controller's own handling, so this can't start rejecting an existing screen's payload.
  * Grade and gender stay nullable/optional because imports legitimately leave them unset.
  */
-const name = z.string().trim().min(1, 'Name cannot be blank').max(100, 'Name is too long');
+const name = requiredText(100, 'Name cannot be blank');
 const shortText = z.string().max(200).nullable().optional();
 
 export const RegistrantPatchSchema = z
