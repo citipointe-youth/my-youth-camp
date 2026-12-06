@@ -13,7 +13,7 @@ function extract(decl) {
 const line = (decl) => { const i = SRC.indexOf(decl); if (i < 0) throw new Error(decl); return SRC.slice(i, SRC.indexOf('\n', i)); };
 const ctx = { String, Number, Math, Set, Date, SETTINGS: { endDate: '2027-07-04' }, ACTOR: { role: 'church' }, go() {} };
 vm.createContext(ctx);
-vm.runInContext([line('const esc='), line('const _dmy='), line('const _NEED='), line('const _NEED_RANK='), 'let _pendingNeed=null;',
+vm.runInContext([line('const esc='), line('const jsq='), line('const _dmy='), line('const _NEED='), line('const _NEED_RANK='), 'let _pendingNeed=null;',
   ...['_paymentMissing', '_blueCardState', '_missingItems', '_needItems', '_needsCounts', '_stillNeededHtml', '_contactsLine', 'stillNeededGo']
     .map((f) => extract('function ' + f + '('))].join('\n'), ctx);
 
@@ -49,4 +49,7 @@ ctx.ACTOR = { role: 'prayer' }; assert.strictEqual(ctx._stillNeededHtml(regs, {}
 // Leader contacts card says what is set (HB-B7, HB-Q13).
 assert.strictEqual(ctx._contactsLine({ male: { primary: { name: 'Sam Lee' }, backup: { name: 'Jo Park' } }, female: {} }), 'Guys: Sam Lee, Jo Park · Girls: not set');
 assert.strictEqual(ctx._contactsLine(null), 'Guys: not set · Girls: not set');
+// L5.7: words. Slang and system words are gone from the accommodation and ministry screens.
+for (const bad of ['Regos in', 'Counted in Tent City below', 'Left to per-registration</option>', 'Moved to Tents ']) assert.ok(!SRC.includes(bad), 'gone: ' + bad);
+for (const good of ['Tents (under 75%)', 'As each person booked', 'Ministries under 75%', 'No church', 'No ministry has reached 75% yet']) assert.ok(SRC.includes(good), 'present: ' + good);
 console.log('l5-harness: OK');

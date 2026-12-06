@@ -109,6 +109,19 @@ describe('PATCH /registrants/:id — amountPaidOverride/refundAmount bounds', ()
   });
 });
 
+describe('PATCH /registrants/:id — accommodationOverride enum (EST-12)', () => {
+  it('accepts tent, classroom and null', async () => {
+    for (const v of ['tent', 'classroom', null]) {
+      const out = (await controller().update(req({ accommodationOverride: v }))) as { accommodationOverride?: string | null };
+      expect(out.accommodationOverride).toBe(v);
+    }
+  });
+
+  it('rejects any other value', async () => {
+    await expect(controller().update(req({ accommodationOverride: 'cabin' }))).rejects.toBeInstanceOf(BadRequestError);
+  });
+});
+
 describe('GET /registrants/:id — payment and email need registrant:read', () => {
   const paid = () => ({ ...person(), email: 'ivy@example.test', amountPaid: 250, invoiceNumber: 'INV-1' }) as unknown as Person;
   const call = (role: Actor['role']) =>

@@ -80,6 +80,21 @@ describe('applyRow — policies', () => {
   });
 });
 
+describe('review flag (L5.8)', () => {
+  it('an import never clears needsReview: only the person patch does', () => {
+    const flagged = stored({ needsReview: true, needsReviewReason: 'No matching Form registrant' });
+    // Form and Ticket do not own the flag at all; a row that names it throws, so it cannot clear it.
+    for (const imp of ['form', 'ticket'] as const) {
+      expect(() => applyRow(imp, flagged, { needsReview: false })).toThrow();
+      expect(applyRow(imp, flagged, imp === 'form' ? { email: 'new@example.com' } : { ticketNumber: 't9' }).needsReview).toBe(true);
+    }
+    // A normal Invoice row that does not raise the flag leaves it, and its reason, alone.
+    const out = applyRow('invoice', flagged, { amountPaid: 200, registrationCost: 200 });
+    expect(out.needsReview).toBe(true);
+    expect(out.needsReviewReason).toBe('No matching Form registrant');
+  });
+});
+
 describe('OWNERSHIP table', () => {
   it('names the documented owners (imports.md field ownership)', () => {
     const owners = (k: keyof Person) => IMPORTERS.filter((i) => OWNERSHIP[k]?.write[i]).join('+');

@@ -3038,7 +3038,7 @@ RENDER.home=async function renderHome(skipModeSync){
     /* Registrants still create their own row when there is no matching church record — that is
        how the `__unallocated__` sentinel bucket keeps appearing. Do not "tidy" this into a
        lookup against churchRows only; unallocated people would silently vanish from the totals. */
-    (regs||[]).forEach(r=>{const c=by[r.churchId]||(by[r.churchId]=_blank(r.churchName));c.total++;
+    (regs||[]).forEach(r=>{const c=by[r.churchId]||(by[r.churchId]=_blank(r.churchName||'No church'));c.total++;
       const ld=r.kind==='leader';if(r.gender==='male'){ld?c.maleLeaders++:c.maleStudents++;}else{ld?c.femaleLeaders++:c.femaleStudents++;}});
     // Alphabetical, so the row a director is looking for is where they left it. Zero rows are
     // muted rather than sorted to the bottom — "who has sent nothing" is answered by scanning
@@ -3047,7 +3047,8 @@ RENDER.home=async function renderHome(skipModeSync){
     if(churches.length){
       body+=`<h3 class="sec">By ministry</h3>`;
       const gcols='grid-template-columns:1fr 58px 20px 58px 20px 34px';
-      const hdr=`<div style="display:grid;${gcols};align-items:end;font-size:.6rem;color:var(--ink-2);letter-spacing:.04em;font-weight:700;padding-bottom:6px;border-bottom:1px solid var(--line)"><span></span><span style="text-align:center">Student</span><span></span><span style="text-align:center">Leader</span><span></span><span style="text-align:center">Total</span></div>`;
+      const hdr=`<div style="display:grid;${gcols};align-items:end;font-size:.6rem;color:var(--ink-2);letter-spacing:.04em;font-weight:700;padding-bottom:6px;border-bottom:1px solid var(--line)"><span></span><span style="text-align:center">Student</span><span></span><span style="text-align:center">Leader</span><span></span><span style="text-align:center">Total</span></div>
+        <div style="display:grid;${gcols};font-size:.6rem;padding:3px 0 6px"><span></span><span style="text-align:center;white-space:nowrap"><b style="color:var(--male)">Guys</b><b style="color:var(--female);margin-left:9px">Girls</b></span><span></span><span style="text-align:center;white-space:nowrap"><b style="color:var(--male)">Guys</b><b style="color:var(--female);margin-left:9px">Girls</b></span><span></span><span></span></div>`;
       // A church that has registered nobody renders muted with a single em dash rather than a
       // row of five zeros — five 0s read as five measurements, and the row it matters to a
       // director is the one saying "nothing has arrived from here yet".
@@ -3227,7 +3228,7 @@ async function _renderNowNext(){
 function _stillNeededHtml(regs,h){
   if(!ACTOR||['firstAid','prayer'].includes(ACTOR.role)||!regs)return '';
   const c=_needsCounts(regs),n=(k,one,many)=>c[k]+' '+(c[k]===1?one:many);
-  const link=(k,t)=>'<button type="button" class="linkbtn" onclick="stillNeededGo(&#39;'+k+'&#39;)">'+t+'</button>';
+  const link=(k,t)=>'<button type="button" class="linkbtn" onclick="stillNeededGo(&#39;'+esc(jsq(k))+'&#39;)">'+t+'</button>';
   const parts=[];
   if(c.blue)parts.push(link('blue',n('blue','leader needs a blue card','leaders need a blue card')));
   if(ACTOR.role==='church'&&!regs.some(r=>r.kind==='leader'&&r.status!=='cancelled'))parts.push(link('all','no leaders registered yet'));
@@ -3621,7 +3622,7 @@ function _statsCardHtml(regs){
     <div class="gbar"><i class="m" style="width:${lg.male/lgtot*100}%"></i><i class="f" style="width:${lg.female/lgtot*100}%"></i></div>
     <div class="glabels"><span>Guys <b style="color:var(--male)">${lg.male}</b></span><span>Girls <b style="color:var(--female)">${lg.female}</b></span></div>`}
     <div class="lbl" style="margin-top:14px">By grade</div><div class="gradebars">${cols}</div>
-    <div class="rowsb" style="margin-top:12px;font-size:.8rem"><span style="font-weight:700">${leaders.length} leaders</span>${leaders.length?(wwc?`<span class="pill warn">${wwc} need blue card</span>`:`<span class="pill ok">${icSm('check')} Blue cards</span>`):'<span class="pill warn">No leaders registered yet</span>'}</div></div>`;
+    <div class="rowsb" style="margin-top:12px;font-size:.8rem"><span style="font-weight:700">${leaders.length} ${leaders.length===1?'leader':'leaders'}</span>${leaders.length?(wwc?`<span class="pill warn">${wwc} need blue card</span>`:`<span class="pill ok">${icSm('check')} Blue cards</span>`):'<span class="pill warn">No leaders registered yet</span>'}</div></div>`;
 }
 function scopeRegs(){const c=sel('myChurch')||'all';let base=ALLREG;if(ACTOR&&ACTOR.role==='zoneLeader')base=ALLREG.filter(r=>r.zone===ACTOR.zone);return c==='all'?base:base.filter(r=>r.churchId===c);}
 function drawPeople(){
@@ -3743,6 +3744,7 @@ async function blueCardUndo(id){
   if(n&&n!=='collected'&&!await confirmSheet({title:'Undo blue card?',body:'The blue card number on file for '+_regName(_regOf(id))+' is removed.',confirmLabel:'Undo'}))return;
   await markReg(id,{blueCardCollected:false},'Blue card undone');
 }
+function regReviewed(id){return markReg(id,{needsReview:false,needsReviewReason:null},'Marked reviewed');}
 function regUndoCancel(id){return markReg(id,{status:'registered'},'Cancel undone. Sign them in again if they were at camp.');}
 async function regClearPaid(id){
   if(!await confirmSheet({title:'Clear the paid amount?',body:'The amount the office set for '+_regName(_regOf(id))+' is removed. The budget goes back to the ticket and invoice figures.',confirmLabel:'Clear'}))return;
@@ -5881,7 +5883,7 @@ RENDER.budget=async function(){
   window._budgetFetch={count:window._budgetRegs.length,error:fetchErr};
   const churches=[...new Map((regs||[]).map(r=>[r.churchId,r.churchName])).entries()].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
   const selHtml=`<div class="rowsb" style="gap:8px;margin-bottom:12px">
-    <select id="budChurch" onchange="drawBudget()" style="flex:1"><option value="all">All ministries</option>${churches.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
+    <select id="budChurch" onchange="drawBudget()" style="flex:1"><option value="all">All ministries</option>${churches.map(c=>`<option value="${esc(c.id)}">${esc(c.name||'No church')}</option>`).join('')}</select>
     <button class="btn alt sm" id="budExportBtn" style="flex:none" onclick="exportBudget()">${icSm('download')} Export (Excel)</button></div>`;
   paint('budget',`${selHtml}<div id="budgetBody"></div>`,'Budget & Costings','Registration fees by ticket type');
   drawBudget();
@@ -5982,7 +5984,7 @@ function drawBudget(){
   const head=`<div class="hero" style="margin-bottom:14px"><div class="k">Total registration fees received</div>
     <div class="big" style="font-size:var(--t-xl);margin-top:6px">${_money(rep.grandTotal)}</div>
     <div class="meta">${owed.count?`<button type="button" class="linkbtn" onclick="_goOwedData()">${esc(_owedLine(owed))} ›</button>`:esc(_owedLine(owed))} ${helpTip('People with a ticket or invoice who still owe, as the server works it out. Cancelled registrations are left out. Amounts with no price on record are counted as people but not added to the total.')}</div>
-    <div class="cd" style="margin-top:8px"><div class="meta">${rep.camperCount} students${cxN?` (${cxN} cancelled)`:''} · ${rep.leaderCount} leaders · ${rep.churchCount} ${rep.churchCount===1?'church':'churches'}</div></div></div>`;
+    <div class="cd" style="margin-top:8px"><div class="meta">${rep.camperCount} students${cxN?` (${cxN} cancelled)`:''} · ${rep.leaderCount} ${rep.leaderCount===1?'leader':'leaders'} · ${rep.churchCount} ${rep.churchCount===1?'church':'churches'}</div></div></div>`;
   /* Item 1/2 (2026-08-01) — fixed 3-track row (label | qty | amount), no wrapping, and the
      old "N × —" placeholder for a mixed-value row is replaced by a real breakdown sub-line
      (item 2). `valueBreakdown` (mirrors budget.ts) always sums to `count`, so when there's
@@ -6106,7 +6108,7 @@ function drawBudget(){
     r.bands.forEach(b=>det.push(sponBandLine(b)));
     if(r.churches.length>1||r.bands.length){
       det.push('<div class="buddet-hd">By ministry</div>');
-      r.churches.forEach(c=>det.push(`<div class="buddet"><span class="buddet-k">${esc(c.name)}</span>
+      r.churches.forEach(c=>det.push(`<div class="buddet"><span class="buddet-k">${esc(c.name||'No church')}</span>
         <span class="buddet-n">${c.count} ${c.count===1?'place':'places'}</span><b class="buddet-v">${_money(c.total)}</b></div>`));
     }
     if(r.unpricedCount)det.push(`<div class="buddet-note">${r.unpricedCount} on a ticket with no known price — not included above.</div>`);
@@ -6119,7 +6121,7 @@ function drawBudget(){
   };
   const sponChurchRow=(c)=>`<div class="budrow tap" onclick="this.classList.toggle('open')">
     <span class="budrow-chev">${icSm('chevron')}</span>
-    <div class="budrow-label">${esc(c.name)}</div>
+    <div class="budrow-label">${esc(c.name||'No church')}</div>
     <div class="budrow-qty">${c.count} ${c.count===1?'place':'places'}</div>
     <b class="budrow-amt">${_money(c.total)}</b>
     <div class="budrow-det">${c.codes.map(x=>`<div class="buddet"><span class="buddet-k">${esc(x.code)} ${sponTagPill(x.tag)}</span>
@@ -6894,8 +6896,9 @@ function _accomExportRows(){
   const cancelledPeople=(regs||[]).filter(r=>r.status==='cancelled')
     .slice().sort((a,b)=>(a.churchName||'').localeCompare(b.churchName||'')||(a.lastName||'').localeCompare(b.lastName||''));
   sumRows.push(['',''],['CANCELLED (excluded from every count above)',cancelledPeople.length]);
+  if(cancelledPeople.length)sumRows.push(['  Name','Status','Church']);
   if(!cancelledPeople.length)sumRows.push(['',"None"]);
-  else cancelledPeople.forEach(p=>sumRows.push(['  '+(p.firstName||'')+' '+(p.lastName||'')+' ('+(p.churchName||'')+')','Cancelled']));
+  else cancelledPeople.forEach(p=>sumRows.push(['  '+(p.firstName||'')+' '+(p.lastName||''),'Cancelled',p.churchName||'No church']));
 
   return {sumRows,cohortRows,roomRows,tentRows,
     empty:!rooms.length&&!groups.length&&tentRows.length<=2};
@@ -6943,7 +6946,7 @@ function drawAccom(){
     const roomGender=entries.length?gByKey[entries[0].key].gender:null;
     const addable=roomGender?availGroups.filter(g=>g.gender===roomGender):availGroups;
     const chips=entries.map(e=>{const g=gByKey[e.key];const late=e.n-storedN(rm.id,e.key);return `<div class="rowsb" style="align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:6px"><span style="font-size:var(--t-micro);line-height:1.3">${esc(g.church)} — ${g.label} (${e.n}${late>0?` · <b>+${late} late</b>`:''})</span><button class="btn ghost sm" onclick="removeAlloc('${rm.id}','${e.key}')">Remove</button></div>`;}).join('');
-    const addSel=(rem>0&&addable.length)?`<select onchange="addAlloc('${rm.id}',this.value);this.value=''" style="width:100%;margin-top:8px"><option value="">+ Add ministry…</option>${addable.map(g=>`<option value="${g.key}">${esc(g.church)} — ${g.label} (${g.avail} left)</option>`).join('')}</select>`:(rem<=0?`<div class="sub" style="margin-top:8px">Room full.</div>`:`<div class="sub" style="margin-top:8px">${roomGender?'No more '+(roomGender==='male'?'Guys':'Girls')+' groups to add.':'All eligible groups are allocated.'}</div>`);
+    const addSel=(rem>0&&addable.length)?`<select onchange="addAlloc('${rm.id}',this.value);this.value=''" style="width:100%;margin-top:8px"><option value="">+ Add ministry…</option>${addable.map(g=>`<option value="${g.key}">${esc(g.church)} — ${g.label} (${g.avail} left)</option>`).join('')}</select>`:(rem<=0?`<div class="sub" style="margin-top:8px">Room full.</div>`:`<div class="sub" style="margin-top:8px">${roomGender?'No more '+(roomGender==='male'?'Guys':'Girls')+' groups to add.':groups.length?'All eligible groups are allocated.':'No ministry has reached 75% yet, so no group can go in a room.'}</div>`);
     // Over capacity must be LOUD (soft freeze absorbs late registrations past capacity, and an
     // unfreeze keeps that overflow): red card, `29/25` and "+4 over".
     const over=used-rm.capacity;
@@ -6968,26 +6971,26 @@ function drawAccom(){
     // qualify at freeze time, plus under-bar ministries kept in classrooms by the freeze — and no
     // dropdown (the server refuses eligibility changes until the freeze is off).
     if(fz){if(!c.classroom)return;const el=_accomEligible(c);if(el&&!_accomUnderBar(c))return;
-      tentedOut.push([c.name,'Classroom',c.classroom,el?'Soft freeze — kept in classrooms':'Soft freeze — counted in Tent City below']);return;}
+      tentedOut.push([c.name,'Classroom',c.classroom,el?'Soft freeze — kept in classrooms':'Soft freeze: tents']);return;}
     if(!_accomUnderBar(c))return;
     // The sentinel "Unallocated" church (c.id===UNALLOCATED_ID) has no server-side church row —
     // the server excludes it, so a PATCH here could only 404. No dropdown for it; keep the
     // plain status text.
-    if(c.id===UNALLOCATED_ID){tentedOut.push([c.name,'Classroom',c.classroom,'Counted in Tent City below']);return;}
+    if(c.id===UNALLOCATED_ID){tentedOut.push([c.name,'Classroom',c.classroom,'Tents (under 75%)']);return;}
     // Stays listed while flagged, so it can be switched back.
     const on=!!(window._accomPerReg||{})[c.id];
     tentedOut.push([c.name,'Classroom',c.classroom,'',
       `<select aria-label="Accommodation for ${esc(c.name)}" onchange="setAccomPerReg('${c.id}',this.value==='1',this)" style="font-size:max(16px,.82rem);max-width:100%">`
-      +`<option value="0"${on?'':' selected'}>Counted in Tent City below</option>`
-      +`<option value="1"${on?' selected':''}>Left to per-registration</option></select>`]);});
+      +`<option value="0"${on?'':' selected'}>Tents (under 75%)</option>`
+      +`<option value="1"${on?' selected':''}>As each person booked</option></select>`]);});
   // Cell padding is applied to EVERY column (not just the first) so the columns don't crowd
   // together on a narrow phone; the count is right-aligned and the Status column gets the slack.
   const accomTable=(rows,emptyMsg)=>rows.length?`<table style="width:100%;border-collapse:collapse;font-size:.82rem">
     <tr style="text-align:left;color:var(--ink-2)"><th style="padding:7px 12px 7px 4px">Ministry</th><th style="padding:7px 12px">Group</th><th style="padding:7px 12px;text-align:right">#</th><th style="padding:7px 4px 7px 12px">Status</th></tr>
-    ${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:7px 12px 7px 4px">${esc(r[0])}</td><td style="padding:7px 12px">${esc(r[1])}</td><td style="padding:7px 12px;text-align:right">${r[2]}</td><td style="padding:7px 4px 7px 12px">${r[4]!=null?r[4]:`<span class="sub">${esc(r[3])}</span>`}</td></tr>`).join('')}
+    ${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:7px 12px 7px 4px">${esc(r[0]||'No church')}</td><td style="padding:7px 12px">${esc(r[1])}</td><td style="padding:7px 12px;text-align:right">${r[2]}</td><td style="padding:7px 4px 7px 12px">${r[4]!=null?r[4]:`<span class="sub">${esc(r[3])}</span>`}</td></tr>`).join('')}
   </table>`:`<p class="note-hint">${emptyMsg}</p>`;
-  const table=accomTable(pendingOut,'Everyone is allocated');
-  const tentedTable=accomTable(tentedOut,'No ministries are under the 75% threshold');
+  const table=accomTable(pendingOut,groups.length?'Everyone is allocated.':'No ministry has reached 75% yet, so no group can go in a room.');
+  const tentedTable=accomTable(tentedOut,'No ministries are under 75%.');
   const td=tentDist(regs);
   // Tent City table (PC-11 owner rework): Ministry centred between the headcount columns
   // (Students / Leaders, left) and the tent-count columns (Student Tents / Leader Tents,
@@ -7000,14 +7003,14 @@ function drawAccom(){
     const midTd='text-align:center;padding:8px 6px;font-weight:700;border-left:1px solid var(--line);border-right:1px solid var(--line)';
     const rows=churchesG.map(c=>{const g=c[gk];const st=Math.ceil(g.stu/7),lt=Math.ceil(g.ld/7);
       totStu+=g.stu;totLd+=g.ld;totStuTents+=st;totLdTents+=lt;
-      return `<tr style="border-top:1px solid var(--line)"><td style="${numTd}">${g.stu}</td><td style="${numTd}">${g.ld}</td><td style="${midTd}">${esc(c.name)}</td><td style="${numTd}">${st}</td><td style="${numTd}">${lt}</td></tr>`;}).join('');
+      return `<tr style="border-top:1px solid var(--line)"><td style="${numTd}">${g.stu}</td><td style="${numTd}">${g.ld}</td><td style="${midTd}">${esc(c.name||'No church')}</td><td style="${numTd}">${st}</td><td style="${numTd}">${lt}</td></tr>`;}).join('');
     if(!rows)return '';
     const numTh='text-align:center;padding:7px 6px';
     const midTh='text-align:center;padding:7px 6px;border-left:1px solid var(--line);border-right:1px solid var(--line)';
     return `<h3 style="text-align:center;font-size:var(--t-h2);font-weight:700;color:#000;margin:0 0 4px">Tent City — ${label}</h3>`
       +`<div style="text-align:center;font-size:var(--t-sm);color:#000;margin-bottom:12px;line-height:1.55">`
-        +`<div>Students Total: ${totStu} Regos in ${totStuTents} Tents</div>`
-        +`<div>Leaders Total: ${totLd} Regos in ${totLdTents} Tents</div>`
+        +`<div>Students: ${totStu} ${totStu===1?'person':'people'} in ${totStuTents} ${totStuTents===1?'tent':'tents'}</div>`
+        +`<div>Leaders: ${totLd} ${totLd===1?'person':'people'} in ${totLdTents} ${totLdTents===1?'tent':'tents'}</div>`
       +`</div>`
       +`<table style="width:100%;border-collapse:collapse;font-size:.82rem;table-layout:fixed"><tr style="color:var(--ink-2)"><th style="${numTh};width:16%">Students</th><th style="${numTh};width:16%">Leaders</th><th style="${midTh};width:36%">Ministry</th><th style="${numTh};width:16%">Student Tents</th><th style="${numTh};width:16%">Leader Tents</th></tr>${rows}</table>`;
   };
@@ -7035,7 +7038,7 @@ function drawAccom(){
     :'';
   box.innerHTML=`${freezeHtml}${healHtml}<h3 class="sec" style="margin-top:14px">Classrooms ${helpTip('Sleeping rooms you set up, each with a capacity. Single-gender, auto-filled to capacity. A church qualifies only when 75%+ of its students chose classroom, or when it is marked \'Left to per-registration\'.',{left:true})}</h3>${roomGrid}
     <h3 class="sec">Classrooms (Pending Allocation) ${helpTip('Groups that qualified for a classroom (75%+ of the ministry chose classroom, or the ministry is marked \'Left to per-registration\') but haven\'t been placed in a room yet, plus anyone with no accommodation type recorded yet.',{left:true})}</h3>${table}
-    <h3 class="sec" style="margin-top:20px">Under 75% — Moved to Tents ${helpTip('Fewer than 75% of this ministry chose classroom, so everyone from it is automatically counted in Tent City below instead of waiting on a room. Choose \'Left to per-registration\' for a ministry that deliberately splits (e.g. juniors in classrooms, seniors in tents) — its classroom people then appear above to place in rooms.',{left:true})}</h3>${tentedTable}
+    <h3 class="sec" style="margin-top:20px">Ministries under 75% ${helpTip('Fewer than 75% of this ministry chose classroom, so everyone from it is automatically counted in Tent City below instead of waiting on a room. Choose \'Left to per-registration\' for a ministry that deliberately splits (e.g. juniors in classrooms, seniors in tents) — its classroom people then appear above to place in rooms.',{left:true})}</h3>${tentedTable}
     ${tentHtml||'<p class="note-hint" style="margin-top:14px">Tent City auto-distribution appears once registrants have a tent accommodation kind set.</p>'}`;
 }
 RENDER.compose=function(){
@@ -7498,6 +7501,7 @@ function _personSlotRegistration(reg){
   const clr=fn=>' <button type="button" class="linkbtn" onclick="'+fn+'(&#39;'+id+'&#39;)">Clear</button>';
   return '<div class="card"><div class="lbl">Registration</div>'
     +'<p class="pline">'+(cx?'<span class="pill warn">Cancelled'+esc(when)+'</span>':'Registered')+'</p>'
+    +(reg.needsReview?'<p class="pline"><span class="pill warn">Needs review</span> '+esc(reg.needsReviewReason||'No reason recorded.')+' <button type="button" class="linkbtn" onclick="regReviewed(&#39;'+id+'&#39;)">Mark reviewed</button></p>':'')
     +'<p class="pline">Paid '+(paid==null?'none on record':_money(paid))+(reg.amountPaidOverride!=null?' (set by the office)'+clr('regClearPaid'):'')
     +' · Refunded '+_money(reg.refundAmount||0)+(reg.refundAmount!=null?clr('regClearRefund'):'')+'</p>'
     +(cx?btn('regUndoCancel','Undo cancel'):btn('regCancel','Cancel registration'))+btn('regRefund','Record refund')+btn('regSleep','Change where they sleep')+'</div>';
@@ -7578,11 +7582,11 @@ function _pFacts(p,x,role,src){
   if(on('facts.dietary'))h.push(_pf('facts.dietary','Dietary: '+esc((p.dietaryRequirements||[]).filter(d=>!_ALLERGY_RE.test(d)).join(', ')||'None listed')));
   if(on('facts.sleeping'))h.push(_pf('facts.sleeping',_pSleeping(p,x,role,src)));
   if(on('facts.blueCard')){ // L5.1 + L5.6: one row. Collected · expires 3 Mar 2027 · Undo, or red Expires before camp, or Outstanding · Mark collected.
-    const st=_blueCardState(p),ex=on('slot.blueCardExpiry')?_personSlotBlueCard(p):'',bid=esc(jsq(p.id));
+    const st=_blueCardState(p),ex=on('slot.blueCardExpiry')?_personSlotBlueCard(p):'',pId=esc(jsq(p.id));
     h.push(_pf('facts.blueCard','Blue card '+helpTip(_BLUE_CARD_HELP)+' '
       +(st==='none'?'<span class="pill warn">Outstanding</span>':st==='expiring'?'<span class="pill warn">Expires before camp</span>':'<span class="pill ok">'+icSm('check')+' Collected</span>')
       +(ex?' <span data-pf="slot.blueCardExpiry">· '+ex+'</span>':'')
-      +(dir?' · <button type="button" class="linkbtn" onclick="'+(st==='none'?'markReg(&#39;'+bid+'&#39;,{blueCardCollected:true})">Mark collected':'blueCardUndo(&#39;'+bid+'&#39;)">Undo')+'</button>':'')));
+      +(dir?' · <button type="button" class="linkbtn" onclick="'+(st==='none'?'markReg(&#39;'+pId+'&#39;,{blueCardCollected:true})">Mark collected':'blueCardUndo(&#39;'+pId+'&#39;)">Undo')+'</button>':'')));
   }
   const slot=(f,fn,arg)=>{if(on(f)&&arg){const t=fn(arg);if(t)h.push(_pf(f,t));}};
   slot('facts.paid',_paidOrCostRow,p);
@@ -10961,7 +10965,10 @@ function dataApply(){
     return `<th style="position:sticky;top:0;z-index:1;background:var(--surface);text-align:left;border-bottom:2px solid var(--line);padding:6px 8px;color:var(--ink-2);cursor:pointer;user-select:none;white-space:nowrap" onclick="dataSort('${key}')">${label}${arrow}</th>`;
   }).join('');
   if(t)t.innerHTML=`<thead><tr>${thead}</tr></thead><tbody>${body||'<tr><td colspan="15" style="padding:10px;color:var(--ink-2)">No matching registrants</td></tr>'}</tbody>`;
-  const c=document.getElementById('dataCount');if(c)c.textContent=`${rows.length} of ${(_dataCache||[]).filter(r=>r.status!=='cancelled').length} registrants`;
+  const c=document.getElementById('dataCount');
+  window._dataRevIds=rows.filter(r=>r.needsReview).map(r=>r.id);
+  const nr=window._dataRevIds.length;
+  if(c)c.innerHTML=esc(`${rows.length} of ${(_dataCache||[]).filter(r=>r.status!=='cancelled').length} registrants`)+(nr?` · <button type="button" class="linkbtn" onclick="dataClearReviews()">Mark ${nr===1?'1 record':nr+' records'} reviewed</button>`:'');
 }
 function accomCell(r){
   const kind=r.accommodationKind==='tent'?'Tent':r.accommodationKind==='classroom'?'Classroom':'—';
@@ -10978,6 +10985,18 @@ function openReviewModal(id){
     <p class="sub" style="margin:4px 0 8px">${esc(r.needsReviewReason||'No reason recorded.')}</p>
     <button class="btn" onclick="_markReviewed('${id}')">Mark reviewed</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
+}
+/* L5.8: bulk clear for the rows on screen. One PATCH each (the same one as per person); an import never clears the flag. */
+async function dataClearReviews(){
+  const ids=(window._dataRevIds||[]).slice();if(!ids.length)return;
+  if(!await confirmSheet({title:'Mark '+(ids.length===1?'1 record':ids.length+' records')+' reviewed?',body:'This only clears the Needs review flag. No other data changes.',confirmLabel:'Mark reviewed'}))return;
+  let done=0;
+  for(const id of ids){
+    try{await api('/registrants/'+id,{method:'PATCH',body:{needsReview:false,needsReviewReason:null}});done++;
+      const r=(_dataCache||[]).find(x=>x.id===id);if(r){r.needsReview=false;r.needsReviewReason=null;}}
+    catch(e){toast(e.message,{error:1});break;}
+  }
+  _invalidate('/registrants');dataApply();if(done)toast(done===1?'1 record marked reviewed':done+' records marked reviewed');
 }
 async function _markReviewed(id){
   try{
