@@ -14,7 +14,7 @@ import { assertCan } from './access-control';
 // used to carry its own identical digits-only copy; two copies of a matching rule is how the
 // same person ends up matched differently by different importers.
 import { phoneDigits, resolvePool } from './person-matching';
-import { BadRequestError } from '../core/errors/app-error';
+import { BadRequestError, ImportDeleteConfirmError } from '../core/errors/app-error';
 import { parseCsv } from '../utils/csv';
 import { newId } from '../utils/id';
 import { nowISO } from '../utils/date';
@@ -31,6 +31,7 @@ const ImportOptionsSchema = z.object({
   churchId: z.string().optional(),
   updateExisting: z.boolean().optional().default(false),
   dryRun: z.boolean().optional().default(false),
+  confirmDeletes: z.number().int().min(0).optional(),
 });
 
 export interface ImportResult {
@@ -40,6 +41,11 @@ export interface ImportResult {
   deleted: number;
   retained: number;
   dryRun: boolean;
+  /** DR-?1: `deleted` is at or over `deleteLimit`, so a commit needs `confirmDeletes`. */
+  deleteConfirmRequired: boolean;
+  deleteLimit: number;
+  /** People in the store before the import, not counting cancelled. */
+  campTotal: number;
   errors: Array<{ row: number; message: string }>;
   warnings: ImportWarning[];
   churchesCreated: string[];
@@ -578,6 +584,18 @@ export function makeImportService(
       const deleted = absentIds.length;
       const retained = protectedIds.size;
 
+      /* DR-?1 delete guard (design-W0.md): 20 or more, or a quarter of the camp or more, needs
+         `confirmDeletes` equal to the count. A sent count that no longer matches is refused too
+         (stale preview). Sits before every stage write and the flush, so a refusal writes nothing.
+         ponytail: check then flush is not atomic (flush has no transaction); same window as before. */
+      const campTotal = allPersons.filter((p) => p.lifecycle !== 'cancelled').length;
+      const deleteLimit = Math.max(1, Math.min(20, Math.ceil(campTotal / 4)));
+      const deleteConfirmRequired = deleted >= deleteLimit;
+      if (!opts.dryRun && opts.confirmDeletes !== deleted
+          && (deleteConfirmRequired || opts.confirmDeletes !== undefined)) {
+        throw new ImportDeleteConfirmError(deleted, deleteLimit, campTotal);
+      }
+
       for (const p of protectedPeople) {
         warnings.push({
           code: 'absent-but-retained',
@@ -634,7 +652,7 @@ export function makeImportService(
       }
       if (!opts.dryRun) await staged?.flush();
 
-      return { created, updated, skipped, deleted, retained, dryRun: opts.dryRun, errors, warnings, churchesCreated, phantomChurches };
+      return { created, updated, skipped, deleted, retained, dryRun: opts.dryRun, deleteConfirmRequired, deleteLimit, campTotal, errors, warnings, churchesCreated, phantomChurches };
     },
   };
 }

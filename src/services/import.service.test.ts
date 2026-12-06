@@ -3,7 +3,7 @@ import { makeImportService } from './import.service';
 import { InMemoryPersonRepository, InMemoryChurchRepository, InMemoryAllocationOverrideRepository } from '../repositories/in-memory';
 import type { Church } from '../core/entities/church';
 import type { Actor } from '../core/entities/user';
-import { ForbiddenError, BadRequestError } from '../core/errors/app-error';
+import { ForbiddenError, BadRequestError, ImportDeleteConfirmError } from '../core/errors/app-error';
 import { UNALLOCATED_CHURCH_ID } from './church-allocation';
 import { CONSENT_COLUMNS } from './elvanto-mapping';
 
@@ -159,6 +159,7 @@ describe('ImportService.importCsv — same-name disambiguation by phone', () => 
       // Only 0400 222 222 in the CSV — 0400 111 111 is absent and should be deleted
       csvData: 'First Name,Last Name,Church,Mobile,Grade\nSam,Lee,Victory,0400 222 222,12',
       updateExisting: true,
+      confirmDeletes: 1, // 1 of 2 is a quarter or more (DR-?1)
     });
     // The absent twin (0400 111 111) is deleted; deleted count reflects it
     expect(res).toMatchObject({ created: 0, updated: 1, deleted: 1 });
@@ -630,7 +631,7 @@ describe('import: unallocated + overrides', () => {
 
     // Re-import with John absent (a different registrant only).
     const csv2 = `${HEADER}\nMary,Jones,Female,10,0422000000,Grace Point,`;
-    await svc.importCsv(actor('admin'), { csvData: csv2, updateExisting: true });
+    await svc.importCsv(actor('admin'), { csvData: csv2, updateExisting: true, confirmDeletes: 1 });
     expect(await overrideRepo.findAll()).toHaveLength(0);
   });
 });
@@ -701,7 +702,7 @@ describe('ImportService.importCsv — protects overridden/cancelled people from 
     const overridden = await seedPerson(h, { firstName: 'Over', lastName: 'Ridden', accommodationOverride: 'tent' });
     const ordinary = await seedPerson(h, { firstName: 'Plain', lastName: 'Person' });
 
-    const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody(), dryRun: false });
+    const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody(), dryRun: false, confirmDeletes: 1 });
 
     expect(await h.personRepo.findById(keep.id)).not.toBeNull();
     expect(await h.personRepo.findById(overridden.id)).not.toBeNull();
@@ -719,7 +720,7 @@ describe('ImportService.importCsv — protects overridden/cancelled people from 
     });
     const ordinary = await seedPerson(h, { firstName: 'Plain', lastName: 'Person' });
 
-    const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody(), dryRun: false });
+    const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody(), dryRun: false, confirmDeletes: 1 });
 
     expect(await h.personRepo.findById(arrived.id)).not.toBeNull();
     expect(await h.personRepo.findById(reset.id)).not.toBeNull();
@@ -746,7 +747,7 @@ describe('ImportService.importCsv — protects overridden/cancelled people from 
       const paid = await seedPerson(h, { firstName: 'Paid', lastName: 'Zero', amountPaid: 0 });
       const ordinary = await seedPerson(h, { firstName: 'Plain', lastName: 'Person' });
 
-      const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody(), dryRun });
+      const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody(), dryRun, confirmDeletes: 1 });
 
       for (const kept of [ticketed, invoiced, paid]) expect(await h.personRepo.findById(kept.id)).not.toBeNull();
       if (dryRun) expect(await h.personRepo.findById(ordinary.id)).not.toBeNull();
@@ -765,7 +766,7 @@ describe('ImportService.importCsv — protects overridden/cancelled people from 
   it('Form-owned money fields (registrationCost, discountCode) do not protect (A-Q12)', async () => {
     const h = await build();
     const p = await seedPerson(h, { firstName: 'Form', lastName: 'Only', registrationCost: 150, discountCode: 'EARLY' });
-    const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody() });
+    const res = await h.svc.importCsv(actor('admin'), { csvData: csvWithNobody(), confirmDeletes: 1 });
     expect(await h.personRepo.findById(p.id)).toBeNull();
     expect(res.deleted).toBe(1);
   });
@@ -837,7 +838,7 @@ describe('ImportService.importCsv — AU phone normalisation (2026-09-09)', () =
 
     // The real export contains both submissions; both now key to the same normalised number.
     const csv = `${HDR}\nChloe,Blom,Victory,0424498183,14/07/2026\nChloe,Blom,Victory,+61424498183,12/08/2026`;
-    const res = await h.svc.importCsv(actor('admin'), { csvData: csv, updateExisting: true });
+    const res = await h.svc.importCsv(actor('admin'), { csvData: csv, updateExisting: true, confirmDeletes: 1 });
 
     const all = await h.personRepo.findAll();
     expect(all).toHaveLength(1);
@@ -853,5 +854,85 @@ describe('ImportService.importCsv — AU phone normalisation (2026-09-09)', () =
     const csv = `${HDR}\nChloe,Blom,Victory,0424498183,14/07/2026\nChloe,Blom,Victory,0499999999,12/08/2026`;
     await h.svc.importCsv(actor('admin'), { csvData: csv, updateExisting: true });
     expect(await h.personRepo.findAll()).toHaveLength(2);
+  });
+});
+
+/* W0.2 (DR-?1): a Form commit that would delete 20 or more people, or a quarter of the camp or
+   more (registered, not cancelled), is refused unless `confirmDeletes` equals the count. */
+describe('ImportService.importCsv: delete confirm guard (DR-?1)', () => {
+  const HEAD = 'First Name,Last Name,Church,Grade\n';
+  const row = (i: number) => `Camper${i},Testperson,Victory,9`;
+
+  /** Seeds `total` registered people (plus `cancelled` cancelled ones), returns a file that keeps
+   *  all but `drop` of the registered, adds one new person and names a new church. */
+  async function setup(total: number, drop: number, cancelled = 0) {
+    const h = await build();
+    const seedRows = Array.from({ length: total }, (_, i) => row(i));
+    await h.svc.importCsv(actor('admin'), { csvData: HEAD + seedRows.join('\n') });
+    for (let i = 0; i < cancelled; i++) {
+      const p = { ...(await h.personRepo.findAll())[0]!, id: `cx${i}`, firstName: `Gone${i}`, lifecycle: 'cancelled' as const };
+      await h.personRepo.save(p);
+    }
+    const keep = seedRows.slice(drop);
+    const csvData = HEAD + [...keep, 'Newcomer,Freshface,Brand New Church,8'].join('\n');
+    return { h, csvData };
+  }
+
+  async function readAll(h: Awaited<ReturnType<typeof build>>) {
+    return {
+      people: await h.personRepo.findAll(),
+      churches: await h.churchRepo.findAll(),
+      overrides: await h.overrideRepo.findAll(),
+    };
+  }
+
+  it.each([
+    [8, 1],
+    [100, 19],
+  ])('under the limit: a commit passes with no confirmDeletes (%i people, %i deleted)', async (total, drop) => {
+    const { h, csvData } = await setup(total, drop);
+    const res = await h.svc.importCsv(actor('admin'), { csvData, updateExisting: true });
+    expect(res.deleted).toBe(drop);
+    expect(res.deleteConfirmRequired).toBe(false);
+    expect(await h.personRepo.findAll()).toHaveLength(total - drop + 1);
+  });
+
+  it.each([
+    [8, 2, 0],
+    [100, 20, 0],
+    [8, 2, 4],
+  ])('at the limit with no confirmDeletes: refused 409 import-delete-confirm-required, store unchanged (%i people, %i deleted, %i cancelled)', async (total, drop, cancelled) => {
+    const { h, csvData } = await setup(total, drop, cancelled);
+    const before = await readAll(h);
+    const err = await h.svc.importCsv(actor('admin'), { csvData, updateExisting: true }).catch((e) => e);
+    expect(err).toBeInstanceOf(ImportDeleteConfirmError);
+    expect(err).toMatchObject({ statusCode: 409, code: 'import-delete-confirm-required' });
+    expect(err.details).toEqual({ deleted: drop, limit: Math.min(20, Math.ceil(total / 4)), campTotal: total });
+    expect(await readAll(h)).toEqual(before);
+  });
+
+  it('wrong confirmDeletes: refused with the current count in details, store unchanged', async () => {
+    const { h, csvData } = await setup(8, 1);
+    const before = await readAll(h);
+    // The person agreed to 3 on a stale preview; the file now deletes 1 (under the limit).
+    const err = await h.svc.importCsv(actor('admin'), { csvData, updateExisting: true, confirmDeletes: 3 }).catch((e) => e);
+    expect(err).toBeInstanceOf(ImportDeleteConfirmError);
+    expect(err.details).toEqual({ deleted: 1, limit: 2, campTotal: 8 });
+    expect(await readAll(h)).toEqual(before);
+  });
+
+  it('right confirmDeletes: passes and deletes exactly that many', async () => {
+    const { h, csvData } = await setup(8, 3);
+    const res = await h.svc.importCsv(actor('admin'), { csvData, updateExisting: true, confirmDeletes: 3 });
+    expect(res.deleted).toBe(3);
+    expect(res.deleteConfirmRequired).toBe(true);
+    expect(await h.personRepo.findAll()).toHaveLength(8 - 3 + 1);
+  });
+
+  it('dry run: never refused, reports deleteConfirmRequired, deleteLimit, campTotal', async () => {
+    const { h, csvData } = await setup(8, 3);
+    const res = await h.svc.importCsv(actor('admin'), { csvData, updateExisting: true, dryRun: true });
+    expect(res).toMatchObject({ deleted: 3, deleteConfirmRequired: true, deleteLimit: 2, campTotal: 8 });
+    expect(await h.personRepo.findAll()).toHaveLength(8);
   });
 });

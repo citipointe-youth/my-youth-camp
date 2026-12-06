@@ -173,7 +173,7 @@ describe('[A-Q12][B-9] ticket/invoice/payment holders survive the Form absent-de
       await w.set('Invs', { invoiceNumbers: ['INV-2'] });
       await w.set('Paid', { amountPaid: 0 }); // a recorded 0 counts
       await w.set('Disc', { discountAmount: 20 });
-      const r = await w.form(`First Name,Last Name,Church,Grade,${C}\nNobody,Else,Victory,9,Yes,Yes,Yes`, { dryRun });
+      const r = await w.form(`First Name,Last Name,Church,Grade,${C}\nNobody,Else,Victory,9,Yes,Yes,Yes`, { dryRun, confirmDeletes: 1 });
       expect(r).toMatchObject({ deleted: 1, retained: 5, dryRun });
       const kept = r.warnings.filter((x) => x.code === 'absent-kept-needs-review');
       expect(kept.map((x) => x.message.split(' ')[0]).sort()).toEqual(['Disc', 'Inv', 'Invs', 'Paid', 'Tick']);
@@ -190,7 +190,7 @@ Paidup,Person,Victory,9,Yes,Yes,Yes
 Unpaid,Person,Victory,9,Yes,Yes,Yes`);
     await w.set('Paidup', { paymentStatus: 'paid' });
     const r = await w.form(`First Name,Last Name,Church,Grade,${C}
-Nobody,Else,Victory,9,Yes,Yes,Yes`);
+Nobody,Else,Victory,9,Yes,Yes,Yes`, { confirmDeletes: 1 });
     expect(r).toMatchObject({ deleted: 1, retained: 1 });
     expect(r.warnings.filter((x) => x.code === 'absent-kept-needs-review').map((x) => x.message.split(' ')[0])).toEqual(['Paidup']);
     expect(await w.byName('Paidup')).toBeDefined();
@@ -353,7 +353,7 @@ describe('[A-Q12][A-4][C11] import endpoint contract for the 11.1 console', () =
   it('[A-Q12][A-4][C11] /import/csv, /import/tickets, /import/invoices keep their keys and codes', async () => {
     const w = await world();
     const f = await w.form(`First Name,Last Name,Church,Grade,${C}\nJonathan,Smith,Victory,9,Yes,Yes,Yes\nGone,Person,Victory,9,Yes,Yes,Yes`);
-    expect(Object.keys(f).sort()).toEqual(['churchesCreated', 'created', 'deleted', 'dryRun', 'errors', 'phantomChurches', 'retained', 'skipped', 'updated', 'warnings']);
+    expect(Object.keys(f).sort()).toEqual(['campTotal', 'churchesCreated', 'created', 'deleteConfirmRequired', 'deleteLimit', 'deleted', 'dryRun', 'errors', 'phantomChurches', 'retained', 'skipped', 'updated', 'warnings']);
     await w.set('Gone', { ticketNumber: 'TKT-G' });
     const f2 = await w.form(`First Name,Last Name,Church,Grade,${C}\nJonathan,Smith,Victory,9,Yes,Yes,Yes`, { dryRun: true });
     expect(codes(f2)).toContain('absent-kept-needs-review');
