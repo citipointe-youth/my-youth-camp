@@ -100,9 +100,9 @@ describe('item 8: recipient count on a sent notice', () => {
     return makeNotificationService(new InMemoryNotificationRepository(), undefined, { users, settings: repo });
   }
   const send = (over: object) => ({ priority: 'normal', title: 't', body: 'b', ...over });
-  it('camp-wide counts active church and leadership logins, not the sender, first aid or prayer', async () => {
+  it('camp-wide counts active church, leadership, first aid and prayer logins, not the sender (L7.4)', async () => {
     const r = await (await setup()).send(actor('admin'), send({ scope: 'camp' }));
-    expect(r.recipientLogins).toBe(3); // dir, blue, yel
+    expect(r.recipientLogins).toBe(5); // dir, fa, pr, blue, yel
   });
   it('a zone notice counts that zone plus director', async () => {
     const r = await (await setup()).send(actor('admin'), send({ scope: 'zone', zone: 'Blue' }));

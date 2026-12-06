@@ -77,7 +77,7 @@ export function makeNotificationService(
 ): NotificationService {
   /* QA item 26: tells the sender how many logins can open this, from the same audience rule the
      feed and push use, over the users table (tens of rows, see the estimateAudience note). Logins,
-     not people: a church login is shared. First aid and prayer have no Notices screen. A failure
+     not people: a church login is shared. First aid and prayer count (camp-wide only, L7.4). A failure
      here must never fail a notice that has already saved. */
   async function countRecipients(n: Notification, sender: Actor, nowIso: string): Promise<{ recipientLogins?: number }> {
     if (!audience) return {};
@@ -86,7 +86,7 @@ export function makeNotificationService(
       if (!settings) return {};
       return {
         recipientLogins: resolvePushAudience(n, users, settings, nowIso).filter(
-          (u) => u.id !== sender.id && u.role !== 'firstAid' && u.role !== 'prayer',
+          (u) => u.id !== sender.id,
         ).length,
       };
     } catch {

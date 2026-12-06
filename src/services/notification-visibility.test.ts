@@ -138,6 +138,18 @@ describe('canSeeNotification: prayer role', () => {
     expect(canSeeNotification(prayer, notif({ leadersOnly: true }), NOW)).toBe(false);
     expect(canSeeNotification(prayer, notif(), NOW)).toBe(true);
   });
+
+  // L7.4 (HM-?3): first aid and prayer read camp-wide notices only, whatever zone or church
+  // their login record happens to carry.
+  it('first aid and prayer never see a zone or church notice, even with a zone/church on the login', () => {
+    for (const role of ['firstAid', 'prayer'] as const) {
+      const a = actor({ role, zone: 'Blue', churchId: 'ch_victory' });
+      expect(canSeeNotification(a, notif({ scope: 'zone', zone: 'Blue' }), NOW)).toBe(false);
+      expect(canSeeNotification(a, notif({ scope: 'church', churchId: 'ch_victory' }), NOW)).toBe(false);
+      expect(canSeeNotification(a, notif({ scope: 'camp', leadersOnly: true, priority: 'urgent' }), NOW)).toBe(false);
+      expect(canSeeNotification(a, notif({ scope: 'camp', priority: 'urgent' }), NOW)).toBe(true);
+    }
+  });
 });
 
 describe('publishedAt / byPublishedDesc', () => {
