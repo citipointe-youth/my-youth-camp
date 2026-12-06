@@ -212,6 +212,9 @@ run('7. Cancelled registrations are excluded',
       d.sumRows.find((r) => r[0] === 'CANCELLED (excluded from every count above)')[1], 8);
     check('every listed cancelled row is marked "Cancelled"',
       d.sumRows.filter((r) => r[1] === 'Cancelled').length, 8);
+    check('each cancelled row names the church in its own column (EST-?4 A)',
+      d.sumRows.filter((r) => r[1] === 'Cancelled').every((r) => typeof r[2] === 'string' && r[2].length > 0 && !r[0].includes('(')), true);
+    check('appendix has a Name / Status / Church header row', d.sumRows.some((r) => r[0] === '  Name' && r[2] === 'Church'), true);
   });
 
 // ── 8. No accommodation type recorded is surfaced, never silently dropped ──────────────────

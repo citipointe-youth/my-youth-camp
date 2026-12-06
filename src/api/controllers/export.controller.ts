@@ -16,6 +16,8 @@ export function makeExportController(services: ExportControllerServices) {
         gender: q['gender'],
         kind: q['kind'],
         grade: q['grade'],
+        payment: q['payment'],
+        status: q['status'],
       });
     },
   };
