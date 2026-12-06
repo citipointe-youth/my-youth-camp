@@ -653,6 +653,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .notebtn{flex:none;z-index:1;width:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;}
 .notebtn .ic-svg{width:26px;height:26px;margin:0;}
 .ci-count{font-size:var(--t-sm);color:var(--ink-2);margin:0 0 8px;display:flex;align-items:center;gap:6px;}
+.ci-count>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;} /* one line: a late answer never moves the list */
 /* L3.3 instant flip: the tapped row holds green 250 ms (inline animation-delay), then folds 180 ms. */
 .row.ci-in{position:relative;height:var(--ci-h);overflow:hidden;pointer-events:none;animation:ciFold 180ms ease-in forwards;}
 .row.ci-in .btn{visibility:hidden;}
@@ -663,9 +664,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .ci-slot{height:74px;position:sticky;bottom:max(var(--nav-h),var(--kb));background:var(--page);z-index:2;}
 /* L3.7 church groups: the header is one height with or without Call and Msg (the number itself is left out). L3.6 Not on site fold. */
 .ci-gh{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;font-size:var(--t-sm);color:var(--ink-2);}
-.ci-gh b{color:var(--ink);}.ci-gn{flex:1;min-width:0;}.ci-gh .cp-num{display:none;}
+.ci-gh b{color:var(--ink);}.ci-gn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.ci-gn .sub{display:block;overflow:hidden;text-overflow:ellipsis;}.ci-gh .cp-num{display:none;}
 .ci-nos>summary{cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px;}
-.ci-nos-lnk{background:none;border:0;padding:4px 0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer;}
+.ci-nos-lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer;}
 .st{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:var(--t-xs);font-weight:600;white-space:nowrap;vertical-align:middle;}
 .st-wait{color:var(--warn);}.st-send{color:var(--ink-2);}.st-ok{color:var(--ok);}.st-bad{color:var(--bad);}
 /* B-1: check-in sync banner — amber while draining, red (tappable) when an online error
@@ -3977,7 +3978,7 @@ function _ciFlip(camperId,type){
     const el=document.querySelector('#checkin .row[data-ci="'+camperId+'"]');
     if(type==='in'&&el)_ciFold[camperId]={t:Date.now(),h:el.offsetHeight};else delete _ciFold[camperId];
     _ciPaint();
-    if(kb){const s=document.getElementById('nmQ_checkin');s.focus();s.select();}
+    if(kb){const s=document.getElementById('nmQ_checkin');s.focus({preventScroll:true});s.select();}
   }catch(_){}
 }
 // B-1: dropped taps are not reconstructed (banner only, owner ruling). The banner names them and
@@ -4237,20 +4238,18 @@ async function _renderDailyCheckin(){
 function _ciLoadExtra(){
   try{
     const V=_ciView;if(!V||V.off||V.previewSim||!navigator.onLine||_bootOffline)return;
-    const who=ACTOR.id;
-    if(!_ciNos||_ciNos.who!==who||Date.now()-_ciNos.at>120000){
+    // At most one read each per 120 s per login. A failed read keeps its time stamp, so a struggling
+    // server is not asked again on every tap while check-in POSTs need it.
+    const who=ACTOR.id,due=x=>!x||x.who!==who||Date.now()-x.at>120000;
+    if(V.notOnSite&&due(_ciNos)){
       _ciNos={who,at:Date.now(),list:_ciNos&&_ciNos.who===who?_ciNos.list:null};
       api(_scoped('/registrants')).then(rs=>{_ciNos={who,at:Date.now(),list:(Array.isArray(rs)?rs:[]).filter(c=>c.kind!=='leader'&&c.status!=='cancelled')
-        .map(c=>({id:c.id,firstName:c.firstName,lastName:c.lastName,gender:c.gender,grade:c.grade,churchName:c.churchName,kind:'student'}))};_ciNet();}).catch(()=>{_ciNos.at=0;});
+        .map(c=>({id:c.id,firstName:c.firstName,lastName:c.lastName,gender:c.gender,grade:c.grade,churchName:c.churchName,kind:'student'}))};_ciNet();}).catch(()=>{});
     }
-    if(['zoneLeader','director','admin'].includes(ACTOR.role)){
-      if(!_ciLead||_ciLead.who!==who)_ciLead={who,m:{}};
-      const m=_ciLead.m,want={};
-      (_lastRoster||[]).forEach(r=>{const k=r.church||'';if(!(k in m)&&!want[k]){want[k]=r.id;m[k]=false;}});
-      const ks=Object.keys(want);
-      if(ks.length)Promise.all(ks.map(k=>api('/search/contacts/'+encodeURIComponent(want[k])).then(cs=>{
-        const p=(cs||[]).filter(x=>x.role!=='parent'),l=p.find(x=>x.type==='primary')||p[0];m[k]=l&&l.phone?{phone:l.phone,name:l.name}:null;
-      }).catch(()=>{delete m[k];}))).then(_ciNet);
+    // Each church's leader numbers: one read of the church list (scoped by the server), keyed by church name.
+    if(['zoneLeader','director','admin'].includes(ACTOR.role)&&due(_ciLead)){
+      _ciLead={who,at:Date.now(),m:_ciLead&&_ciLead.who===who?_ciLead.m:null};
+      api('/accounts/churches').then(cs=>{const m={};(Array.isArray(cs)?cs:[]).forEach(c=>{m[c.name]=c.contacts||{};});_ciLead={who,at:Date.now(),m};_ciNet();}).catch(()=>{});
     }
   }catch(_){}
 }
@@ -4263,8 +4262,9 @@ function _ciPaint(){
   const V=_ciView,off=V.off,sessionLocked=V.sessionLocked,label=V.label,roster=_lastRoster,now=Date.now();
   const q=CHECKIN_QUEUE.filter(e=>e.sessionId===V.sessionId);
   roster.forEach(r=>{if(r.srv!==undefined)r.present=_optimisticState(r.id,[{id:r.id,present:r.srv}],q);});
-  // A tapped row holds green 250 ms then folds 180 ms (CSS); after 430 ms it is not drawn. Reduced motion: never drawn.
-  const still=!_reducedMotion();
+  // A tapped row holds green 250 ms then folds 180 ms (CSS); after 430 ms it is not drawn. Reduced motion or a long
+  // list (a camp-wide paint can outlast the 500 ms lock): never drawn, the row goes at once inside the lock.
+  const still=!_reducedMotion()&&roster.length<=200;
   for(const id in _ciFold){const r=roster.find(x=>x.id===id);if(!still||now-_ciFold[id].t>=430||!r||!r.present)delete _ciFold[id];}
   const DUE=roster.filter(c=>!c.present).length;
   const tb=document.getElementById('tabDue');if(tb){if(DUE>0){tb.style.display='grid';tb.textContent=DUE;}else tb.style.display='none';}
@@ -4318,19 +4318,21 @@ function _ciPaint(){
     if(!showChurch)return '';
     const key=V.sessionId+'|'+F.church+'|'+F.gender+'|'+F.grade;
     if(V.okey!==key||!V.order){V.okey=key;V.order=[];}
-    const dueN=Object.create(null),churches=[];
-    list.forEach(c=>{const k=c.church||'';if(!(k in dueN)){dueN[k]=0;churches.push(k);}if(!c.present)dueN[k]++;});
+    const dueN=Object.create(null),girls=Object.create(null),churches=[];
+    list.forEach(c=>{const k=c.church||'';if(!(k in dueN)){dueN[k]=0;girls[k]=0;churches.push(k);}if(!c.present){dueN[k]++;girls[k]+=c.gender==='female'?1:c.gender==='male'?-1:0;}});
+    // The primary leader for the gender most still due (ties: guys), else the other one; null = no number.
+    const lead=(ct,k)=>{const p=g=>ct[g]&&ct[g].primary&&ct[g].primary.phone?ct[g].primary:null,g=girls[k]>0?'female':'male';return p(g)||p(g==='female'?'male':'female');};
     churches.filter(k=>V.order.indexOf(k)<0).sort((a,b)=>dueN[b]-dueN[a]||String(a).localeCompare(String(b))).forEach(k=>V.order.push(k));
     return V.order.filter(k=>k in dueN).map(k=>{
-      const rows=dueList.filter(c=>(c.church||'')===k),ld=(_ciLead&&_ciLead.who===ACTOR.id)?_ciLead.m[k]:undefined;
+      const rows=dueList.filter(c=>(c.church||'')===k),ld=(_ciLead&&_ciLead.who===ACTOR.id&&_ciLead.m)?lead(_ciLead.m[k]||{},k):undefined;
       const pair=ld?contactPair(ld.phone,{name:ld.name}):ld===null?contactPair(''):'';
-      return `<div class="ci-grp"><div class="ci-gh"><span class="ci-gn"><b>${esc(k||'No church')}</b> · ${dueN[k]?dueN[k]+' to go':'all in ✓'}</span>${pair}</div>${rows.length?`<div class="lcard">${rows.map(dueRow).join('')}</div>`:''}</div>`;
+      return `<div class="ci-grp"><div class="ci-gh"><span class="ci-gn"><b>${esc(k||'No church')}</b> · ${dueN[k]?dueN[k]+' to go':'all in ✓'}${ld&&ld.name?`<span class="sub">${esc(ld.name)}</span>`:''}</span>${pair}</div>${rows.length?`<div class="lcard">${rows.map(dueRow).join('')}</div>`:''}</div>`;
     }).join('');
   })();
   const dueChurches=new Set(list.filter(c=>!c.present).map(c=>c.church||'')).size;
   // L3.6: people who are registered but not on site, with Sign in. Needs the server, so it is hidden offline.
   const rosterIds=new Set(roster.map(c=>c.id));
-  const nosList=(!offNow&&!off&&!V.previewSim&&_ciNos&&_ciNos.who===ACTOR.id&&_ciNos.list||[]).filter(c=>!rosterIds.has(c.id)&&
+  const nosList=(V.notOnSite&&!offNow&&!off&&!V.previewSim&&_ciNos&&_ciNos.who===ACTOR.id&&_ciNos.list||[]).filter(c=>!rosterIds.has(c.id)&&
     (F.gender==='all'||c.gender===F.gender)&&(F.grade==='all'||String(c.grade)===F.grade)&&(F.church==='all'||c.churchName===F.church));
   const nosRow=c=>{const nm=(c.firstName+' '+c.lastName).trim();
     return `<div class="row" data-nm="${esc(_nmKey(nm))}">${gbadge(c)}<div style="flex:1;min-width:0"><div class="nm">${esc(nm)}</div><div class="sub">${showChurchOnTile&&c.churchName?esc(c.churchName)+' · ':''}Not on site</div></div>
@@ -4368,7 +4370,7 @@ function _ciPaint(){
       :esc(V.closedReason||'Check-in is closed right now. You can look through the roster, but nobody can be checked in until a check-in window opens on a camp day.')}</div>`:''}
     ${off&&off.savedFrom?`<div class="infobox" style="font-size:.8rem;margin-bottom:8px">${icSm('clock')} Names are from ${esc(off.savedFrom)}, so everyone starts as not checked in.</div>`:''}
     ${_nameSearchHtml('checkin')}
-    <div class="ci-count"><span>${esc(label)} · ${cntTxt}${list.length!==roster.length?' · filtered':''}${notOnSiteTxt}</span>${helpTip('Tap a name to check them in. • marks the session now.')}</div>
+    <div class="ci-count"><span>${esc(label)} · ${cntTxt}${list.length!==roster.length?' · filtered':''}${notOnSiteTxt}</span></div>
     <div class="ci-status" role="status">${esc(stTxt)}</div>
     ${showChurch?`<div class="filters"><select onchange="setFilter('church',this.value)">${churchSelOpts}</select></div>`:''}
     <div class="filters">
@@ -4386,7 +4388,7 @@ function _ciPaint(){
   let qf=null;try{const a=document.activeElement;if(a&&a.id==='nmQ_checkin')qf=[a.selectionStart,a.selectionEnd];}catch(_){}
   paint('checkin',html,'Daily Check-in',label);
   _applyNameFilter('checkin',_ciQ); // re-apply the name search after the in-place re-render
-  if(qf)try{const s=document.getElementById('nmQ_checkin');s.focus();s.setSelectionRange(qf[0],qf[1]);}catch(_){}
+  if(qf)try{const s=document.getElementById('nmQ_checkin');s.focus({preventScroll:true});s.setSelectionRange(qf[0],qf[1]);}catch(_){}
 }
 // "List saved 9:25 am": the time only when saved today.
 function _ciSavedAt(iso){const d=new Date(iso);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}):dtFmt(iso);}
@@ -4452,7 +4454,7 @@ function _showUndoToast(type){
   try{
     const n=_undoName,wait=!navigator.onLine||_bootOffline||_queueWaiting;
     _ciUndoMsg=type==='out'?'Check-in undone'+(n?': '+n:''):wait?(n||'Check-in')+' · waiting to send':'Checked in'+(n?': '+n:'');
-    toast(_ciUndoMsg,{action:{label:'Undo',fn:_ciUndoTap},ms:4000});
+    const id=_undoCamperId;toast(_ciUndoMsg,{action:{label:'Undo',fn:()=>_ciUndoTap(id)},ms:4000});
   }catch(_){} // it runs inside the tap: a toast fault must not stop the repaint that follows
 }
 function _hideUndoToast(){
@@ -4460,7 +4462,8 @@ function _hideUndoToast(){
   _ciUndoMsg='';
 }
 // The toast's Undo: undoCheck (unchanged) does all queue work; the child is back in the list in this task.
-function _ciUndoTap(){
+function _ciUndoTap(want){
+  if(want!==_undoCamperId)return; // the toast names another child, or its window closed
   const id=_undoCamperId,n=_undoName;
   undoCheck();
   if(!id)return; // the Undo window had already closed
@@ -4481,7 +4484,6 @@ function undoCheck(){
   _queueEntry(id,type==='in'?'out':'in',sess);
   _rCheckin();
 }
-async function doCheck(camperId,type){_performCheck(camperId,type,'');}
 /* QA item 16: one send at a time from a sheet, with its buttons disabled while it goes. */
 let _sheetBusy=false;
 function _sheetSending(on){_sheetBusy=on;document.querySelectorAll('#sheet .btn').forEach(b=>{b.disabled=on;});}

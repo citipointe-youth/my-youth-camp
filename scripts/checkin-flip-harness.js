@@ -20,7 +20,7 @@ function box(opt = {}) {
   class FDate extends Date { static now() { return clock.t; } }
   const store = {};
   // server: what /status says, what POSTs landed, and how a POST is answered
-  const srv = { in: {}, posts: [], mode: 'ok', hold: null, reads: 0 };
+  const srv = { in: {}, posts: [], mode: 'ok', hold: null, reads: 0, calls: [] };
   const out = { html: '', paints: 0, toasts: [], hides: 0, errs: [] };
   const timers = new Map(); let tid = 0;
   const input = { id: 'nmQ_checkin', value: '', focus() { doc.activeElement = this; if (opt.focusThrows) throw new Error('focus'); }, select() { this.selected = true; }, setSelectionRange() {} };
@@ -46,10 +46,11 @@ function box(opt = {}) {
     matchMedia: () => ({ matches: !!opt.reduce }),
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
     document: doc,
-    paint: (id, html) => { if (opt.paintThrows) throw new Error('paint'); if (id === 'checkin') { out.html = html; out.paints++; } },
+    paint: (id, html) => { if (opt.paintThrows) throw new Error('paint'); if (id === 'checkin') { out.html = html; out.paints++; if (!out.flipCalls) out.flipCalls = srv.calls.slice(); } },
     toast: (m, o) => { if (opt.toastThrows) throw new Error('toast'); out.toasts.push({ m, o: o || {} }); out.toastUp = true; },
     _toastHide: () => { out.hides++; out.toastUp = false; },
     _doFetch: async (p, o) => {
+      srv.calls.push(p);
       if (!c.navigator.onLine) throw fail({ transient: true, message: 'No signal.' });
       if (p === '/checkin' && o.method === 'POST') {
         if (srv.hold) { const h = srv.hold; srv.hold = null; await h; }
@@ -63,11 +64,10 @@ function box(opt = {}) {
       if (p === '/checkin/sessions/s1/status') {
         srv.reads++;
         const said = srv.override || srv.in;
-        return { session: { id: 's1', label: 'Sun AM' }, notOnSiteCount: (opt.regs || []).length, roster: ROSTER.map(([id, f, l, g]) => ({ camperId: id, firstName: f, lastName: l, gender: g, grade: 9, church: (opt.churches || {})[id], checkedIn: !!said[id] })) };
+        return { session: { id: 's1', label: 'Sun AM' }, notOnSiteCount: opt.nos !== undefined ? opt.nos : (opt.regs || []).length, roster: ROSTER.map(([id, f, l, g]) => ({ camperId: id, firstName: f, lastName: l, gender: g, grade: 9, church: (opt.churches || {})[id], checkedIn: !!said[id] })) };
       }
-      if (p === '/registrants' && opt.regs) { srv.regReads = (srv.regReads || 0) + 1; return opt.regs; }
-      const cm = /^\/search\/contacts\/(.+)$/.exec(p);
-      if (cm && opt.contacts) { srv.contactReads = (srv.contactReads || 0) + 1; return opt.contacts[cm[1]] || []; }
+      if (p === '/registrants' && opt.regs) { srv.regReads = (srv.regReads || 0) + 1; if (opt.regs === 'fail') throw fail({ transient: true, status: 503 }); return opt.regs; }
+      if (p === '/accounts/churches' && opt.churchRecs) { if (opt.churchRecs === 'fail') throw fail({ transient: true, status: 503 }); return opt.churchRecs; }
       throw new Error('unexpected ' + p);
     },
   };
@@ -125,8 +125,10 @@ await T('1 tap with the network down: flips at once and queues one entry', async
   const b = box(); await b.open();
   assert.deepStrictEqual(b.due(), ['a1', 'b1', 'c1']);
   b.c.navigator.onLine = false;
-  const fetchesBefore = b.srv.reads;
+  const fetchesBefore = b.srv.calls.length;
+  b.out.flipCalls = null;
   b.tapRow('a1'); // synchronous: nothing awaited, nothing flushed
+  assert.deepStrictEqual(b.out.flipCalls.slice(fetchesBefore), ['/checkin'], 'before the flip only the queue drain (unchanged) tried the network');
   assert.deepStrictEqual(b.due(), ['a1(ci-in)', 'b1', 'c1'], 'Ava folds in place');
   assert.ok(/2 to go/.test(b.out.html), 'count one lower');
   assert.deepStrictEqual(b.done(), ['a1'], 'Ava in Done at once');
@@ -137,7 +139,6 @@ await T('1 tap with the network down: flips at once and queues one entry', async
   assert.strictEqual(b.status(), 'No signal. 1 check-in waiting to send.');
   const t = b.out.toasts[b.out.toasts.length - 1];
   assert.strictEqual(t.m, 'Ava Hartley · waiting to send'); assert.strictEqual(t.o.action.label, 'Undo');
-  assert.strictEqual(b.srv.reads, fetchesBefore);
   b.rowsHonest();
   await flush();
   assert.deepStrictEqual(b.q(), ['a1:in'], 'still queued after the failed reads');
@@ -313,7 +314,7 @@ await T('14 source pins', async () => {
   for (const [n, s] of [['_ciFlip', flip], ['_ciPaint', paintSrc]]) assert.ok(!/await|fetch\(|api\(/.test(s), n + ' has no await/fetch/api');
   const writes = /CHECKIN_QUEUE\.(push|splice)|CHECKIN_QUEUE\.length\s*=[^=]|_qRemove\(|_persistQueue\(|_queueEntry\(|drainQueue\(|\b(_queueWaiting|_draining|_inFlight|_drainRetry|_queueGen)\s*=[^=]/;
   const readers = { _ciFlip: flip, _ciPaint: paintSrc, _ciNet: line('function _ciNet('), stHtml: line('function stHtml('), _updateSyncDots: extract('function _updateSyncDots('),
-    undoToasts: between("let _ciUndoMsg='';", 'function _ciUndoTap(') };
+    undoToasts: between("let _ciUndoMsg='';", 'function _ciUndoTap('), _ciLoadExtra: extract('function _ciLoadExtra('), _ciOpenNos: extract('function _ciOpenNos(') };
   for (const [n, s] of Object.entries(readers)) assert.ok(!writes.test(s), n + ' writes nothing to the queue');
   const lockWrites = SRC.match(/_ciTapLockUntil\s*=[^=]/g) || [];
   assert.strictEqual(lockWrites.length, 2, 'declaration + one write'); assert.ok(/_ciTapLockUntil=Date\.now\(\)\+500;/.test(SRC));
@@ -348,14 +349,17 @@ await T('16 L3.6 an empty search names the filter that hides people', async () =
 
 await T('17 L3.7 grouped by church: order fixed, a finished church stays, Call and Msg per leader, one church on a Home tap', async () => {
   const churches = { a1: 'Grace', b1: 'Riverbend', c1: 'Riverbend' };
-  const contacts = { a1: [{ role: 'leader', type: 'primary', name: 'Pat', phone: '0411000111' }], b1: [{ role: 'leader', type: 'primary', name: 'Sam' }] };
-  const m = box({ churches, contacts }); await m.open(); await flush();
-  const heads = () => [...m.out.html.matchAll(/<span class="ci-gn"><b>([^<]*)<\/b> · ([^<]*)<\/span>/g)].map((x) => x[1] + '|' + x[2]);
+  const churchRecs = [{ name: 'Grace', contacts: { male: { primary: { name: 'Kai', phone: '0422000222' } }, female: { primary: { name: 'Pat', phone: '0411000111' } } } },
+    { name: 'Riverbend', contacts: { male: { primary: { name: 'Sam', phone: '' } } } }];
+  const m = box({ churches, churchRecs }); await m.open(); await flush();
+  const heads = () => [...m.out.html.matchAll(/<span class="ci-gn"><b>([^<]*)<\/b> · ([^<]*)</g)].map((x) => x[1] + '|' + x[2]);
   assert.deepStrictEqual(heads(), ['Riverbend|2 to go', 'Grace|1 to go'], 'most to go first');
   assert.ok(/to go across 2 churches/.test(m.out.html), 'count says how many churches');
-  assert.ok(m.out.html.includes('CALL 0411000111'), 'a leader with a number gets the pair');
+  assert.ok(m.out.html.includes('CALL 0411000111') && !m.out.html.includes('0422000222'), 'Grace: the girls leader for a girl still due');
+  assert.ok(m.out.html.includes('<span class="sub">Pat</span>'), 'the leader is named');
   assert.ok(m.out.html.includes('cp cp-none'), 'no number: "No number on file"');
-  assert.strictEqual(m.srv.contactReads, 2, 'one contact read per church');
+  assert.strictEqual(m.srv.calls.filter((p) => p === '/accounts/churches').length, 1, 'one church-list read');
+  assert.ok(!m.srv.calls.some((p) => p.startsWith('/search/contacts')), 'no per-church contact reads');
   m.tapRow('b1'); m.clock.t += 600; m.tapRow('c1'); m.clock.t += 600; await flush();
   assert.deepStrictEqual(heads(), ['Riverbend|all in ✓', 'Grace|1 to go'], 'a finished church stays in place');
   m.r("_ciFilter=()=>({...FILTER,church:'Grace'})"); m.r('_ciNet()');
@@ -368,6 +372,47 @@ await T('18 L3.8 a first-day circle in a preview says taps are off and ticks not
   c.fdToggle('x1'); assert.deepStrictEqual(msgs, ['This is a preview. Nothing is saved.']); assert.strictEqual(c.window._fdPending.size, 0);
   c.PREVIEW_MODE = false; c.window._fdPending = new Set(); vm.runInContext('window=window', c); msgs.length = 0; c.fdToggle('x1');
   assert.deepStrictEqual(msgs, ['drew'], 'live: it ticks as before');
+});
+
+await T('19 R9 S1 a long list removes the tapped row at once (no fold past the lock)', async () => {
+  const mk = (n) => { const b = box(); b.c.navigator.onLine = false;
+    b.r(`SESSIONS=[{id:'s1'}];SEL_SESSION='s1';_lastRoster=Array.from({length:${n}},(_,i)=>({id:'p'+i,name:'P '+i,church:'Grace',srv:false,present:false}));_ciView={sessionId:'s1',label:'Sun AM'};_ciPaint()`);
+    b.tapRow('p0'); return b; };
+  const big = mk(201);
+  assert.ok(!big.out.html.includes('ci-in') && big.due()[0] === 'p1', '201 rows: gone at once');
+  assert.deepStrictEqual(big.q(), ['p0:in']);
+  const small = mk(200);
+  assert.strictEqual(small.due()[0], 'p0(ci-in)', '200 rows: folds as before');
+});
+
+await T('20 R9 S2 / R10 S1 extra reads: none when all are on site, a failed one waits 120 s', async () => {
+  const a = box({ actor: { id: 'u2', username: 'church1', role: 'church' }, regs: [] }); await a.open(); await flush();
+  assert.ok(!a.srv.calls.includes('/registrants'), 'nobody off site: no registrants read');
+  const b = box({ regs: 'fail', nos: 2, churchRecs: 'fail' }); await b.open(); await flush();
+  const n = (p) => b.srv.calls.filter((x) => x === p).length;
+  assert.strictEqual(n('/registrants'), 1); assert.strictEqual(n('/accounts/churches'), 1);
+  b.tapRow('a1'); b.clock.t += 600; await flush(); b.tapRow('b1'); b.clock.t += 600; await flush(); await b.r('_rCheckin()'); await flush();
+  assert.strictEqual(n('/registrants'), 1, 'taps do not re-ask a failed read'); assert.strictEqual(n('/accounts/churches'), 1);
+  assert.deepStrictEqual(b.srv.posts, ['a1:in', 'b1:in'], 'check-ins went');
+  b.clock.t += 121000; await b.r('_rCheckin()'); await flush();
+  assert.strictEqual(n('/registrants'), 2, 'asked again after 120 s'); assert.strictEqual(n('/accounts/churches'), 2);
+});
+
+await T('21 ZN-3 offline with a tried entry says No signal, never "the app had a problem"', async () => {
+  const b = box(); await b.open();
+  b.c.navigator.onLine = false; b.tapRow('a1'); await flush();
+  b.r('CHECKIN_QUEUE[0].tries=1'); b.r('_ciNet()');
+  assert.strictEqual(b.status(), 'No signal. 1 check-in waiting to send.');
+});
+
+await T('22 R9 N4 an older toast\'s Undo does not undo a later child', async () => {
+  const b = box(); await b.open(); b.c.navigator.onLine = false;
+  b.tapRow('a1'); const first = b.out.toasts.filter((t) => t.o.action).pop();
+  b.clock.t += 600; b.tapRow('b1');
+  first.o.action.fn();
+  assert.deepStrictEqual(b.q(), ['a1:in', 'b1:in'], 'nothing undone');
+  b.out.toasts.filter((t) => t.o.action).pop().o.action.fn();
+  assert.deepStrictEqual(b.q(), ['a1:in'], 'its own toast undoes Ben');
 });
 
 console.log(results.join('\n'));
