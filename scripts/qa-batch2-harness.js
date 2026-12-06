@@ -26,7 +26,7 @@ const ctx = { String, Array, Object };
 vm.createContext(ctx);
 const escLine = SRC.slice(SRC.indexOf('const esc='), SRC.indexOf('\n', SRC.indexOf('const esc='))); // its body contains ';'
 vm.runInContext(escLine + stmt('const _FA_KEYS=') + stmt('const _ALLERGY_RE='), ctx);
-for (const fn of ['_phoneOk', '_faParse', '_faIsAmend', '_noteBodyHtml', '_paymentMissing', '_missingItems', '_medAlertRows', '_schedEnd', '_isAppAnswer']) {
+for (const fn of ['_phoneOk', '_faParse', '_faIsAmend', '_noteBodyHtml', '_paymentMissing', '_missingItems', '_blueCardState', '_medAlertRows', '_schedEnd', '_isAppAnswer']) {
   vm.runInContext(extract('function ' + fn + '('), ctx);
 }
 

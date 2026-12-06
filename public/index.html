@@ -798,6 +798,7 @@ textarea{min-height:84px;resize:vertical;}
 .tgl input:checked+.track{background:var(--accent);}
 .tgl input:checked+.track::before{transform:translateX(20px);}
 .selrow{display:flex;gap:8px;margin-bottom:12px;}.selrow>div{flex:1;}.selrow label{margin-top:0;}
+.needs{font-size:var(--t-xs);color:var(--alert-ink);margin-top:4px;}.snapline{margin-bottom:10px;gap:8px;flex-wrap:wrap;}
 .lead-tag{font-size:var(--t-micro);font-weight:700;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .gradepill{font-size:var(--t-micro);font-weight:700;background:#eef2f8;color:#475569;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
@@ -3022,6 +3023,7 @@ RENDER.home=async function renderHome(skipModeSync){
   }
   // L2.5: the S6 slot (L5.2 fills _stillNeededHtml), then an urgent notice from the last 24 h, then church contacts.
   body+=`<div id="homeStillNeeded">${_stillNeededHtml(regs,h)}</div>`+_urgentHtml(feed)+_contactsCardHtml();
+  setTimeout(_fillContactsCard,0);
   // `regs` (/registrants) loaded in parallel above — used by both the wide by-ministry table and the church accommodation summary.
   if(isWide){
     // By-ministry M/F split — aggregate from /registrants (the /home + /breakdown DTOs carry no gender split)
@@ -3222,7 +3224,18 @@ async function _renderNowNext(){
   }catch(e){}
 }
 // S6 slot: L5.2 replaces this body only. It gets the one /registrants result and the /home DTO and must not fetch.
-function _stillNeededHtml(regs,h){return '';}
+function _stillNeededHtml(regs,h){
+  if(!ACTOR||['firstAid','prayer'].includes(ACTOR.role)||!regs)return '';
+  const c=_needsCounts(regs),n=(k,one,many)=>c[k]+' '+(c[k]===1?one:many);
+  const link=(k,t)=>'<button type="button" class="linkbtn" onclick="stillNeededGo(&#39;'+k+'&#39;)">'+t+'</button>';
+  const parts=[];
+  if(c.blue)parts.push(link('blue',n('blue','leader needs a blue card','leaders need a blue card')));
+  if(ACTOR.role==='church'&&!regs.some(r=>r.kind==='leader'&&r.status!=='cancelled'))parts.push(link('all','no leaders registered yet'));
+  if(c.pay)parts.push(link('pay',n('pay','payment','payments')));
+  if(c.consent)parts.push(link('consent',n('consent','medical consent','medical consents')));
+  if(c.other)parts.push(link('other',n('other','other detail','other details')));
+  return '<p class="remind">Still needed: '+(parts.length?parts.join(' · '):'nothing outstanding.')+'</p>';
+}
 /* Mode reminder row (admin, director). No auto switch. A director cannot switch modes, so theirs before
    camp is plain text with no action (IA-5). */
 function _modeReminderHtml(){
@@ -3280,8 +3293,17 @@ function _contactsCardHtml(){
   if(CAMP_MODE==='at-camp')return '';
   return `<div class="card tap" onclick="go('mycontacts')"><div class="rowsb">
     <div><div style="font-weight:600">Leader contacts</div>
-    <div class="sub">Set your primary &amp; secondary leaders for guys and girls</div></div>
-    <span class="pill info">Set ›</span></div></div>`;
+    <div class="sub" id="homeContactsSub">Guys and girls leaders</div></div>
+    <span class="pill info">›</span></div></div>`;
+}
+/* L5.6 (HB-B7, HB-Q13): the card says what is set: "Guys: Sam Lee, Jo Park · Girls: not set". Filled after paint; fails soft. */
+function _contactsLine(ct){
+  const names=g=>[(g||{}).primary,(g||{}).backup].map(x=>x&&String(x.name||'').trim()).filter(Boolean).join(', ')||'not set';
+  return 'Guys: '+names((ct||{}).male)+' · Girls: '+names((ct||{}).female);
+}
+async function _fillContactsCard(){
+  try{const c=((await api('/accounts/churches'))||[]).find(x=>x.id===(ACTOR&&ACTOR.churchId)),el=document.getElementById('homeContactsSub');
+    if(c&&el)el.textContent=_contactsLine(c.contacts);}catch(e){}
 }
 const _isIncidentNotice=n=>!!(n&&n.leadersOnly);
 /* Every notice LIST renders through this — keeps the "incidents never appear in a notice feed"
@@ -3555,22 +3577,32 @@ RENDER.people=async function renderPeople(){
   const isDir=_isWideRole();
   const genderSel=`<div><label>Gender</label><select id="myGender" onchange="drawPeople()"><option value="all">All</option><option value="male">Guys</option><option value="female">Girls</option></select></div>`;
   const gradeSel=`<div><label>Grade</label><select id="myGrade" onchange="drawPeople()"><option value="all">All grades</option>${GRADES.map(g=>`<option value="${g}">Grade ${g}</option>`).join('')}</select></div>`;
+  const needSel=`<div><label>Still needed</label><select id="myNeed" onchange="drawPeople()">${[['all','All'],['any','Anything missing'],['blue','Blue card'],['pay','Payment'],['consent','Medical consent'],['other','Other details']].map(o=>`<option value="${o[0]}"${o[0]===(_pendingNeed||'all')?' selected':''}>${o[1]}</option>`).join('')}</select></div>`;
+  _pendingNeed=null;
   const churchSel=isDir?`<div><label>Church</label><select id="myChurch" onchange="drawPeople()"><option value="all">All churches</option>${CHURCHES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>`:'';
   const snapHtml=buildPeopleSnap(ALLREG);
   paint('people',`<div id="psnap">${snapHtml}</div>
-    ${isDir?`<div class="selrow">${churchSel}</div>`:''}<div class="selrow">${genderSel}${gradeSel}</div>
+    ${isDir?`<div class="selrow">${churchSel}</div>`:''}<div class="selrow">${genderSel}${gradeSel}${needSel}</div><div id="pcount"></div>
     <div class="search"><span>${ic('search')}</span><input id="pq" placeholder="Search students &amp; leaders…" oninput="drawPeople()"></div>
     <div id="plist" class="wide-cards"></div>`,'My Youth',(ACTOR.role==='zoneLeader'?(ACTOR.zone+' Zone'):isDir?'All churches':'Your church')+' · '+ALLREG.length+' people');
   drawPeople();
 };
+/* L5.2: the stats card folds to one line; Stats opens the split card in a sheet. */
 function buildPeopleSnap(regs){
+  const nS=regs.filter(r=>r.kind==='camper').length,nL=regs.filter(r=>r.kind==='leader').length,bad=regs.filter(r=>r.kind==='leader'&&_blueCardState(r)!=='ok').length;
+  return `<div class="rowsb snapline"><span>${nS} ${nS===1?'student':'students'} · ${nL} ${nL===1?'leader':'leaders'} · <button type="button" class="linkbtn" onclick="openPeopleStats()">Stats ›</button></span>
+    <button type="button" class="btn ghost sm" id="contactExportBtn" onclick="exportStudentContacts()">${icSm('download')} Export student contact</button></div>
+    ${!nL?'<div class="needs">No leaders registered yet</div>':bad?`<div class="needs">${bad} ${bad===1?'leader needs':'leaders need'} a blue card</div>`:''}`;
+}
+function openPeopleStats(){modal(_statsCardHtml(scopeRegs())+'<button class="btn ghost" onclick="closeModal()">Close</button>');}
+function _statsCardHtml(regs){
   const campers=regs.filter(r=>r.kind==='camper'),leaders=regs.filter(r=>r.kind==='leader');
   const g={male:campers.filter(c=>c.gender==='male').length,female:campers.filter(c=>c.gender==='female').length};
   const gtot=(g.male+g.female)||1;
   const lg={male:leaders.filter(l=>l.gender==='male').length,female:leaders.filter(l=>l.gender==='female').length};const lgtot=(lg.male+lg.female)||1;
   const grades=GRADES.map(gr=>({gr,n:campers.filter(c=>c.grade===gr).length})),maxG=Math.max(1,...grades.map(x=>x.n));
   const tent=regs.filter(r=>r.accommodationKind==='tent').length,cls=regs.filter(r=>r.accommodationKind==='classroom').length;
-  const al=accLabelOf(tent,cls);const wwc=leaders.filter(l=>!l.blueCardCollected).length;
+  const al=accLabelOf(tent,cls);const wwc=leaders.filter(l=>_blueCardState(l)!=='ok').length;
   const cols=grades.map(x=>`<div class="gcol${x.n?'':' empty'}"><div class="gbar-col" style="height:${x.n?Math.round(x.n/maxG*64)+4:4}px"></div><span class="n">${x.n||''}</span><span class="g">${x.gr}</span></div>`).join('');
   // The Student split / Leader split gender bars are hidden for a gender-scoped church login
   // (b-/g- accounts): every person they can see is the same gender, so the bar is always 100%
@@ -3580,7 +3612,6 @@ function buildPeopleSnap(regs){
   const genderScoped=!!(ACTOR&&(ACTOR.genderScope==='male'||ACTOR.genderScope==='female'));
   return `<div class="card snap">
     <div class="rowsb snaphead"><div><div class="lbl" style="margin:0">Students</div><div class="bignum">${campers.length}</div></div>
-    <div class="snapx"><button type="button" class="btn ghost sm" id="contactExportBtn" onclick="exportStudentContacts()">${icSm('download')} Export student contact</button></div>
     ${al.primary!=='none'?`<span class="accbadge ${al.primary}">${ACC_LABEL[al.primary]||al.primary}</span>`:'<span></span>'}
     </div>
     ${genderScoped?'':`<div class="lbl" style="margin-top:12px">Student split</div>
@@ -3590,17 +3621,20 @@ function buildPeopleSnap(regs){
     <div class="gbar"><i class="m" style="width:${lg.male/lgtot*100}%"></i><i class="f" style="width:${lg.female/lgtot*100}%"></i></div>
     <div class="glabels"><span>Guys <b style="color:var(--male)">${lg.male}</b></span><span>Girls <b style="color:var(--female)">${lg.female}</b></span></div>`}
     <div class="lbl" style="margin-top:14px">By grade</div><div class="gradebars">${cols}</div>
-    <div class="rowsb" style="margin-top:12px;font-size:.8rem"><span style="font-weight:700">${leaders.length} leaders</span>${wwc?`<span class="pill warn">${wwc} need blue card</span>`:`<span class="pill ok">${icSm('check')} Blue cards</span>`}</div></div>`;
+    <div class="rowsb" style="margin-top:12px;font-size:.8rem"><span style="font-weight:700">${leaders.length} leaders</span>${leaders.length?(wwc?`<span class="pill warn">${wwc} need blue card</span>`:`<span class="pill ok">${icSm('check')} Blue cards</span>`):'<span class="pill warn">No leaders registered yet</span>'}</div></div>`;
 }
 function scopeRegs(){const c=sel('myChurch')||'all';let base=ALLREG;if(ACTOR&&ACTOR.role==='zoneLeader')base=ALLREG.filter(r=>r.zone===ACTOR.zone);return c==='all'?base:base.filter(r=>r.churchId===c);}
 function drawPeople(){
   const snap=document.getElementById('psnap');if(snap)snap.innerHTML=buildPeopleSnap(scopeRegs());
-  const gen=sel('myGender')||'all',gr=sel('myGrade')||'all',q=(val('pq')||'').toLowerCase();
+  const gen=sel('myGender')||'all',gr=sel('myGrade')||'all',need=sel('myNeed')||'all',q=(val('pq')||'').toLowerCase();
   const list=scopeRegs().filter(s=>(gen==='all'||s.gender===gen)&&(gr==='all'||String(s.grade)===gr)&&
-    (s.firstName+' '+s.lastName).toLowerCase().includes(q))
+    (s.firstName+' '+s.lastName).toLowerCase().includes(q)&&(need==='all'||_needItems(s).some(i=>need==='any'||i[0]===need)))
     .sort((a,b)=>a.lastName.localeCompare(b.lastName)||a.firstName.localeCompare(b.firstName));
   const el=document.getElementById('plist');
-  if(el)el.innerHTML=list.length?list.map(personRow).join(''):`<p class="note-hint">No one matches these filters.</p>`;
+  const NW={any:'Anything missing',blue:'Blue card',pay:'Payment',consent:'Medical consent',other:'Other details'},pc=document.getElementById('pcount');
+  if(pc)pc.innerHTML=need==='all'?'':`<div class="rowsb" style="margin:6px 0"><span>${list.length} ${list.length===1?'person':'people'} · ${NW[need]}</span><button type="button" class="linkbtn" onclick="document.getElementById('myNeed').value='all';drawPeople()">Clear</button></div>`;
+  const none=need==='pay'?'Everyone has paid.':need==='blue'?'Every leader has a blue card.':need!=='all'?'Nothing outstanding.':'No one matches these filters.';
+  if(el)el.innerHTML=list.length?list.map(personRow).join(''):`<p class="note-hint">${none}</p>`;
 }
 function accDisplay(s){
   if(['director','admin'].includes(ACTOR.role))return s.accommodationLabel||(s.accommodationKind==='tent'?'Tent':s.accommodationKind==='classroom'?'Classroom':'—');
@@ -3608,18 +3642,18 @@ function accDisplay(s){
 }
 function personRow(s){
   const isL=s.kind==='leader';
-  const flag=(isL&&!s.blueCardCollected);
+  const bc=isL?_blueCardState(s):'ok',flag=bc!=='ok',need=_needItems(s).map(i=>i[1]);
   const dot=flag?`<span style="width:8px;height:8px;border-radius:50%;background:var(--bad);display:inline-block;margin-left:6px"></span>`:'';
   const tags=[];
-  if(isL)tags.push(s.blueCardCollected?'<span class="pill ok">'+icSm('check')+' Blue card</span>':'<span class="pill warn">No blue card</span>');
+  if(isL&&bc==='ok')tags.push('<span class="pill ok">'+icSm('check')+' Blue card'+(s.blueCardExpiry?' · expires '+esc(_dmy(s.blueCardExpiry)):'')+'</span>');
+  if(bc==='expiring')tags.push('<span class="pill warn">Expires before camp</span>');
   if(_medAlertRows(s).length)tags.push(`<span class="pill" style="background:var(--alert-bg);color:var(--alert-ink);border:1px solid var(--alert-bd)">${icSm('medical')} ${esc(_medAlertRows(s).map(r=>r.b).join(', '))}</span>`);
-  if(!isL&&_missingItems(s).length)tags.push(`<span class="pill warn">${_missingItems(s).length} still needed</span>`);
-  if(!tags.length)tags.push('<span class="pill ok">All good</span>');
+  if(!tags.length&&!need.length)tags.push('<span class="pill ok">All good</span>');
   const tag=isL?'<span class="lead-tag">LEADER</span>':`<span class="gradepill">Grade ${s.grade}</span>`;
   return `<div class="row" role="button" tabindex="0" onclick="openPerson('${s.id}',{src:'registrant'})"><div class="av ${esc(s.gender)}">${initials(s.firstName+' '+s.lastName)}</div>
     <div style="flex:1;min-width:0"><div class="nm">${esc(s.firstName+' '+s.lastName)}${tag}${dot}</div>
     <div class="sub">${esc(accDisplay(s))}${_isWideRole()?' · '+esc(s.churchName):''}</div>
-    <div class="pills" style="margin-top:5px">${tags.join('')}</div></div><span class="chev">›</span></div>`;
+    ${tags.length?'<div class="pills" style="margin-top:5px">'+tags.join('')+'</div>':''}${need.length?'<div class="needs">Needs: '+esc(need.join(', '))+'</div>':''}</div><span class="chev">›</span></div>`;
 }
 const _BLUE_CARD_HELP='A Blue Card (Working With Children Check) is the clearance every adult leader must hold. "Outstanding" means it isn\'t recorded yet — collect it before camp.';
 /* The exact wording a parent/guardian agrees to at registration. ONE copy, read by the first-aid
@@ -3639,7 +3673,7 @@ function _paidOrCostRow(s){
 }
 /* QA item 25 (decision 8): a church can see what's outstanding; the edits stay with the office. */
 function _missingItems(s){
-  if(s.kind==='leader')return s.blueCardCollected?[]:['Blue card'];
+  if(s.kind==='leader')return _blueCardState(s)==='ok'?[]:['Blue card'];
   return [!s.consentMedical&&'Medical consent',
     s.medicationConsent!=='yes'&&s.medicationConsent!=='no'&&'Pain meds answer',
     !s.parentPhone&&'Parent phone number',
@@ -3660,6 +3694,30 @@ function _paymentMissing(s){
   if(s.registrationCost!=null)return s.registrationCost-(s.discountAmount||0)-(s.amountPaid||0)>0;
   return s.paymentStatus==='deposit'||s.amountPaid==null;
 }
+/* L5.1 blue card: 'none' = not collected; 'expiring' = collected but it expires before camp ends (red, and it counts as
+   needing a blue card); 'ok'. blueCardExpiry is an ISO date, as imported. */
+function _blueCardState(s){
+  if(!s.blueCardCollected)return 'none';
+  const end=(SETTINGS||{}).endDate,x=s.blueCardExpiry&&String(s.blueCardExpiry).slice(0,10);
+  return x&&end&&x<end?'expiring':'ok';
+}
+const _dmy=iso=>{try{return new Date(String(iso).slice(0,10)+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}catch(e){return iso||'';}};
+/* L5.1/L5.2: what each person still needs, in the short words a row uses. Built on _missingItems so the rules live once.
+   key: blue | pay | consent | other. Payment leads on a row. Cancelled people are not chased. */
+const _NEED={'Blue card':['blue','blue card'],'Payment (not marked paid)':['pay','payment'],'Medical consent':['consent','consent'],'Pain meds answer':['other','pain meds'],'Parent phone number':['other','parent number']};
+const _NEED_RANK={pay:0,blue:0,consent:1,other:2};
+function _needItems(s){
+  if(s.status==='cancelled')return [];
+  return _missingItems(s).map(m=>_NEED[m]).filter(Boolean).sort((a,b)=>_NEED_RANK[a[0]]-_NEED_RANK[b[0]]);
+}
+/* Counts of people, never amounts (a church login reads this too). */
+function _needsCounts(regs){
+  const c={blue:0,pay:0,consent:0,other:0};
+  (regs||[]).forEach(r=>{new Set(_needItems(r).map(i=>i[0])).forEach(k=>{c[k]++;});});
+  return c;
+}
+let _pendingNeed=null;
+function stillNeededGo(k){_pendingNeed=k;go('people');}
 function _missingCardHtml(s){
   const m=_missingItems(s);
   if(!m.length)return '';
@@ -3678,6 +3736,12 @@ async function regCancel(id){
   if(!await confirmSheet({title:'Cancel registration',body:'Cancel '+_regName(_regOf(id))+'? They leave every list and the check-in roster. Their money stays in the budget.',
     confirmLabel:'Cancel registration',cancelLabel:'Keep',danger:1}))return;
   await markReg(id,{status:'cancelled'},'Registration cancelled',{label:'Undo',fn:()=>regUndoCancel(id)});
+}
+/* L5.6: Undo for the blue card. The server clears the stored number, so a real imported number is confirmed first. */
+async function blueCardUndo(id){
+  const n=_regOf(id).blueCardNumber;
+  if(n&&n!=='collected'&&!await confirmSheet({title:'Undo blue card?',body:'The blue card number on file for '+_regName(_regOf(id))+' is removed.',confirmLabel:'Undo'}))return;
+  await markReg(id,{blueCardCollected:false},'Blue card undone');
 }
 function regUndoCancel(id){return markReg(id,{status:'registered'},'Cancel undone. Sign them in again if they were at camp.');}
 async function regClearPaid(id){
@@ -7418,7 +7482,7 @@ function pv(field,role,p,src){ // the ONE place a block asks "may I draw?". Unkn
   return v;
 }
 // Seam S5: L5 replaces these bodies and nothing else. Each is called only when pv() says shown.
-function _personSlotBlueCard(p){return '';}      // L5.1: expiry line. p = RegistrantDto
+function _personSlotBlueCard(p){return p.blueCardCollected&&p.blueCardExpiry?'expires '+esc(_dmy(p.blueCardExpiry)):'';} // L5.1: drawn inside the one Blue card row
 // L5.3 (EST-10): the six server states, in words. The amount is paymentStanding.owing as sent; nothing is worked out here.
 const _PAY_WORDS={settled:'Paid',free:'Free place',refunded:'Refunded',override:'Paid (amount set by the office)','not-matched':'No ticket or invoice matched yet'};
 function _personSlotPayment(reg){
@@ -7513,10 +7577,14 @@ function _pFacts(p,x,role,src){
   const on=f=>pv(f,role,p,src)!==PV_H,h=[],dir=role==='director'||role==='admin';
   if(on('facts.dietary'))h.push(_pf('facts.dietary','Dietary: '+esc((p.dietaryRequirements||[]).filter(d=>!_ALLERGY_RE.test(d)).join(', ')||'None listed')));
   if(on('facts.sleeping'))h.push(_pf('facts.sleeping',_pSleeping(p,x,role,src)));
-  if(on('facts.blueCard'))h.push(_pf('facts.blueCard','Blue card (WWC) '+helpTip(_BLUE_CARD_HELP)+' '+(p.blueCardCollected?'<span class="pill ok">'+icSm('check')+' Collected</span>':'<span class="pill warn">Outstanding</span>')
-    +(!p.blueCardCollected&&dir?'<button class="btn alt" onclick="markReg(&#39;'+esc(jsq(p.id))+'&#39;,{blueCardCollected:true})">Mark blue card collected</button>':'')));
+  if(on('facts.blueCard')){ // L5.1 + L5.6: one row. Collected · expires 3 Mar 2027 · Undo, or red Expires before camp, or Outstanding · Mark collected.
+    const st=_blueCardState(p),ex=on('slot.blueCardExpiry')?_personSlotBlueCard(p):'',bid=esc(jsq(p.id));
+    h.push(_pf('facts.blueCard','Blue card '+helpTip(_BLUE_CARD_HELP)+' '
+      +(st==='none'?'<span class="pill warn">Outstanding</span>':st==='expiring'?'<span class="pill warn">Expires before camp</span>':'<span class="pill ok">'+icSm('check')+' Collected</span>')
+      +(ex?' <span data-pf="slot.blueCardExpiry">· '+ex+'</span>':'')
+      +(dir?' · <button type="button" class="linkbtn" onclick="'+(st==='none'?'markReg(&#39;'+bid+'&#39;,{blueCardCollected:true})">Mark collected':'blueCardUndo(&#39;'+bid+'&#39;)">Undo')+'</button>':'')));
+  }
   const slot=(f,fn,arg)=>{if(on(f)&&arg){const t=fn(arg);if(t)h.push(_pf(f,t));}};
-  slot('slot.blueCardExpiry',_personSlotBlueCard,p);
   slot('facts.paid',_paidOrCostRow,p);
   slot('slot.payment',_personSlotPayment,x.reg);
   const need=on('facts.stillNeeded')?_missingCardHtml(p):'';

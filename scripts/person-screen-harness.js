@@ -33,9 +33,9 @@ const REGION = SRC.slice(start, SRC.indexOf(patch) + patch.length);
 assert.ok(start > 0 && REGION.length > 1000, 'person screen region found');
 
 const HELPERS = [line('const esc='), line('const jsq='), line('const _ALLERGY_RE='), line('const _FA_KEYS='),
-  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='), line('const _faKeepGet='), line('const _paidOnRecord='),
+  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='), line('const _faKeepGet='), line('const _paidOnRecord='), line('const _dmy='),
   ...['_money', 'fmtPhone', 'contactPair', 'helpTip', '_medAlertRows', '_medAlertHtml', '_missingItems', '_paymentMissing',
-    '_missingCardHtml', '_paidOrCostRow', '_noteBodyHtml', '_faParse', '_faIsAmend', '_faGroup', '_faAmendsHtml',
+    '_missingCardHtml', '_blueCardState', '_paidOrCostRow', '_noteBodyHtml', '_faParse', '_faIsAmend', '_faGroup', '_faAmendsHtml',
     '_faOrphanHtml', '_faAmendBtn', '_prParse', '_prCardHtml', '_prOrphanCardHtml', '_prAmendsHtml', '_prAmendBtn',
     '_prCanAmend', '_faKeepKey', '_faKeepAll', '_faKeepPut', '_faKeepRowsHtml'].map((f) => extract('function ' + f + '('))].join('\n');
 function store() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; }
@@ -178,7 +178,7 @@ const MARK = {
   'contact.leaders': ['Victory M1', '0433 555 401', '0433555401'], 'contact.parentName': ['Dana Hartley'],
   'contact.parentPhone': ['0411 222 301', '0411222301', '0411****01'], 'contact.mobile': ['0400 111 201', '0400111201'],
   'contact.email': ['ava@example.test'], 'consents.medical': ['Medical consent'], 'consents.painMeds': ['Pain meds'],
-  'facts.dietary': ['Vegetarian'], 'facts.sleeping': ['Sleeping', 'C4'], 'facts.blueCard': ['Blue card (WWC)', 'Mark blue card'],
+  'facts.dietary': ['Vegetarian'], 'facts.sleeping': ['Sleeping', 'C4'], 'facts.blueCard': ['Blue card', 'Mark collected'],
   'slot.blueCardExpiry': ['STUBEXP'], 'facts.paid': ['$77'], 'slot.payment': ['STUBPAY'], 'facts.stillNeeded': ['Still needed'],
   'action.note': ['notePrompt('], 'action.firstAid': ['openFirstAidLog('], 'action.prayer': ['openPrayerLog('],
   'attendance.detail': ['dentist', 'Rhea Okafor'], 'attendance.button': ['signInPrompt(', 'signOutPrompt('],
