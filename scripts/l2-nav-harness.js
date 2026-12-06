@@ -26,8 +26,8 @@ const T = {
   'zoneLeader pre-camp': 'home people notifs', 'zoneLeader at-camp': 'home checkin students notifs',
   'director pre-camp': 'home people data notifs', 'director at-camp': 'home checkin students notifs',
   'admin pre-camp': 'home people data notifs admin', 'admin at-camp': 'home students notifs admin',
-  'firstAid pre-camp': 'search allstudents records schedule notifs', 'firstAid at-camp': 'search allstudents records schedule notifs',
-  'prayer pre-camp': 'search allstudents records schedule notifs', 'prayer at-camp': 'search allstudents records schedule notifs',
+  'firstAid pre-camp': 'search records schedule notifs', 'firstAid at-camp': 'search records schedule notifs',
+  'prayer pre-camp': 'search records schedule notifs', 'prayer at-camp': 'search records schedule notifs',
 };
 for (const k in T) { const [r, m] = k.split(' '); ok(ids(nm(r, m).tabs) === T[k], 'tabs ' + k + ': ' + ids(nm(r, m).tabs)); }
 ok(ids(nm('church', 'at-camp').more) === '' && ids(nm('church', 'pre-camp').more) === '' && ids(nm('zoneLeader', 'pre-camp').more) === '', 'church and pre-camp zone leader: no More');
@@ -59,7 +59,7 @@ for (const m of ['pre-camp', 'at-camp']) for (const r of ['church', 'zoneLeader'
   const k = r + ' ' + m, n = nm(r, m), o = oldCtx.navModel(r, m);
   const now = new Set([...n.tabs, ...n.more, ...n.side].map(x => x.id)); now.add('help');
   if (['director', 'admin'].includes(r) && now.has('data')) now.add('import'); // Data -> Data Import button (checked in section 2b)
-  const old = new Set([...o.tabs, ...o.extras, ...oldCtx.navSidebar(r, m)].map(x => x.id).concat((HOME_OLD[k] || '').split(' ')).filter(Boolean));
+  const old = new Set([...o.tabs, ...o.extras, ...oldCtx.navSidebar(r, m)].map(x => x.id).concat((HOME_OLD[k] || '').split(' ')).filter(Boolean)); old.delete('allstudents'); // L4: All Students folded into the one Students list (search)
   old.forEach(s => ok(now.has(s), k + ' lost ' + s));
   const gained = [...now].filter(s => !old.has(s)).sort().join(' ');
   const care = ['firstAid', 'prayer'].includes(r);
