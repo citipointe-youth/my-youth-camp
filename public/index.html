@@ -1930,6 +1930,8 @@ async function _installGo(){
 function _installNo(){_markInstallDismissed();_hideInstallBanner();}
 async function doLogin(){
   const err=document.getElementById('loginErr');if(err)err.style.display='none';
+  const btn=document.querySelector?document.querySelector('#loginForm button[type=submit]'):null;
+  if(btn){btn.disabled=true;btn.textContent='Signing in…';}
   try{
     Cache.clear(); // never carry one user's cached data into another's session
     // A-5: a password login is never a preview. Drop any stale stash (it can hold an admin token)
@@ -1960,8 +1962,9 @@ async function doLogin(){
     await new Promise(r=>setTimeout(r,150));
     await enterShell('login');
   }catch(e){
-    const msg=e.message==='Invalid credentials'?'That username or password is not right. Check for capital letters, or ask your camp admin.':e.message;
+    const msg=e.message==='Invalid credentials'?'That username or password is not right. Check for capital letters, or ask your camp admin.':e.message==='username and password required'?'Enter your username and password.':e.message;
     if(err){err.textContent=msg;err.style.display='block';}else toast(msg);}
+  finally{if(btn){btn.disabled=false;btn.textContent='Sign in';}}
 }
 // QA item 24: the header chip is a small target beside the day badges, and getting back in needs signal.
 async function confirmLogout(){
