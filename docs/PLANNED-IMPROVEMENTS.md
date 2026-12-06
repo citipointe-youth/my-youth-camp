@@ -7,6 +7,15 @@ without going through clarifying questions first.
 
 ---
 
+## 2026-12-06 — EST-Q12 settings checks for Thomas (backlog, no code)
+
+Ruled 6 Dec 2026: backlog only. Both are Vercel and Supabase settings, not code. Look at them when there is time.
+
+- **Preview builds use their own database.** Confirm a Vercel preview deployment does not share the production `DATABASE_URL` (the env vars were never checked: the 4 Nov review got a 403). If it does, give Preview its own Supabase project or branch, or no database.
+- **One error alert email on the live app.** Today there is no alerting. Set up one email for runtime errors on production (a Vercel alert or a log drain), so a failing check-in tap is noticed during camp.
+
+---
+
 ## 2026-11-09 status of the 7 Nov round (docs tidy)
 
 The architecture round is fully shipped: Phase A `camp-v151` (6e44f59), Phase B `camp-v152` (faf06d1), Phase C C1-C16 `camp-v153` to `camp-v157` (C16 937738b), final patch `camp-v158` (be3e29c, rollback 937738b). The Phase A and B "Deferred" sections below are historical except the items listed here as still OPEN.
