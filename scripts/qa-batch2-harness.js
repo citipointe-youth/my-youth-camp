@@ -119,7 +119,7 @@ assert.ok(person.indexOf("STACK.push('person')") > 0 && person.indexOf("STACK.pu
 async function recover(err) {
   const calls = { expired: 0, removed: 0 };
   const c = {
-    calls,
+    calls, window: {},
     localStorage: { removeItem: (k) => { if (k === 'ycp_token' || k === 'ycp_actor') calls.removed++; } },
     document: { getElementById: () => ({ classList: { remove() {} } }) },
     api: async (p) => { if (err) throw err; return {}; }, _netStrip() {}, updateModeUI() {}, buildTabs() {}, _prefetch() {},

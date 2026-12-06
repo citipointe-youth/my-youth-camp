@@ -1758,7 +1758,8 @@ function leave(reason){
     try{localStorage.removeItem(_faKeepKey());}catch(_){} // L4.6: a kept first-aid log goes on sign-out (kept through 'expired' and 'refused')
     TOKEN=null;ACTOR=null;location.reload();return;
   }
-  _personCur=null;_pform=null;['person','personform'].forEach(i=>{const pe=document.getElementById(i);if(pe)pe.innerHTML='';}); // no child's details under the next login
+  window._myYouthAll=window._myLeaders=window._myNotSignedIn=window._allStu=null;ALLREG=[];
+  _personCur=null;_pform=null;['person','personform','search'].forEach(i=>{const pe=document.getElementById(i);if(pe)pe.innerHTML='';}); // no child's details under the next login
   if(reason==='refused'){
     // C15 gate: first, while ACTOR is still this login. A throw in enterShell after the restore loaded the
     // taps lands here; memory must not keep them for the next login (the saved copy stays for this one).
