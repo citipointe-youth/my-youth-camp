@@ -823,10 +823,11 @@ body{font-variant-numeric:tabular-nums;}
 /* Layout round (camp-v161): a contact row (.kv2.ct) is one line: label left, number + Call + Msg right, on one baseline.
    A long name wraps under itself (never truncated: the full name must show); the right side stays level with its first line.
    The audit hint is its own right-aligned line under the number. No empty band under the card heading. */
-.kv2.ct{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:10px;}
-.kv2.ct>.k{grid-row:1 / span 2;overflow-wrap:break-word;}
+.kv2.ct{display:grid;grid-template-columns:minmax(min-content,1fr) auto;align-items:baseline;column-gap:10px;}
+.kv2.ct>.k{grid-row:1 / span 2;} /* never breaks inside a word: the column keeps its longest word */
 .kv2.ct>.v,.kv2.ct>.pb-hint{grid-column:2;}
-.kv2.ct>.pb-hint{contain:inline-size;text-align:right;margin-top:2px;} /* as wide as the number + Reveal, never wider */
+.kv2.ct>.pb-hint{contain:inline-size;text-align:right;margin-top:2px;text-wrap:balance;}
+.kv2.ct .cp{flex-wrap:wrap;justify-content:flex-end;row-gap:6px;} /* only when a long word leaves no room: Call + Msg go under the number */ /* as wide as the number + Reveal, never wider */
 .kv2 .cp{flex-wrap:nowrap;gap:8px;}.kv2 .cp .btn{min-height:0;padding:6px 10px;gap:4px;}
 .card>.lbl+.kv2,.card>.lbl+#pf-leaders>.kv2:first-child,.card>.lbl+#pf-leaders:empty+.kv2{padding-top:2px;}
 /* Layout round: no band under the last medical row; the students-list count sits next to its dot. */
