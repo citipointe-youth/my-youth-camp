@@ -1,4 +1,5 @@
-import type { Person } from '../core/entities/person';
+import { isRegistrant, type Person } from '../core/entities/person';
+import { paymentStanding } from './payment-standing';
 import type { Actor } from '../core/entities/user';
 import type {
   IPersonRepository,
@@ -14,6 +15,10 @@ export interface ExportFilters {
   gender?: string;
   kind?: string;
   grade?: string;
+  /** L5.4: 'owing' = registered and the server rule says owing (the Data "Payment owing" filter). */
+  payment?: string;
+  /** L5.4: 'cancelled' = cancelled registrations only (the Data "Cancelled" filter). */
+  status?: string;
 }
 
 export function personToElvantoRow(p: Person, churchName: string): string[] {
@@ -129,6 +134,8 @@ export function makeExportService(
         .filter((p) => !filters.gender || p.gender === filters.gender)
         .filter((p) => !filters.kind || p.kind === filters.kind)
         .filter((p) => !filters.grade || String(p.grade ?? '') === filters.grade)
+        .filter((p) => filters.payment !== 'owing' || (isRegistrant(p) && paymentStanding(p).state === 'owing'))
+        .filter((p) => filters.status !== 'cancelled' || p.lifecycle === 'cancelled')
         .map((p) => [
           ...personToElvantoRow(p, nameById.get(p.churchId) ?? p.churchName),
           ...personExtraColumns(p, formChurchByPerson.get(p.id), accomOverrideById.get(p.churchId)),

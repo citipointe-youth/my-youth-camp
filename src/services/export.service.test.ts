@@ -130,4 +130,20 @@ describe('export.service — appended override / accommodation columns (2026-09-
       expect(row[col]).toBe('');
     }
   });
+  it('L5.4: payment=owing keeps registered people the server says owe; status=cancelled keeps the cancelled', async () => {
+    const h = await build();
+    const imp = makeImportService(h.personRepo, h.churchRepo, new InMemoryAllocationOverrideRepository());
+    await imp.importCsv(actor('admin'), { csvData: `${HEADER}
+${LIAM}` });
+    const liam = (await h.personRepo.findAll())[0]!;
+    const save = (id: string, first: string, over: Partial<typeof liam>) => h.personRepo.save({ ...liam, id, firstName: first, ...over });
+    await save('owes', 'Caleb', { ticketNumber: 'T1', registrationCost: 200, amountPaid: 80, lifecycle: 'registered' });
+    await save('paid', 'Mia', { ticketNumber: 'T2', registrationCost: 200, amountPaid: 200, lifecycle: 'registered' });
+    await save('gone', 'Ben', { ticketNumber: 'T3', registrationCost: 200, amountPaid: 0, lifecycle: 'cancelled' });
+    const exp = makeExportService(h.personRepo, h.churchRepo);
+    const names = async (f: object) => parseCsv(await exp.exportRegistrants(actor('director'), f)).map((r) => r['First Name']).sort();
+    expect(await names({ payment: 'owing' })).toEqual(['Caleb']);
+    expect(await names({ status: 'cancelled' })).toEqual(['Ben']);
+    expect((await names({})).length).toBe(4);
+  });
 });
