@@ -7,6 +7,10 @@ without going through clarifying questions first.
 
 ---
 
+## 2026-12-07 — First-aid resend can duplicate a log (IA-19, backlog, needs a server change)
+
+A first-aid log that failed to send is kept on the phone and sent only on a tap. If the first post reached the server and only the reply was lost, Send makes a second log. Fix: a client id on the note so a resend cannot make a second log; needs a server change (`POST /notes` has no duplicate check). Until then the first aider adds an amendment to the extra log; nothing is deleted.
+
 ## 2026-12-06 — EST-Q12 settings checks for Thomas (backlog, no code)
 
 Ruled 6 Dec 2026: backlog only. Both are Vercel and Supabase settings, not code. Look at them when there is time.

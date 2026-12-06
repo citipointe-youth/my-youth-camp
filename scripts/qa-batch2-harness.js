@@ -112,14 +112,14 @@ assert.strictEqual(ctx._medAlertRows({ dietaryRequirements: ['Nut allergy'] }).l
 assert.strictEqual(ctx._medAlertRows({ dietaryRequirements: ['Vegetarian'] }).length, 0);
 
 // Item 22: the push must come before the paint, or the stale-render guard drops the first tap.
-const person = extract('function _paintPerson(');
-assert.ok(person.indexOf("STACK.push('student')") < person.indexOf("paint('student'"), 'push before paint');
+const person = extract('async function openPerson(');
+assert.ok(person.indexOf("STACK.push('person')") > 0 && person.indexOf("STACK.push('person')") < person.indexOf("paint('person'"), 'push before paint');
 
 // Small item 3: on recovery a refusal must reach the login screen, and no signal must keep the session.
 async function recover(err) {
   const calls = { expired: 0, removed: 0 };
   const c = {
-    calls,
+    calls, window: {},
     localStorage: { removeItem: (k) => { if (k === 'ycp_token' || k === 'ycp_actor') calls.removed++; } },
     document: { getElementById: () => ({ classList: { remove() {} } }) },
     api: async (p) => { if (err) throw err; return {}; }, _netStrip() {}, updateModeUI() {}, buildTabs() {}, _prefetch() {},
@@ -370,22 +370,25 @@ async function noteSession() {
   const c = {
     modal() {}, closeModal() {}, toast() {}, _sheetSending() {}, _ciTapLocked: () => false, _ndAll: () => ({}), _ndPut() {},
     _actingName: () => '', esc: (s) => s, jsq: (s) => s, icSm: () => '', dtFmt: () => '', window: {},
-    document: { getElementById: (id) => (id === 'noteBody' ? { value: 'Left dinner early' } : { checked: false }) },
+    _personNoteAdded() {}, sens: false,
+    document: { querySelector: () => null, getElementById: (id) => (id === 'noteBody' ? { value: 'Left dinner early' } : { get checked() { return c.sens; } }) },
     api: async (p, o) => { posts.push(o.body); },
   };
   vm.createContext(c);
   vm.runInContext('var ACTOR={displayName:"Sam"},SEL_SESSION="mon-am",LAST_LEADER="",_sheetBusy=false;'
     + extract('function notePrompt(') + extract('function reviewNote(') + extract('async function confirmNote('), c);
   // Students, profile and search open the note with no session.
-  c.notePrompt('a', 'Ann'); c.reviewNote('a', 'Ann'); await c.confirmNote('a');
+  c.notePrompt('a', 'Ann'); await c.reviewNote('a', 'Ann'); // L4.5: a plain note saves on this tap
   assert.ok(!('sessionId' in posts[0]), 'a note from Students/profile/search is not tagged with the last check-in session');
   // A check-in row passes its session, and "‹ Edit" hands the same note's session back.
   const edit = () => vm.runInContext('window._draft&&window._draft.sessionId', c);
+  c.sens = true; // the review sheet (and Edit) exist for a sensitive note only
   c.notePrompt('a', 'Ann', 'mon-am'); c.reviewNote('a', 'Ann'); c.notePrompt('a', 'Ann', edit()); c.reviewNote('a', 'Ann'); await c.confirmNote('a');
   assert.strictEqual(posts[1].sessionId, 'mon-am', 'a check-in row note keeps its session through Edit');
   assert.ok(extract('function reviewNote(').includes("onclick=\"notePrompt('${camperId}','${esc(jsq(name))}',window._draft&&window._draft.sessionId)\">‹ Edit"), 'Edit passes the note session');
   // Opened from a check-in row and cancelled, then opened for the same student from Students.
-  c.notePrompt('b', 'Bo', 'mon-am'); c.notePrompt('b', 'Bo'); c.reviewNote('b', 'Bo'); await c.confirmNote('b');
+  c.sens = false;
+  c.notePrompt('b', 'Bo', 'mon-am'); c.notePrompt('b', 'Bo'); await c.reviewNote('b', 'Bo');
   assert.ok(!('sessionId' in posts[2]), 'a cancelled check-in-row note leaves nothing behind');
   assert.ok(/notePrompt\('\$\{c\.id\}','\$\{esc\(jsq\(c\.name\)\)\}',SEL_SESSION\)/.test(extract('function rowHtml(')), 'the check-in row passes its session');
 }

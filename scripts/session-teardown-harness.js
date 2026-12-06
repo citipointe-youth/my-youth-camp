@@ -39,7 +39,7 @@ function sandbox(store, extra) {
   })());
   const noop = () => {};
   const ctx = {
-    JSON, Error, Promise, setTimeout, clearTimeout,
+    JSON, Error, Promise, setTimeout, clearTimeout, window: {},
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
     document: { getElementById: el },
     Cache: { clear: noop }, _rosterClear: noop, _queueStop: noop, _queueStep: (k) => { ctx.__stepActor = ctx.ACTOR; ctx.__step = k; }, /* C15 review nit: parks while ACTOR is set */ _hideUndoToast: noop, _netStrip: noop, closeModal: noop, toast: noop,
@@ -58,8 +58,10 @@ function sandbox(store, extra) {
   // sessionExpired tears down preview state (A-5) and the last "who" name (B-11).
   {
     const { ctx, ls, el } = sandbox({ ycp_preview_stash: ADMIN_STASH, [QUEUE_KEY]: QUEUE });
+    ctx.window._allStu = [{ id: 'a' }]; ctx.ALLREG = [{ id: 'b' }];
     ctx.leave('expired');
     assert.ok(ctx.__step === 'leave' && ctx.__stepActor, 'leave(expired): _queueStep(leave) runs before ACTOR is nulled');
+    assert.ok(ctx.window._allStu === null && ctx.ALLREG.length === 0, 'leave(expired): no list from this login under the next one');
     assert.strictEqual(ctx.PREVIEW_MODE, false, 'sessionExpired: PREVIEW_MODE');
     assert.strictEqual(ctx.ACCOUNT_PREVIEW, false, 'sessionExpired: ACCOUNT_PREVIEW');
     assert.strictEqual(ctx._previewStash, null, 'sessionExpired: _previewStash');

@@ -244,7 +244,7 @@ button.pbar{cursor:pointer;}.pz{padding-left:12px;border-left:2px solid var(--li
 h3.sec{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;color:var(--ink-2);margin:18px 2px 9px;}
 .bar7{height:9px;border-radius:999px;background:var(--accent-tint);overflow:hidden;margin:9px 0 8px;}.bar7>i{display:block;height:100%;border-radius:999px;background:var(--accent);}.bar7.amber>i{background:var(--warn);}
 .pill{font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:999px;display:inline-block;letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
-.pill.ok{background:#dcfce7;color:var(--ok);}.pill.warn{background:#fee2e2;color:var(--bad);}.pill.amb{background:#fef3c7;color:#92400e;}.pill.info{background:var(--accent-tint);color:var(--accent-press);}
+.pill.ok{background:#dcfce7;color:var(--ok);}.pill.warn{background:#fee2e2;color:var(--bad);}.pill.amb{background:#fef3c7;color:#92400e;}.pill.info,.pill.pray{background:var(--accent-tint);color:var(--accent-press);}
 .pills{display:flex;gap:7px;flex-wrap:wrap;}
 /* A4: fluid tile grid — auto-fill gives a continuous 2→3→4 column progression as the
    container widens (min tile 132px), instead of a single 2→3 jump at 980px. */
@@ -438,15 +438,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 /* ── Phase 4 — First-aid screens (Student Info / Records / log action) ──────────
    Calm, legible, token-only. Softened medical alert + consent (no alarm red/green);
    ministry-leader contacts are the focus; parent sits quietly at the bottom. */
-.fa-id{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
-.fa-bubble{width:50px;height:50px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--t-h3);}
-.fa-bubble.male{background:var(--male-bg);color:var(--male);}
-.fa-bubble.female{background:var(--female-bg);color:var(--female);}
-.fa-id h2{font-size:var(--t-h1);font-weight:700;line-height:1.15;}
-.fa-id .meta{font-size:var(--t-xs);color:var(--ink-2);margin-top:2px;}
-.fa-status{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:999px;margin-top:5px;}
-.fa-status.on{background:var(--consent-ok-bg);color:var(--consent-ok-ink);border:1px solid var(--consent-ok-bd);}
-.fa-status.off{background:var(--alert-bg);color:var(--alert-ink);border:1px solid var(--alert-bd);}
 .fa-alert{border:1px solid var(--alert-bd);background:var(--alert-bg);border-radius:var(--r-2);padding:var(--s4);margin-bottom:var(--s3);}
 .fa-alert .ah{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--alert-ink);font-size:var(--t-h3);margin-bottom:var(--s2);}
 .fa-alert .row{display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--alert-bd);}
@@ -454,26 +445,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .fa-alert .tag{font-size:var(--t-2xs);font-weight:700;letter-spacing:.04em;color:var(--alert-ink);background:var(--surface);border:1px solid var(--alert-bd);padding:3px 7px;border-radius:6px;flex:none;min-width:72px;text-align:center;}
 .fa-alert .b{font-weight:700;font-size:var(--t-sm);}
 .fa-calm{font-size:var(--t-sm);color:var(--ink-2);font-weight:600;}
-/* Quiet counterpart to .fa-alert for reassuring ("nothing flagged") cases — same shell as .fa-lead, kept generic since it's not leader-specific. */
-.fa-neutral{border:1.5px solid var(--line-2);background:var(--surface);border-radius:var(--r-2);padding:var(--s4);margin-bottom:var(--s3);}
-.fa-neutral .ah{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink-2);font-size:var(--t-h3);margin-bottom:var(--s2);}
 .fa-consent{display:flex;align-items:center;gap:11px;border-radius:var(--r-2);padding:13px var(--s4);margin-bottom:var(--s3);font-weight:700;}
 .fa-consent .ic-svg{flex:none;}
 .fa-consent.yes{background:var(--consent-ok-bg);border:1px solid var(--consent-ok-bd);color:var(--consent-ok-ink);}
 .fa-consent.no{background:var(--consent-no-bg);border:1px solid var(--consent-no-bd);color:var(--consent-no-ink);}
 .fa-consent .sub{font-weight:600;font-size:var(--t-xs);opacity:.92;}
-.fa-lead{border:1.5px solid var(--line-2);background:var(--surface);border-radius:var(--r-2);padding:var(--s4);margin-bottom:var(--s3);}
-.fa-lead .lh{display:flex;align-items:center;gap:7px;font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;color:var(--accent-press);margin-bottom:var(--s2);}
-.fa-lead .who{display:flex;align-items:center;gap:6px;margin-bottom:2px;}
-.fa-lead .who .nm{font-weight:700;font-size:var(--t-body);}
-.fa-lead .who .ptag{font-size:var(--t-2xs);font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:999px;background:var(--accent-tint);color:var(--accent-press);}
-.fa-lead .who .ptag.sec{background:var(--page);color:var(--ink-2);border:1px solid var(--line);}
-.fa-lead .sub{font-size:var(--t-xs);color:var(--ink-2);margin-bottom:8px;}
 /* leader + parent call buttons: clear background, black text, bordered (icon is the affordance) */
-.btn.fa-call{background:none;color:var(--ink);border:1.5px solid var(--line-2);width:100%;}
-.btn.fa-parent{background:none;color:var(--ink-2);border:1.5px solid var(--line);width:100%;font-weight:700;}
-.fa-last{margin-top:6px;padding-top:14px;border-top:1px dashed var(--line-2);}
-.fa-diet{display:inline-block;font-size:var(--t-xs);font-weight:700;background:var(--accent-tint);color:var(--accent-press);border:1px solid var(--line-2);padding:3px 9px;border-radius:999px;margin:2px 3px 2px 0;}
 .fa-recent{background:var(--surface-2);border:1px solid var(--line-2);border-radius:var(--r-1);padding:11px var(--s3);font-size:var(--t-xs);}
 .fa-recent .r{display:flex;gap:8px;padding:4px 0;}
 .fa-recent .r .tm{color:var(--ink-2);flex:none;min-width:62px;}
@@ -772,9 +749,6 @@ textarea{min-height:84px;resize:vertical;}
 .btn.red{background:var(--bad);}
 
 .btn.ghost{background:#f1f0ff;color:var(--accent-press);}
-.detail-hd{background:var(--navy);color:var(--surface);border-radius:var(--r-3);padding:20px 18px;margin-bottom:14px;text-align:center;}
-.detail-hd .av-lg{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:var(--t-h1);font-weight:700;margin:0 auto 10px;}
-.detail-hd h2{font-size:var(--t-h1);}
 .snap .bignum{font-size:var(--t-xl);font-weight:800;line-height:1;color:var(--navy);}
 .accbadge{font-size:var(--t-2xs);font-weight:700;padding:7px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
 .snaphead .snapx{flex:1;display:flex;justify-content:center;}
@@ -835,6 +809,17 @@ body{font-variant-numeric:tabular-nums;}
 .saved-tick{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--ok);font-size:var(--t-sm);font-weight:600;}
 .cp{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}.cp-num{font-weight:600;}.cp-none{color:var(--ink-2);}
 .cp .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;}
+/* One person screen (L4): name strip, status dot, plain lines. */
+.pstrip{padding:4px 0 10px;font-size:var(--t-sm);color:var(--ink-2);}
+.pstat{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);flex:none;}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--ink-2);}.sdot.ok{background:var(--ok);}.sdot.warn{background:var(--warn);}.sdot.bad{background:var(--bad);}
+.pline,.pfacts>div{margin:0;padding:6px 0;font-size:var(--t-sm);}.pfacts{margin-bottom:var(--s3);}
+.pb-hint{text-align:left;margin:2px 0 0;display:block;}.pcons{flex-wrap:wrap;}.ptext{white-space:pre-wrap;margin-top:4px;}
+.noteitem{scroll-margin-top:calc(var(--hdr-h) + 8px);}
+.pform-strip{margin:0 0 8px;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--accent);text-decoration:underline;cursor:pointer;}
+.pform-hd{margin-bottom:8px;}.pform-hd h2{font-size:var(--t-h3);}.pform-hd .meta{font-size:var(--t-xs);color:var(--ink-2);}
+.btn.alt.bad{color:var(--bad);border-color:var(--bad);}
 /* Login is white-background / purple-text to match the in-app theme (was dark gradient). */
 /* position:FIXED so these full-screen gates cover the viewport regardless of body scroll
    (phone body-scroll model — an absolute gate is sized to the growing .app, not the viewport). */
@@ -982,15 +967,14 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
     <section class="screen" id="home"></section>
     <section class="screen" id="people"></section>
     <section class="screen" id="help"></section>
-    <section class="screen" id="student"></section>
+    <section class="screen" id="person"></section>
+    <section class="screen" id="personform"></section>
     <section class="screen" id="checkin"></section>
     <section class="screen" id="search"></section>
-    <section class="screen" id="allstudents"></section>
     <section class="screen" id="records"></section>
     <section class="screen" id="notifs"></section>
     <section class="screen" id="compose"></section>
     <section class="screen" id="scheduled"></section>
-    <section class="screen" id="camper"></section>
     <section class="screen" id="firstday"></section>
     <section class="screen" id="myyouth"></section>
     <section class="screen" id="students"></section>
@@ -1661,7 +1645,7 @@ function _trapModalTab(e){
 }
 /* QA item 17: a stray backdrop tap, Escape or Back must not throw away typed text. Buttons in the
    sheet still call closeModal directly, so Cancel stays the deliberate way out. */
-const _TYPED_SEL='#stage .screen.active textarea,#ntitle'; // unsent words: text areas and the compose title
+const _TYPED_SEL='#stage .screen.active textarea:not([data-kept]),#ntitle'; // unsent words: text areas and the compose title
 function _typed(sel){return [...document.querySelectorAll(sel)].some(el=>el.value.trim()&&el.value!==el.defaultValue);}
 // Swipe down on the grabber zone (top 40 px) closes a sheet below 600 px. Passive listeners, added once.
 (function(){
@@ -1805,8 +1789,11 @@ function leave(reason){
     _rosterClear();
     try{localStorage.removeItem('ycp_settings');}catch(_){} // camp-wide row: prices, discount tags, site map
     try{localStorage.removeItem(_ciqKey());}catch(_){}
+    try{localStorage.removeItem(_faKeepKey());}catch(_){} // L4.6: a kept first-aid log goes on sign-out (kept through 'expired' and 'refused')
     TOKEN=null;ACTOR=null;location.reload();return;
   }
+  window._myYouthAll=window._myLeaders=window._myNotSignedIn=window._allStu=null;ALLREG=[];
+  _personCur=null;_pform=null;['person','personform','search'].forEach(i=>{const pe=document.getElementById(i);if(pe)pe.innerHTML='';}); // no child's details under the next login
   if(reason==='refused'){
     // C15 gate: first, while ACTOR is still this login. A throw in enterShell after the restore loaded the
     // taps lands here; memory must not keep them for the next login (the saved copy stays for this one).
@@ -2270,13 +2257,13 @@ function switchPreviewPhase(){
   STACK=['home'];RENDER.home();}
 
 /* ===== ROUTER ===== */
-const TAB_OF={home:'home',people:'people',student:'people',help:'home',
+const TAB_OF={home:'home',people:'people',help:'home',
   admin:'admin',adminAccounts:'admin',adminSettings:'admin',adminAccom:'admin',adminData:'admin',
   adminFaqEdit:'admin',atCampInfo:'admin',adminContacts:'admin',
   adminRecords:'admin',adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
-  checkin:'checkin',search:'search',students:'students',allstudents:'allstudents',records:'records',notifs:'home',compose:'notifs',scheduled:'notifs',
+  checkin:'checkin',search:'search',students:'students',records:'records',notifs:'home',compose:'notifs',scheduled:'notifs',
   data:'data',
-  camper:'students',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'data',
+  person:'home',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'data',
   // Item 8: reached from the Home hero, so Home stays the highlighted tab (firstAid has no home
   // tab — `gotoTab` maps home→search for them, and the sidebar falls back to the id itself).
   sitemap:'home',
@@ -2877,10 +2864,10 @@ function paint(id,html,t,s){
 const NAV_ITEM={ // id: [icon, label]
   home:['home','Home'],people:['users','My Youth'],notifs:['bell','Notices'],data:['note','Data'],
   admin:['gear','Admin'],checkin:['check','Check-in'],students:['users','Students'],
-  search:['search','Search'],allstudents:['users','All Students'],records:['note','Records'],schedule:['clock','Schedule'],
+  search:['users','Students'],records:['note','Records'],schedule:['clock','Schedule'],
   budget:['dollar','Budget'],accom:['classroom','Accommodation'],notes:['note','Notes & testimonies'],
   incidents:['alert','Incidents'],import:['upload','Data Import']};
-const _CARE={tabs:'search allstudents records schedule notifs'};
+const _CARE={tabs:'search records schedule notifs'};
 const NAV={ // role: [pre-camp, at-camp]
   church:    [{tabs:'home people notifs'},
               {tabs:'home checkin students notifs'}],
@@ -3489,7 +3476,7 @@ function contactPair(phone,o){
   const d=esc(String(phone).replace(/[^0-9+]/g,'')),n=esc(o.name||'');
   return '<span class="cp">'+num+'<a class="btn sm" href="tel:'+d+'" aria-label="Call '+n+'">'+icSm('phone')+' Call</a><a class="btn ghost sm" href="sms:'+d+'" aria-label="Message '+n+'">'+icSm('msg')+' Msg</a></span>';
 }
-// The audited reveal (same endpoint as faRevealLeader); afterwards the same pair, no toast repeating the number.
+// The audited reveal (GET /search/contact/:id/parent, written to reveal_audit); afterwards the same pair, no toast repeating the number.
 async function revealContact(btn,id,role){
   try{const ct=await api('/search/contact/'+id+'/'+encodeURIComponent(role)+'?initials='+encodeURIComponent(LEADER_INITIALS));
     btn.closest('.cp').outerHTML=contactPair(ct.phone,{name:ct.name});
@@ -3629,20 +3616,10 @@ function personRow(s){
   if(!isL&&_missingItems(s).length)tags.push(`<span class="pill warn">${_missingItems(s).length} still needed</span>`);
   if(!tags.length)tags.push('<span class="pill ok">All good</span>');
   const tag=isL?'<span class="lead-tag">LEADER</span>':`<span class="gradepill">Grade ${s.grade}</span>`;
-  return `<div class="row" role="button" tabindex="0" onclick="openPerson('${s.id}')"><div class="av ${esc(s.gender)}">${initials(s.firstName+' '+s.lastName)}</div>
+  return `<div class="row" role="button" tabindex="0" onclick="openPerson('${s.id}',{src:'registrant'})"><div class="av ${esc(s.gender)}">${initials(s.firstName+' '+s.lastName)}</div>
     <div style="flex:1;min-width:0"><div class="nm">${esc(s.firstName+' '+s.lastName)}${tag}${dot}</div>
     <div class="sub">${esc(accDisplay(s))}${_isWideRole()?' · '+esc(s.churchName):''}</div>
     <div class="pills" style="margin-top:5px">${tags.join('')}</div></div><span class="chev">›</span></div>`;
-}
-function openPerson(id){
-  // Bug-4: render from the already-loaded /registrants list (ALLREG) instead of a fresh network
-  // fetch. The list and single-record DTOs are identical (toRegistrantDto), so this paints
-  // INSTANTLY — removing the ~1-1.5s blank delay that made a tap feel dead and caused the
-  // double-open (two taps each started a fetch and each pushed a 'student' entry onto STACK).
-  const s=(ALLREG||[]).find(r=>r.id===id);
-  if(s){_paintPerson(s);return;}
-  // Fallback only if the record isn't in the loaded list (rare).
-  api('/registrants/'+id).then(p=>{(ALLREG=ALLREG||[]).push(p);_paintPerson(p);}).catch(e=>toast(e.message,{error:1}));
 }
 const _BLUE_CARD_HELP='A Blue Card (Working With Children Check) is the clearance every adult leader must hold. "Outstanding" means it isn\'t recorded yet — collect it before camp.';
 /* The exact wording a parent/guardian agrees to at registration. ONE copy, read by the first-aid
@@ -3651,43 +3628,6 @@ const _BLUE_CARD_HELP='A Blue Card (Working With Children Check) is the clearanc
    to. Shown on BOTH the granted and not-granted states: this same text is what has NOT been agreed
    to when consent is missing. */
 const _MED_CONSENT_CLAUSE='The consent a parent/guardian gives at registration reads: “I give permission for Citipointe Church to obtain emergency medical, hospital or ambulance service at any time they consider necessary. I acknowledge that I will be liable for any medical, hospital or ambulance expenses incurred in the treatment for my highschooler. Citipointe is released from any and all liability in the event of any accident or misfortune, damage or loss that may occur to the highschooler.”';
-/* Medical consent on a STUDENT profile (2026-08-04, owner request: "medical consent status should
-   be visible to the church they attend when their profile is opened up by their church's leader").
-
-   It had been on the profile and was removed by AC-6, which left first aid as the only role that
-   could see it — but the church leader is the person who physically takes a student to a doctor,
-   and the one who has to ring a parent first when consent is missing. Reading it off the roster
-   should not require a first-aid login.
-
-   ⚠ STUDENTS ONLY. The Elvanto field is "I give medical consent for my child as listed above" —
-   a parent answering about a minor. A leader is an adult who consents for themselves, so the row
-   is meaningless there and a red "Not granted" pill against a leader would be a false alarm.
-   No new data crosses the wire: `consentMedical` is already on both RegistrantDto and CamperDto,
-   and both single-person fetches are gated by `canAccessPerson`, so scope is unchanged. */
-function _medConsentRow(p,kvCls){
-  const tip=helpTip(_MED_CONSENT_CLAUSE);
-  const pill=p.consentMedical
-    ? `<span class="pill ok">${icSm('check')} Granted</span>`
-    : `<span class="pill warn">Not granted</span>`;
-  return `<div class="${kvCls||'kv'}"><span class="k">Emergency medical consent ${tip}</span><span class="v">${pill}</span></div>`
-    +(p.consentMedical?'':`<p class="note-hint" style="text-align:left;margin:2px 0 0">No medical consent on file — contact the parent/guardian before any treatment.</p>`);
-}
-/* Panadol/ibuprofen/antihistamine "as needed" consent (2026-09-16) — a separate question from
-   the emergency-medical-treatment consent above, added late to the Form export. `null` means
-   "not specified" (every pre-existing registrant, plus anyone the question genuinely wasn't
-   answered for) and is deliberately NOT treated as "no" in the label — see
-   `Person.medicationConsent`. STUDENTS ONLY, same convention as `_medConsentRow`: a leader
-   consents for themselves, so the row is meaningless on a leader's profile. */
-function _medicationConsentRow(p,kvCls){
-  const v=p.medicationConsent;
-  const pill=v==='yes'
-    ? `<span class="pill ok">${icSm('check')} Yes</span>`
-    : v==='no'
-      ? `<span class="pill warn">No</span>`
-      : `<span class="pill amb">Not specified</span>`;
-  return `<div class="${kvCls||'kv'}"><span class="k">Panadol/Ibuprofen/Antihistamine</span><span class="v">${pill}</span></div>`
-    +(v==='yes'||v==='no'?'':'<p class="note-hint" style="text-align:left;margin:2px 0 0">No answer on file — contact the parent/guardian before giving these medications.</p>');
-}
 // Item 7a: registrationCost is the ticket price, not what was actually paid — an Invoice
 // import can record a real amountPaid (partial payment/discount cases where the two differ).
 // Show the real figure labelled "Paid" when there's invoice data on record; otherwise fall back
@@ -3700,8 +3640,8 @@ function _paidOrCostRow(s){
 /* QA item 25 (decision 8): a church can see what's outstanding; the edits stay with the office. */
 function _missingItems(s){
   if(s.kind==='leader')return s.blueCardCollected?[]:['Blue card'];
-  return [!s.consentMedical&&'Emergency medical consent',
-    s.medicationConsent!=='yes'&&s.medicationConsent!=='no'&&'Panadol/Ibuprofen/Antihistamine answer',
+  return [!s.consentMedical&&'Medical consent',
+    s.medicationConsent!=='yes'&&s.medicationConsent!=='no'&&'Pain meds answer',
     !s.parentPhone&&'Parent phone number',
     _paymentMissing(s)&&'Payment (not marked paid)'].filter(Boolean);
 }
@@ -3727,35 +3667,7 @@ function _missingCardHtml(s){
     ${m.map(x=>`<div class="kv2"><span class="k">${esc(x)}</span><span class="v"><span class="pill warn">Missing</span></span></div>`).join('')}
     <p class="note-hint" style="text-align:left;margin:6px 0 0">The camp office updates these. Contact them if something here looks wrong.</p></div>`;
 }
-function _paintPerson(s){
-  const isL=s.kind==='leader';
-  const body=`<div class="detail-hd"><div class="av-lg">${initials(s.firstName+' '+s.lastName)}</div>
-    <h2>${esc(s.firstName+' '+s.lastName)}</h2>
-    <div style="color:#cfe0ff;font-size:.82rem">${esc(s.churchName)} · ${esc(s.zone)} Zone · ${isL?'Leader (18+)':'Grade '+(s.grade||'—')}</div></div>
-    ${isL?'':_medAlertHtml(s)}
-    <div class="card">
-      <div class="kv2"><span class="k">Accommodation</span><span class="v">${esc(accDisplay(s))}</span></div>
-      <div class="kv2"><span class="k">${isL?'Mobile':'Student mobile'}</span><span class="v"><a href="tel:${esc(s.mobile||'')}" style="color:var(--accent);text-decoration:none">${esc(fmtPhone(s.mobile)||'—')}</a></span></div>
-      <div class="kv2"><span class="k">${isL?'Email':'Student email'}</span><span class="v">${s.email?`<a href="mailto:${esc(s.email)}" style="color:var(--accent);text-decoration:none">${esc(s.email)}</a>`:'—'}</span></div>
-      ${isL?'':`<div class="kv2"><span class="k">Dietary</span><span class="v">${esc((s.dietaryRequirements||[]).join(', ')||'None listed')}</span></div>
-      ${_medAlertRows(s).length?'':'<div class="kv2"><span class="k">Medical</span><span class="v">None listed</span></div>'}
-      <div class="kv2"><span class="k">Parent name</span><span class="v">${esc(s.parentGuardianName||'—')}</span></div>
-      <div class="kv2"><span class="k">Parent number</span><span class="v">${_parentPhoneCell(s,s.id)}</span></div>
-      ${_medConsentRow(s,'kv2')}
-      ${_medicationConsentRow(s,'kv2')}
-      ${s.registrationType?`<div class="kv2"><span class="k">Reg type</span><span class="v">${esc(s.registrationType)}</span></div>`:''}
-      ${_paidOrCostRow(s)}`}
-      ${isL?`<div class="kv2"><span class="k">Blue card (WWC) ${helpTip(_BLUE_CARD_HELP)}</span><span class="v">${s.blueCardCollected?`<span class="pill ok">${icSm('check')} Collected</span>`:'<span class="pill warn">Outstanding</span>'}</span></div>`:''}
-    </div>
-    ${isL?'':_missingCardHtml(s)}
-    ${isL?`<div class="card"><div class="lbl" style="margin-top:0">Blue card (WWC) ${helpTip(_BLUE_CARD_HELP)}</div>
-      ${s.blueCardCollected?'<p class="note-hint">Blue card collected</p>':(['director','admin'].includes(ACTOR.role)?`<button class="btn alt" onclick="markReg('${s.id}',{blueCardCollected:true})">Mark blue card collected</button>`:'<p class="note-hint">Not yet collected — a director or admin can mark this.</p>')}
-    </div>`:''}`;
-  // Push first: paint's stale-render guard drops a screen that isn't on the stack yet (QA item 22).
-  if(STACK[STACK.length-1]!=='student')STACK.push('student');
-  paint('student',body,isL?'Leader':'Student',esc(s.churchName));
-}
-async function markReg(id,patch){try{const u=await api('/registrants/'+id,{method:'PATCH',body:patch});toast('Updated');if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}_paintPerson(u);}catch(e){toast(e.message,{error:1});}}
+async function markReg(id,patch){try{const u=await api('/registrants/'+id,{method:'PATCH',body:patch});toast('Updated');if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}openPerson(u.id,{src:'registrant'});}catch(e){toast(e.message,{error:1});}}
 
 /* CODES */
 /* HELP / FAQ pre-camp */
@@ -4006,7 +3918,7 @@ function _previewSimActive(){
 }
 // Fix 2 (review 2026-07-17): a SINGLE canonical population — every non-cancelled person the
 // account can see, leaders included — so every screen the simulation touches (roster,
-// My-group/students, openCamper) computes "who's not checked in" over the exact same people.
+// My-group/students, the person screen) computes "who's not checked in" over the exact same people.
 // Previously _previewSimRoster (non-leader-filtered) and _previewSimCampers (leader-inclusive)
 // each ran _previewNotCheckedInIds over their OWN filtered list, so the two screens could
 // disagree about which 5 individuals were unarrived.
@@ -4043,7 +3955,7 @@ function _previewIsPresent(id,notIn){
 function _previewSimRoster(regList){
   // Fix 2: notIn is computed over the canonical (leader-inclusive) population, THEN the roster
   // is filtered down to non-leaders for display — so a person's not-checked-in status here
-  // always matches their status on the My-group/openCamper screens, even though leaders never
+  // always matches their status on the My-group/person screens, even though leaders never
   // appear in this particular roster.
   const canonical=_previewCanonicalPeople(regList);
   const notIn=_previewNotCheckedInIds(canonical);
@@ -4060,7 +3972,7 @@ function _previewSimRoster(regList){
 // same way — everyone `atCamp:true` except the same deterministic excluded 5.
 async function _previewSimCampers(){
   const regList=await api(_scoped('/registrants')).catch(()=>[]);
-  // Fix 2: same canonical population + same notIn computation as _previewSimRoster/openCamper.
+  // Fix 2: same canonical population + same notIn computation as _previewSimRoster/the person screen.
   const people=_previewCanonicalPeople(regList);
   const notIn=_previewNotCheckedInIds(people);
   return people.map(r=>{
@@ -4511,12 +4423,17 @@ function notePrompt(camperId,name,sessionId){
   window._noteCtx={camperId,name,sessionId};
   const d=_ndAll()[camperId]||{body:'',sensitive:false};
   modal(`<h3>Note · ${esc(name)}</h3>
-    <label>Note</label><textarea id="noteBody" maxlength="1900" oninput="_noteDraftSave()" placeholder="e.g. left dinner early, looked unwell">${esc(d.body)}</textarea>
-    <div class="tglrow" style="margin-top:10px"><div><div class="tgl-l">Mark as sensitive</div><div class="sub">Hides this note from church logins, including yours — zone leaders, directors, admins and the prayer team still read it. Saving it does not alert anyone.</div></div>
-    <label class="tgl"><input type="checkbox" id="noteSensitive" onchange="_noteDraftSave()" ${d.sensitive?'checked':''}><span class="track"></span></label></div>
-    <button class="btn" style="margin-top:10px" onclick="reviewNote('${camperId}','${esc(jsq(name))}')">Review ${icSm('arrowr')}</button>
+    <label>Note</label><textarea id="noteBody" maxlength="1900" oninput="_noteDraftSave()" onkeydown="_ctrlEnter(event,'noteSave')" placeholder="e.g. left dinner early, looked unwell">${esc(d.body)}</textarea>
+    <p class="sub" style="margin-top:10px">Their church can read this note unless you mark it sensitive.</p>
+    <div class="tglrow" style="margin-top:6px"><div><div class="tgl-l">Mark as sensitive</div><div class="sub">Hides this note from church logins, including yours — zone leaders, directors, admins and the prayer team still read it. Saving it does not alert anyone.</div></div>
+    <label class="tgl"><input type="checkbox" id="noteSensitive" onchange="_noteDraftSave();_noteBtn()" ${d.sensitive?'checked':''}><span class="track"></span></label></div>
+    <button class="btn" id="noteSave" style="margin-top:10px" onclick="reviewNote('${camperId}','${esc(jsq(name))}')">${d.sensitive?'Review '+icSm('arrowr'):'Save note'}</button>
     <button class="btn ghost" style="margin-top:6px" onclick="_ndPut('${camperId}',null);closeModal()">Cancel</button>`);
 }
+// L4.5: a plain note saves on the first tap; only a sensitive one goes on to the review sheet.
+function _noteBtn(){const b=document.getElementById('noteSave');if(b)b.innerHTML=document.getElementById('noteSensitive').checked?'Review '+icSm('arrowr'):'Save note';}
+// Ctrl or Cmd + Enter taps the form's save button (note sheet, first-aid and prayer forms).
+function _ctrlEnter(e,btnId){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();const b=document.getElementById(btnId);if(b&&!b.disabled)b.click();}}
 function reviewNote(camperId,name){
   const leader=_actingName(); // item 2: account name (church initials / account display name)
   const body=document.getElementById('noteBody').value.trim();
@@ -4525,12 +4442,13 @@ function reviewNote(camperId,name){
   // logged-in actor (see confirmNote below); this field is only a "logged by" annotation.
   if(!body){toast('Type a note first');return;}
   if(leader)LAST_LEADER=leader;window._draft={camperId,name,leader,body,sensitive,sessionId:window._noteCtx&&window._noteCtx.camperId===camperId?window._noteCtx.sessionId:undefined};_ndPut(camperId,{name,body,sensitive});
+  if(!sensitive)return confirmNote(camperId);
   modal(`<h3>Review note</h3><div class="card" style="margin:6px 0 10px">
     <div class="sub">Student</div><div class="nm">${esc(name)}</div>
     ${leader?`<div class="sub" style="margin-top:7px">Logged by</div><div class="nm">${esc(leader)}</div>`:''}
     <div class="sub" style="margin-top:7px">Note</div><div style="font-size:var(--t-body)">${esc(body)}</div>
     ${sensitive?`<div class="sub" style="margin-top:7px">Visibility</div><div style="font-size:var(--t-body)">${icSm('alert')} Sensitive — hidden from church logins. Zone leaders, directors, admins and the prayer team can read it. Saving it does not alert anyone.</div>`:''}</div>
-    <button class="btn" onclick="confirmNote('${camperId}')">Confirm &amp; submit</button>
+    <button class="btn" onclick="confirmNote('${camperId}')">Save note</button>
     <button class="btn ghost" style="margin-top:6px" onclick="notePrompt('${camperId}','${esc(jsq(name))}',window._draft&&window._draft.sessionId)">‹ Edit</button>`);
 }
 async function confirmNote(camperId){const d=window._draft;if(!d||_sheetBusy)return;
@@ -4542,16 +4460,17 @@ async function confirmNote(camperId){const d=window._draft;if(!d||_sheetBusy)ret
   const payload={camperId,body,category:'note',sensitive:!!d.sensitive};
   if(d.sessionId)payload.sessionId=d.sessionId;
   _sheetSending(true);
+  const sb=document.querySelector('#sheet .btn:not(.ghost)'),sbHtml=sb&&sb.innerHTML;if(sb)sb.textContent='Saving…';
   try{
-    await api('/notes',{method:'POST',body:payload});window._draft=null;_ndPut(camperId,null);_sheetSending(false);
+    const saved=await api('/notes',{method:'POST',body:payload});window._draft=null;_ndPut(camperId,null);_sheetSending(false);_personNoteAdded(saved);
     // QA item 8: the author can't see a sensitive note afterwards, so this is their only receipt.
     if(d.sensitive)modal(`<h3>${icSm('check')} Sensitive note saved</h3><div class="card" style="margin:6px 0 10px">
       <div class="sub">About</div><div class="nm">${esc(d.name||'')}</div>
       <div class="sub" style="margin-top:7px">Saved</div><div style="font-size:var(--t-body)">${dtFmt(new Date().toISOString())}</div></div>
       <p class="sub" style="margin:0 0 10px">It won’t show on the student’s card for you or any church login. Zone leaders, directors, admins and the prayer team can read it. Saving it did not alert anyone.</p>
       <button class="btn" onclick="closeModal()">OK</button>`);
-    else{closeModal();toast(d.name?'Note saved for '+d.name:'Note saved');}
-  }catch(e){_sheetSending(false);toast(e.message,{error:1});}}
+    else{closeModal();toast('Saved');}
+  }catch(e){_sheetSending(false);if(sb)sb.innerHTML=sbHtml;toast(e.message,{error:1});}}
 
 /* ===== FIRST AID ===== */
 /* ===== FIRST AID (Phase 4) =====
@@ -4559,7 +4478,6 @@ async function confirmNote(camperId){const d=window._draft;if(!d||_sheetBusy)ret
    LEADER (the focus) → log the action → (parent at the bottom as a fallback). Search is the home;
    Records is the first-aider's logged actions. Medical Watch was removed (owner). Tone is calm —
    softened alert/consent, token-only colours (no hardcoded hex), darker secondary text (--ink-2). */
-function _faBubble(c){const g=c.gender==='female'?'female':'male';return `<div class="fa-bubble ${g}">${esc((c.firstName||'?')[0]||'')}${esc((c.lastName||'')[0]||'')}</div>`;}
 // Allergy-type dietary items are surfaced in the medical alert too (so an allergen can't hide in a
 // "dietary" card). Anything matching /allerg|anaphyl|intoleran|coeliac|celiac/ is treated as clinical.
 const _ALLERGY_RE=/allerg|anaphyl|intoleran|coeliac|celiac/i;
@@ -4580,225 +4498,74 @@ const _medPill=()=>' <span class="pill" style="background:var(--alert-bg);color:
    there (same reasoning as the red "Not on site" flag in `faResultRow`). */
 let _faSignedInOnly=true;
 const _faPresenceMatters=()=>CAMP_MODE==='at-camp';
-function _faSignedInFilter(list){return _faPresenceMatters()&&_faSignedInOnly?list.filter(c=>c.atCamp):list;}
+// L4.4: the tick is "On site only", no tip. Any change to it, the box or a filter closes the "Show" list again.
 function _faSignedInToggleHtml(onchange){
   if(!_faPresenceMatters())return '';
-  return `<label class="fa-signedin"><input type="checkbox" id="faSignedIn"${_faSignedInOnly?' checked':''} onchange="${onchange}">
-    <span>Signed in only</span>${helpTip('On by default — shows only people currently signed in to camp. Turn it off to include anyone signed out or not yet arrived (they show with a red "Not on site" flag).')}</label>`;
+  return `<label class="fa-signedin"><input type="checkbox" id="faSignedIn"${_faSignedInOnly?' checked':''} onchange="${onchange}"><span>On site only</span></label>`;
 }
-function _faSetSignedIn(el,redraw){_faSignedInOnly=!!el.checked;redraw();}
+function _faSetSignedIn(el,redraw){_faSignedInOnly=!!el.checked;_stuShowOff=false;redraw();}
 // Screen subtitle for the logins that share the first-aid screens (first aid + prayer team).
 const _teamLabel=()=>ACTOR&&ACTOR.role==='prayer'?'Prayer Team':'First Aid';
-function renderSearchFirstAid(){
-  paint('search',`<div class="search"><span>${ic('search')}</span><input id="q" placeholder="Search any student by name…" oninput="runFaSearch(this.value)" aria-label="Search students"></div>
-    ${_faSignedInToggleHtml("_faSetSignedIn(this,()=>runFaSearch((document.getElementById('q')||{}).value||''))")}
-    <!-- Item 4 (2026-07-31): the Site map button is deliberately GONE from the first-aid
-         landing. NOTE this comment sits inside a JS template literal, so it must never contain
-         a backtick. firstAid has no Home screen (RENDER.home redirects it straight here), so
-         this was the role's only map entry point and removing it removes the map for first aid
-         entirely -- which is what the owner asked for. Every other role keeps the Map button on
-         its Home hero, and RENDER.sitemap itself is untouched. -->
-    <div id="results"><p class="note-hint">Type a name to find any student across the camp.</p></div>`,'Find a student',_teamLabel());
-  const q=document.getElementById('q');if(q)q.focus();
-}
-let faT;function runFaSearch(v){clearTimeout(faT);faT=setTimeout(async()=>{
-  const box=document.getElementById('results');if(!box)return;
-  if(!v.trim()){box.innerHTML='<p class="note-hint">Type a name to find any student.</p>';return;}
-  try{const res=await api('/search?q='+encodeURIComponent(v));
-    const hits=_faSignedInFilter((res||[]).map(r=>r.camper||{}));
-    box.innerHTML=hits.length?hits.map(faResultRow).join('')
-      :(_faPresenceMatters()&&_faSignedInOnly?'<p class="note-hint">No signed-in student matches. Turn off “Signed in only” to search everyone.</p>':'<p class="note-hint">No student matches.</p>');
-  }catch(e){toast(e.message,{error:1});}
-},200);}
-// Shared first-aid person row (search + All Students). FA1: anyone NOT currently on site
-// (signed out, departed, or not yet arrived) gets a red warning flag, while still being findable.
-// Presence is only meaningful once the camp is actually live — pre-camp, nobody has arrived
-// yet, so flagging every single row would be noise (the expected state), not a genuine
-// exception worth calling out.
+// Shared first-aid person row (the Students list). FA1: anyone NOT currently on site gets a red
+// "Not on site" mark while still being findable. Presence is only meaningful once the camp is live.
 function faResultRow(c){
   const hasMed=_medAlertRows(c).length>0;
-  const showPresence=CAMP_MODE==='at-camp';
-  const offSite=showPresence&&!c.atCamp;
-  const flag=offSite?` <span class="pill warn" style="border:1px solid #fecaca">${icSm('alert')} Not on site</span>`:'';
-  const grade=c.grade?` · Grade ${c.grade}`:(c.kind==='leader'?' · Leader':'');
-  const presence=showPresence?(offSite?'<span style="color:var(--bad);font-weight:700">signed out / not on site</span>':'on site'):'';
-  const metaBits=[esc(c.churchName||''),esc(c.zone||'')+' Zone',presence].filter(Boolean).join(' · ');
-  return `<div class="row" role="button" tabindex="0" onclick="openStudentInfo('${c.id}')">
+  const offSite=_faPresenceMatters()&&!c.atCamp;
+  const flag=offSite?` <span class="pill warn">${icSm('alert')} Not on site</span>`:'';
+  const metaBits=[esc(c.churchName||''),esc(c.zone||'')+' Zone'].filter(Boolean).join(' · ');
+  return `<div class="row" role="button" tabindex="0" onclick="openPerson('${c.id}')">${gbadge(c)}
     <div style="flex:1;min-width:0"><div class="nm">${esc((c.firstName||'')+' '+(c.lastName||''))}${hasMed?_medPill():''}${flag}</div>
-    <div class="sub" style="color:var(--ink-2)">${metaBits}${grade}</div></div>
+    <div class="sub" style="color:var(--ink-2)">${metaBits}</div></div>
     <span style="color:var(--line-2)">${ic('chevron')}</span></div>`;
 }
-/* FA2: All Students — camp-wide fallback for when search-by-name isn't enough (e.g. "kid near
-   tent 4", no known name). Renders the FULL roster on open, then narrows by whichever of
-   church/zone/gender/grade the first-aider actually sets — church is one optional filter among
-   several, not a prerequisite. Lists students AND leaders (anyone registered, any presence
-   state); tapping opens the same Student Info card. Data = /campers?scope=all (camp-wide,
-   role-scoped). No pagination/virtualization: a flat map/join of a few hundred simple rows is
-   fine on a modern phone; this app has no lazy-render pattern anywhere else. */
-let _asGender='all';
-let _asQ='';
-RENDER.allstudents=async function(){
-  let all;try{all=await api('/campers?scope=all');}catch(e){paint('allstudents','<p class="err" style="display:block">'+esc(e.message)+'</p>','All Students',_teamLabel());return;}
-  all=(all||[]).filter(c=>c.lifecycle!=='cancelled');
-  window._allStu=all;
-  const cmap={};all.forEach(c=>{if(c.churchId)cmap[c.churchId]=c.churchName;});
-  const churches=Object.entries(cmap).map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
-  _asGender='all';
-  _asQ='';
-  const churchSel=`<div><label>Church ${helpTip('Narrow to one church, or leave as "All churches" to see everyone camp-wide. People not on site show in red.')}</label><select id="asChurch" onchange="drawAllStudents()"><option value="">All churches</option>${churches.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>`;
-  const zoneSelEl=`<div><label>Zone</label><select id="asZone" onchange="drawAllStudents()"><option value="all">All zones</option>${ZONE_OPTS.map(z=>`<option value="${z}">${z}</option>`).join('')}</select></div>`;
-  const genderBtns=`<div class="fa-seg" id="asGender">
-    <button class="on" data-g="all" onclick="_asSetGender('all')">All</button>
-    <button data-g="male" onclick="_asSetGender('male')">Guys</button>
-    <button data-g="female" onclick="_asSetGender('female')">Girls</button></div>`;
-  /* Name search replaced the Yr grade buttons (2026-09-28, owner request) — same slim box as
-     Student Search → My group. Matches first/last name via _nmKey, like _applyNameFilter. */
-  const nameQ=`<div class="search" style="margin-bottom:8px;padding:5px 11px;border-width:1.5px"><span>${ic('search')}</span><input id="asQ" type="text" enterkeyhint="search" placeholder="Search by name…" aria-label="Search by name" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="_asQ=this.value;drawAllStudents()"></div>`;
-  paint('allstudents',`<div class="selrow">${churchSel}${zoneSelEl}</div>${genderBtns}${nameQ}
+/* L4.4: ONE Students list for first aid and prayer (was Search + All Students). Data =
+   /campers?scope=all (camp-wide, role-scoped), painted at once from the last load and refreshed
+   behind. Typing narrows it on the phone. Church, zone and Guys / Girls stay (IA-18): they find a
+   child with no name ("near tent 4"). A cancelled person is listed only if they had arrived
+   (mirrors `reach`, ruling T-2). ponytail: flat render of every match; cap the rows if a phone lags at 1,500 people. */
+let _asGender='all',_asQ='',_stuShowOff=false;
+const _stuListed=c=>c.lifecycle!=='cancelled'||(c.checkInHistory||[]).length||(c.signOutHistory||[]).length;
+async function renderCareStudents(){
+  const had=window._allStu;
+  if(had)_paintCareStudents();
+  try{window._allStu=((await api('/campers?scope=all'))||[]).filter(_stuListed);}
+  catch(e){if(!had)paint('search','<p class="err err-line" role="alert">'+esc(e.message)+'</p>','Students',_teamLabel());else toast(e.message,{error:1});return;}
+  _paintCareStudents();
+}
+function _paintCareStudents(){
+  if(!document.getElementById('asList')||!document.getElementById('search').querySelector('#asQ')){
+    _asGender='all';_asQ='';_stuShowOff=false;
+    paint('search',`<div class="search" style="margin-bottom:8px;padding:5px 11px;border-width:1.5px"><span>${ic('search')}</span><input id="asQ" type="text" enterkeyhint="search" placeholder="Search by name…" aria-label="Search by name" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="_asQ=this.value;_stuShowOff=false;drawAllStudents()"></div>
     ${_faSignedInToggleHtml('_faSetSignedIn(this,drawAllStudents)')}
-    <div id="asList"></div>`,'All Students',_teamLabel());
+    <div class="selrow"><div><label>Church</label><select id="asChurch" onchange="_stuShowOff=false;drawAllStudents()"></select></div>
+    <div><label>Zone</label><select id="asZone" onchange="_stuShowOff=false;drawAllStudents()"><option value="all">All zones</option>${ZONE_OPTS.map(z=>`<option value="${z}">${z}</option>`).join('')}</select></div></div>
+    <div class="fa-seg" id="asGender"><button class="on" data-g="all" onclick="_asSetGender('all')">All</button><button data-g="male" onclick="_asSetGender('male')">Guys</button><button data-g="female" onclick="_asSetGender('female')">Girls</button></div>
+    <div id="asKept"></div><div id="asList"></div>`,'Students',_teamLabel());
+  }
+  const cmap={};(window._allStu||[]).forEach(c=>{if(c.churchId)cmap[c.churchId]=c.churchName;});
+  const cs=document.getElementById('asChurch'),cv=cs.value; // rebuilt on every paint: a church new in the refresh shows up
+  cs.innerHTML='<option value="">All churches</option>'+Object.entries(cmap).sort((a,b)=>a[1].localeCompare(b[1])).map(([id,n])=>'<option value="'+esc(id)+'">'+esc(n)+'</option>').join('');
+  cs.value=cmap[cv]?cv:'';
   drawAllStudents();
-};
-function _asSetGender(g){_asGender=g;document.querySelectorAll('#asGender button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));drawAllStudents();}
+}
+function _asSetGender(g){_asGender=g;_stuShowOff=false;document.querySelectorAll('#asGender button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));drawAllStudents();}
 function drawAllStudents(){
   const box=document.getElementById('asList');if(!box)return;
-  const cid=sel('asChurch')||'';
-  const zn=sel('asZone')||'all';
-  const k=_nmKey(_asQ);
-  const filtersApplied=!!cid||_asGender!=='all'||!!k||zn!=='all'||(_faPresenceMatters()&&_faSignedInOnly);
-  let list=_faSignedInFilter(window._allStu||[]);
+  const kept=document.getElementById('asKept');if(kept)kept.innerHTML=_faKeepRowsHtml();
+  const cid=sel('asChurch')||'',zn=sel('asZone')||'all',k=_nmKey(_asQ);
+  const tick=_faPresenceMatters()&&_faSignedInOnly;
+  let list=(window._allStu||[]).slice();
   if(cid)list=list.filter(c=>c.churchId===cid);
   if(_asGender!=='all')list=list.filter(c=>c.gender===_asGender);
   if(k)list=list.filter(c=>_nmKey((c.firstName||'')+' '+(c.lastName||'')).indexOf(k)>=0);
   if(zn!=='all')list=list.filter(c=>c.zone===zn);
-  list.sort((a,b)=>(a.lastName||'').localeCompare(b.lastName||'')||(a.firstName||'').localeCompare(b.firstName||''));
-  box.innerHTML=list.length?list.map(faResultRow).join(''):(filtersApplied?'<p class="note-hint">No one matches these filters.</p>':'<p class="note-hint">No students or leaders found.</p>');
-}
-let _currentStudent=null;
-/* The first-aid detail flow (Student Info + Log action) is painted onto whichever first-aid
-   list screen the user came from — Search OR All Students. Painting into a non-active screen
-   is silently dropped by paint()'s stale-guard, which is why opening a student from All
-   Students previously "did nothing". Derive the origin from the active nav id. */
-function _faScreen(){return _navId==='allstudents'?'allstudents':'search';}
-function _faBackExpr(scr){return scr==='allstudents'?'RENDER.allstudents()':'renderSearchFirstAid()';}
-async function openStudentInfo(id){
-  if(ACTOR&&ACTOR.role==='prayer')return openPrayerInfo(id);
-  const scr=_faScreen();
-  let c;try{c=await api('/campers/'+id);}catch(e){toast(e.message,{error:1});return;}
-  _currentStudent=c;
-  // Leader contacts (the focus) — shown plainly, no mask/reveal (Bug 1 swap, 2026-07-17).
-  // The parent/guardian contact now carries the mask + audited reveal instead (role 'parent').
-  let contacts=[];try{contacts=await api('/search/contacts/'+id);}catch(e){contacts=[];}
-  const leaderContacts=contacts.filter(x=>x.role!=='parent');
-  const parentContact=contacts.find(x=>x.role==='parent');
-  const prim=leaderContacts.find(x=>x.type==='primary');const back=leaderContacts.find(x=>x.type==='backup');
-  // Merge allergy-type dietary items into the clinical alert; keep the rest for the Dietary card.
-  const diet=(c.dietaryRequirements||[]);const otherDiet=diet.filter(d=>!_ALLERGY_RE.test(d));
-  const alert=_medAlertRows(c).length
-    ? _medAlertHtml(c)
-    : `<div class="fa-neutral"><div class="ah">${icSm('check')} No medical conditions recorded</div><div class="fa-calm">Nothing flagged for this student.</div></div>`;
-  /* The clause sits behind a tooltip rather than on the card because a first-aider standing over
-     an injured student needs "Granted / Not granted" in one glance — but when the question is what
-     was actually agreed to, the answer has to be the real wording, not a paraphrase. The text is
-     `_MED_CONSENT_CLAUSE`, shared with the student profile (2026-08-04) so the two cannot drift. */
-  const consentTip=helpTip(_MED_CONSENT_CLAUSE);
-  const consent=c.consentMedical
-    ? `<div class="fa-consent yes">${ic('check')}<div>Emergency medical consent — Granted ${consentTip}<div class="sub">OK to administer first aid</div></div></div>`
-    : `<div class="fa-consent no">${ic('alert')}<div>Emergency medical consent — Not granted ${consentTip}<div class="sub">Reach the leader / parent before treating</div></div></div>`;
-  /* Panadol/ibuprofen/antihistamine "as needed" consent — a separate question from the
-     emergency-medical-treatment consent above (2026-09-16). 'not specified' (no answer on file,
-     incl. every pre-existing registrant) reuses the same cautionary styling as 'no' — a
-     first-aider must check before giving these medications either way — but the pill text
-     still says "Not specified" rather than misrepresenting it as a refusal. */
-  const medsConsent=c.medicationConsent==='yes'
-    ? `<div class="fa-consent yes">${ic('check')}<div>Panadol/Ibuprofen/Antihistamine — Yes<div class="sub">OK to administer as needed</div></div></div>`
-    : c.medicationConsent==='no'
-      ? `<div class="fa-consent no">${ic('alert')}<div>Panadol/Ibuprofen/Antihistamine — No<div class="sub">Do not administer — contact the parent/guardian first</div></div></div>`
-      : `<div class="fa-consent no">${ic('alert')}<div>Panadol/Ibuprofen/Antihistamine — Not specified<div class="sub">No answer on file — contact the parent/guardian before giving these medications</div></div></div>`;
-  const leadBtn=(ct,cls)=>ct?`<div class="who"><span class="nm">${esc(ct.name)}</span><span class="ptag${cls==='sec'?' sec':''}">${cls==='sec'?'Secondary':'Primary'}</span></div>
-      <div class="sub">${esc(c.churchName)} · ${ct.gender==='female'?'Female':'Male'} ${ct.type==='backup'?'backup':'leader'}</div>
-      <a class="btn fa-call" href="tel:${esc(ct.phone)}">${icSm('phone')} ${esc(fmtPhone(ct.phone))}</a>`:'';
-  const leadCard=(prim||back)
-    ? `<div class="fa-lead"><div class="lh">${icSm('phone')} Ministry leader — contact first</div>
-        ${leadBtn(prim,'pri')}${back?`<div style="margin-top:14px">${leadBtn(back,'sec')}</div>`:''}</div>`
-    : `<div class="fa-alert"><div class="ah">${icSm('phone')} No leader contact on file</div><div class="fa-calm" style="color:var(--alert-ink)">Ask admin to add one before relying on this contact.</div></div>`;
-  const medicare=c.hasMedicare?`<div class="card"><div class="lbl" style="margin-top:0">Medicare</div>
-    <div class="kv"><span class="k">Number</span><span class="v" id="mcn" style="cursor:pointer;color:var(--accent)" onclick="revealMedicare('${c.id}')">[tap to show]</span></div>
-    <div class="sub" style="font-size:var(--t-2xs);color:var(--ink-2)">Revealing is recorded: your account, the student's name and the time go into the <b>Sensitive Reveals</b> sheet of the compliance workbook. The number itself is never recorded.</div></div>`:'';
-  const dietCard=otherDiet.length?`<div class="card"><div class="lbl" style="margin-top:0">Dietary (non-allergy)</div>
-    ${otherDiet.map(d=>`<span class="fa-diet">${esc(d)}</span>`).join('')}</div>`:'';
-  const parent=(c.parentGuardianName||parentContact)?`<div class="fa-last">
-    <div class="lbl">Parent / guardian</div>
-    ${c.parentGuardianName?`<div class="kv"><span class="k">${esc(c.parentGuardianName)}${c.parentRelation?' ('+esc(c.parentRelation)+')':''}</span><span class="v"></span></div>`:''}
-    ${parentContact?`<button class="btn fa-parent" onclick="faRevealLeader('${c.id}','${esc(jsq(parentContact.role))}',this)">${icSm('phone')} ${esc(fmtPhone(parentContact.phone))}</button>
-    <div class="sub" style="font-size:var(--t-2xs);color:var(--ink-2);margin-top:4px">Revealing is recorded in the <b>Sensitive Reveals</b> sheet of the compliance workbook — your account, the student's name and the time. The number itself is never recorded.</div>`:''}</div>`:'';
-  paint(scr,`<div style="padding:12px 0 4px 0"><button class="btn ghost sm" onclick="_leaveForm(()=>${_faBackExpr(scr)})">${icSm('arrowl')} Back</button></div>
-    <div class="fa-id">${_faBubble(c)}<div><h2>${esc(c.firstName+' '+c.lastName)}</h2>
-      <div class="meta">${c.kind==='leader'?'Leader':'Student'+(c.grade?' · Grade '+c.grade:'')} · ${esc(c.churchName)} · ${esc(c.zone)} Zone</div>
-      ${CAMP_MODE==='at-camp'?`<span class="fa-status ${c.atCamp?'on':'off'}">${c.atCamp?'On site':'Not on site'}</span>`:''}</div></div>
-    ${alert}${consent}${medsConsent}${leadCard}${medicare}${dietCard}
-    <button class="btn" onclick="openFirstAidLog('${c.id}')">${icSm('plus')} Log first-aid action</button>
-    <div id="faRecent"></div>
-    ${parent}`,'Student Info','');
-  _loadStudentRecent(id);
-}
-// Generic masked-contact reveal for the Student Info card. Despite the name (kept for grep
-// continuity with debug.md), it now reveals the PARENT contact ('parent' role) — the leader
-// contacts are shown plainly since the Bug 1 mask/audit swap (2026-07-17).
-/* The parent/guardian phone cell on a student profile (2026-08-03, owner request).
-   For a CHURCH login the number now arrives masked from the server (see
-   PARENT_PHONE_MASKED_ROLES in camper.controller.ts) and has to be tapped to reveal — the
-   same treatment first aid has had since 2026-07-17, and for the same reason: a parent's
-   number is the most sensitive contact detail on the screen, and a reveal is an auditable
-   event. The server writes a `parent-contact` row to `reveal_audit`, which surfaces as the
-   "Sensitive Reveals" sheet in the compliance workbook.
-   ⚠ Detect the mask by LOOKING FOR THE MASK CHARACTER, not by testing the role. If the
-   server's masking rule changes, a role test here silently starts offering a Reveal button
-   for a number that is already in cleartext (or hiding one that is masked). The rendered
-   value is the source of truth for whether it needs revealing.
-   Once revealed, `faRevealLeader` swaps the button for a `tel:` link, so it is one tap to
-   reveal and one to call — same as first aid. */
-function _parentPhoneCell(p,id){
-  const raw=p.parentPhone||'';
-  if(!raw)return '—';
-  if(raw.indexOf('*')<0)return `<a href="tel:${esc(raw)}" style="color:var(--accent);text-decoration:none">${esc(fmtPhone(raw))}</a>`;
-  return `<button type="button" class="btn ghost sm" style="width:auto;margin:0" onclick="faRevealLeader('${esc(jsq(id))}','parent',this)">${icSm('phone')} ${esc(fmtPhone(raw))} · Reveal</button>`;
-}
-async function faRevealLeader(id,role,btn){
-  try{const ct=await api('/search/contact/'+id+'/'+encodeURIComponent(role)+'?initials='+encodeURIComponent(LEADER_INITIALS));
-    /* Item 6 (2026-07-31): the revealed number is now DIALLABLE, not just readable. This is the
-       exact case the owner reported — first aid taps to reveal a parent's number while standing
-       over an injured student, and then has to retype ten digits into the phone app by hand.
-       The reveal control is a <button> (it has to be, the reveal is a POST-like audited action),
-       so it is REPLACED with an <a href="tel:"> once the number is known rather than trying to
-       make one element be both. iOS still shows its own confirm sheet before dialling. */
-    if(btn){
-      const link=document.createElement('a');
-      link.className=btn.className.replace(/fa-parent/,'fa-parent').trim();
-      link.href='tel:'+ct.phone;
-      link.innerHTML=`${icSm('phone')} ${esc(fmtPhone(ct.phone))}`;
-      link.setAttribute('aria-label','Call '+ct.name);
-      btn.replaceWith(link);
-    }
-    toast(ct.name+': '+fmtPhone(ct.phone));
-  }catch(e){toast(e.message,{error:1});}
-}
-async function _loadStudentRecent(id){
-  const box=document.getElementById('faRecent');if(!box)return;
-  /* Every first-aid log for this student, in full: time, what happened, treatment, who
-     (2026-09-28). Was the 4 newest, problem only, from a 50-record camp-wide window — an
-     older log for this student silently dropped off once the camp passed 50 logs. */
-  let recs=[];try{recs=await api('/notes/firstaid?limit=250');}catch(e){return;}
-  const mine=_faGroup((recs||[]).filter(n=>n.camperId===id));
-  if(!mine.length){box.innerHTML='';return;}
-  box.innerHTML=`<div class="lbl" style="margin-top:18px">First-aid logs · this student (${mine.filter(g=>!g.orphan).length})</div>
-    <div class="card">${mine.map(g=>{const n=g.n;if(g.orphan)return _faOrphanHtml(n,'');
-    const p=_faParse(n.body);const legacy=!p.problem&&!p.treatment;return `<div class="fa-rec">
-    <div class="top"><span class="tm" style="margin-left:0">${dtFmt(n.createdAt)}</span></div>
-    ${p.problem||legacy?`<div class="ln"><b>What happened:</b> ${esc(p.problem||n.body)}</div>`:''}
-    ${p.treatment?`<div class="ln"><b>Treatment:</b> ${esc(p.treatment)}</div>`:''}
-    <div class="ln"><b>By:</b> ${esc(p.firstAider||n.authorName||'')}${p.broughtBy?' · brought by '+esc(p.broughtBy):''}</div>
-    ${_faAmendsHtml(g)}${_faAmendBtn(n,'info')}</div>`;}).join('')}</div>`;
+  const byName=(a,b)=>(a.lastName||'').localeCompare(b.lastName||'')||(a.firstName||'').localeCompare(b.firstName||'');
+  const on=list.filter(c=>c.atCamp).sort(byName),off=list.filter(c=>!c.atCamp).sort(byName);
+  const rows=a=>a.map(faResultRow).join('');
+  if(!_faPresenceMatters()){box.innerHTML=list.length?rows(list.sort(byName)):'<p class="note-hint">No one matches.</p>';return;}
+  if(!tick){box.innerHTML=list.length?rows(on)+rows(off):'<p class="note-hint">No one matches.</p>';return;}
+  const more=off.length&&!_stuShowOff?`<p class="note-hint">${off.length} more not on site · <button type="button" class="linkbtn" onclick="_stuShowOff=true;drawAllStudents()">Show</button></p>`:'';
+  box.innerHTML=(on.length?rows(on):off.length?'<p class="note-hint">No one on site matches.</p>':'<p class="note-hint">No one matches.</p>')+(_stuShowOff?rows(off):more);
 }
 async function revealMedicare(id){
   const el=document.getElementById('mcn');
@@ -4853,76 +4620,107 @@ function _faOrphanHtml(n,nameHtml){const p=_faParse(n.body);return `<div class="
     <div class="ln">${esc(p.amendment)}</div>
     <div class="sub" style="color:var(--ink-2);margin-top:3px">By ${esc(p.firstAider||n.authorName||'')} · amends an earlier record not shown here</div></div>`;}
 // First-aid login ONLY (owner, 2026-09-29) — even though Records/Student Info are firstAid-only screens.
-function _faAmendBtn(n,from){if(!ACTOR||ACTOR.role!=='firstAid')return '';return `<div style="margin-top:8px"><button class="btn ghost sm" onclick="openFaAmend('${n.id}','${from}')">${icSm('plus')} Add amendment</button></div>`;}
-function openFaAmend(origId,from){
+function _faAmendBtn(n){if(!ACTOR||ACTOR.role!=='firstAid')return '';return `<div style="margin-top:8px"><button class="btn ghost sm" onclick="openFaAmend('${n.id}')">${icSm('plus')} Add amendment</button></div>`;}
+function openFaAmend(origId){
   if(!ACTOR||ACTOR.role!=='firstAid')return;
-  const n=(window._faNoteById||{})[origId];if(!n){toast('Record not found — reload and try again');return;}
+  const n=(window._faNoteById||{})[origId];if(!n){toast('Record not found. Reload and try again.');return;}
   const p=_faParse(n.body);
-  const back=from==='records'?`RENDER.records()`:`openStudentInfo('${n.camperId}')`;
-  const scr=from==='records'?'records':_faScreen();
-  paint(scr,`<div style="padding:12px 0 4px 0"><button class="btn ghost sm" onclick="_leaveForm(()=>${back})">${icSm('arrowl')} Back</button></div>
-    <div class="card">
+  paint(_personForm(()=>openFaAmend(origId)),`<div class="card">
       <div class="lbl" style="margin-top:0">Original record · ${dtFmt(n.createdAt)}</div>
       ${p.problem?`<div class="ln"><b>What happened:</b> ${esc(p.problem)}</div>`:''}
       ${p.treatment?`<div class="ln"><b>Treatment:</b> ${esc(p.treatment)}</div>`:''}
       ${!p.problem&&!p.treatment?`<div class="ln">${esc(n.body)}</div>`:''}
       <label class="lbl" style="margin-top:12px">Amendment</label>
-      <textarea id="faAmendTx" class="fld" style="min-height:84px" maxlength="1500" placeholder="What needs correcting or adding? e.g. Ice pack was 20 min, not 15. Parent called at 3:10pm."></textarea>
+      <textarea id="faAmendTx" class="fld" style="min-height:84px" maxlength="1500" oninput="errLine(this,'')" onkeydown="_ctrlEnter(event,'faAmendSave')" placeholder="What needs correcting or adding? e.g. Ice pack was 20 min, not 15. Parent called at 3:10pm."></textarea>
       <label class="lbl" style="margin-top:12px">First-aider <span style="color:var(--bad)">*</span></label>
-      <input id="faAmendWho" class="fld" value="${esc(LAST_LEADER||'')}" placeholder="Who is adding this amendment">
+      <input id="faAmendWho" class="fld" value="${esc(LAST_LEADER||'')}" oninput="errLine(this,'')" placeholder="Who is adding this amendment">
       <p class="sub" style="font-size:var(--t-2xs);color:var(--ink-2);margin-top:6px">The original record is kept unchanged. Time and login account are recorded automatically.</p>
     </div>
-    <button class="btn" id="faAmendSave" onclick="saveFaAmend('${origId}','${from}')">${icSm('check')} Save amendment</button>`,'Add amendment','');
+    <button class="btn" id="faAmendSave" onclick="saveFaAmend('${origId}')">${icSm('check')} Save amendment</button>`,'Add amendment','');
 }
-async function saveFaAmend(origId,from){
+async function saveFaAmend(origId){
   const n=(window._faNoteById||{})[origId];if(!n)return;
   // One line each: the body is line-labelled, so a newline in the text would break _faParse.
   const tx=val('faAmendTx').replace(/\s*\n\s*/g,' ').trim(),who=val('faAmendWho').replace(/\s*\n\s*/g,' ').trim();
-  if(!tx){toast('Describe the amendment');return;}
-  if(!who){toast('Enter the first-aider name');return;}
+  const eT=document.getElementById('faAmendTx'),eW=document.getElementById('faAmendWho');errLine(eT,'');errLine(eW,'');
+  if(!tx){errLine(eT,'Describe the amendment.');eT.focus();return;}
+  if(!who){errLine(eW,"Add the first-aider's name.");eW.focus();return;}
   LAST_LEADER=who;
-  const btn=document.getElementById('faAmendSave');if(btn){btn.disabled=true;btn.textContent='Saving…';}
-  try{
-    await api('/notes',{method:'POST',body:{camperId:n.camperId,category:'firstaid',body:`Amends: ${origId}\nAmendment: ${tx}\nFirst-aider: ${who}`}});
-    toast('Amendment saved');
-    if(from==='records')await RENDER.records();else await openStudentInfo(n.camperId);
-  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save amendment`;}}
+  await busy(document.getElementById('faAmendSave'),'Saving…',async()=>{
+    try{
+      const saved=await api('/notes',{method:'POST',body:{camperId:n.camperId,category:'firstaid',body:`Amends: ${origId}\nAmendment: ${tx}\nFirst-aider: ${who}`}});
+      toast('Saved');_personNoteAdded(saved);await _formDone();
+    }catch(e){toast(e.message,{error:1});}
+  });
 }
 /* ── Log a first-aid action ─────────────────────────────────────────────────── */
+/* L4.6 (EST-9 B, IA-15): a log that fails to send stays on THIS phone (localStorage, keyed by login,
+   one per student: the four typed fields, the name and the time, nothing else). It is sent only when
+   the first aider taps Send: nothing here retries by itself, and nothing outside saveFirstAidLog reads
+   it. Cleared after a good send, by Discard and in leave('logout'); kept through an expired session.
+   ponytail: a resend can duplicate when the first post arrived and only the reply was lost (IA-19);
+   a client id on the note would fix it and needs a server change (docs/PLANNED-IMPROVEMENTS.md). */
+function _faKeepKey(){return 'ycp_fa_unsent_'+((ACTOR&&(ACTOR.username||ACTOR.id))||'');}
+function _faKeepAll(key=_faKeepKey()){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(_){return {};}}
+function _faKeepPut(id,d,key=_faKeepKey()){ // key: taken before a send, so leave('expired') cannot move it
+  if(key==='ycp_fa_unsent_')return; // no login: never write a key nobody reads or removes
+  const a=_faKeepAll(key);if(d)a[id]=d;else delete a[id];
+  try{if(Object.keys(a).length)localStorage.setItem(key,JSON.stringify(a));else localStorage.removeItem(key);}catch(_){}
+}
+const _faKeepGet=id=>ACTOR&&ACTOR.role==='firstAid'?_faKeepAll()[id]||null:null;
+function _faKeepRowsHtml(){ // the Students list: one line per kept log, drawn from storage with no call
+  if(!ACTOR||ACTOR.role!=='firstAid')return '';
+  return Object.entries(_faKeepAll()).map(([id,d])=>'<p class="pline"><span class="sdot warn"></span> Log for '+esc(d.name||'a student')+' not sent · <button type="button" class="linkbtn" onclick="openPerson(&#39;'+esc(jsq(id))+'&#39;)">Open</button></p>').join('');
+}
+const _faKeptHtml=(id,why)=>_faKeepGet(id)?'<p class="pline"><span class="sdot warn"></span> Not sent. Kept on this phone.</p>'+(why?'<p class="sub">'+esc(why)+'</p>':'')+'<button type="button" class="linkbtn" onclick="faKeptDiscard(&#39;'+esc(jsq(id))+'&#39;)">Discard</button>':'';
+function _faKeepForm(id){const o=_faKeepAll()[id]||{},c=_personCur&&_personCur.id===id&&_personCur.p;
+  return {name:(c?_pName(c):o.name)||'',problem:val('faProblem'),treatment:val('faTreatment'),who:val('faWho'),brought:val('faBrought'),at:o.at||Date.now()};}
+function _faTyped(id,el){errLine(el,'');if(_faKeepGet(id))_faKeepPut(id,_faKeepForm(id));} // an edit after a failure survives too
+async function faKeptDiscard(id){
+  if(!await confirmSheet({title:'Discard this log?',confirmLabel:'Discard',danger:true}))return;
+  _faKeepPut(id,null);openFirstAidLog(id);
+}
+// PE-Q7: one line above the form, so the medical alert and the consent are not lost behind it.
+const _faFormStrip=c=>'<p class="pform-strip">'+esc([..._medAlertRows(c).map(r=>r.b),c.consentMedical?'Medical consent ✓':'Medical consent: Not granted'].join(' · '))+'</p>';
 function openFirstAidLog(id){
-  const c=_currentStudent&&_currentStudent.id===id?_currentStudent:null;
+  const c=_personCur&&_personCur.id===id?_personCur.p:null,k=_faKeepGet(id),kd=k?' data-kept="1"':'';
   const who=c?esc(c.firstName+' '+c.lastName):'student';
-  // The log form is a transient view painted onto the active first-aid screen (Search or All
-  // Students — same pattern as Student Info); the in-content Back button returns to Student Info.
-  paint(_faScreen(),`<div style="padding:12px 0 4px 0"><button class="btn ghost sm" onclick="_leaveForm(()=>openStudentInfo('${id}'))">${icSm('arrowl')} Back</button></div>
-    <div class="card">
-      ${c?`<div class="fa-id" style="margin-bottom:8px">${_faBubble(c)}<div><h2 style="font-size:var(--t-h3)">${who}</h2><div class="meta">${c.kind==='leader'?'Leader':'Student'+(c.grade?' · Grade '+c.grade:'')} · ${esc(c.churchName)}</div></div></div>`:''}
+  paint(_personForm(()=>openFirstAidLog(id)),`<div class="card">
+      ${c?`<div class="pform-hd"><h2>${who}</h2><div class="meta">${c.kind==='leader'?'Leader':'Student'+(c.grade?' · Grade '+c.grade:'')} · ${esc(c.churchName)}</div></div>${_faFormStrip(c)}`:''}
       <label class="lbl" style="margin-top:4px">What happened?</label>
-      <textarea id="faProblem" class="fld" style="min-height:84px" placeholder="e.g. Slipped on the court, knock to the left knee, no loss of consciousness…"></textarea>
+      <textarea id="faProblem" class="fld" style="min-height:84px"${kd} oninput="_faTyped('${esc(jsq(id))}',this)" onkeydown="_ctrlEnter(event,'faSave')" placeholder="e.g. Slipped on the court, knock to the left knee, no loss of consciousness…">${esc(k?k.problem:'')}</textarea>
       <label class="lbl" style="margin-top:12px">What treatment was given?</label>
-      <textarea id="faTreatment" class="fld" style="min-height:84px" placeholder="e.g. Ice pack 15 min, cleaned graze, dressed, monitored…"></textarea>
+      <textarea id="faTreatment" class="fld" style="min-height:84px"${kd} oninput="_faTyped('${esc(jsq(id))}',this)" onkeydown="_ctrlEnter(event,'faSave')" placeholder="e.g. Ice pack 15 min, cleaned graze, dressed, monitored…">${esc(k?k.treatment:'')}</textarea>
       <div class="fa-form2" style="margin-top:6px">
         <div><label class="lbl">First-aider <span style="color:var(--bad)">*</span></label>
-          <input id="faWho" class="fld" value="${esc(LAST_LEADER||'')}" placeholder="Who is treating"></div>
+          <input id="faWho" class="fld" value="${esc((k&&k.who)||LAST_LEADER||'')}" oninput="_faTyped('${esc(jsq(id))}',this)" placeholder="Who is treating"></div>
         <div><label class="lbl">Leader who brought them</label>
-          <input id="faBrought" class="fld" placeholder="Optional"></div>
+          <input id="faBrought" class="fld" value="${esc(k?k.brought:'')}" oninput="_faTyped('${esc(jsq(id))}',this)" placeholder="Optional"></div>
       </div>
       <p class="sub" style="font-size:var(--t-2xs);color:var(--ink-2);margin-top:6px">Time and login account are recorded automatically.</p>
     </div>
-    <button class="btn" id="faSave" onclick="saveFirstAidLog('${id}')">${icSm('check')} Save log</button>`,'Log action','');
+    <button class="btn" id="faSave" onclick="saveFirstAidLog('${esc(jsq(id))}')">${icSm('check')} ${k?'Send':'Save log'}</button>
+    <div id="faKept">${_faKeptHtml(id)}</div>`,'Log first-aid action','');
 }
 async function saveFirstAidLog(id){
+  const btn=document.getElementById('faSave');if(!btn||btn.disabled)return; // a second tap or Ctrl/Cmd+Enter while sending
   const problem=val('faProblem'),treatment=val('faTreatment'),who=val('faWho'),brought=val('faBrought');
-  if(!problem&&!treatment){toast('Describe what happened or the treatment given');return;}
-  if(!who){toast('Enter the first-aider name');return;}
+  const eP=document.getElementById('faProblem'),eW=document.getElementById('faWho');errLine(eP,'');errLine(eW,'');
+  if(!problem&&!treatment){errLine(eP,'Describe what happened or the treatment given.');eP.focus();return;}
+  if(!who){errLine(eW,"Add the first-aider's name.");eW.focus();return;}
   LAST_LEADER=who;
   const body=`Problem: ${problem}\nTreatment: ${treatment}\nFirst-aider: ${who}`+(brought?`\nBrought by: ${brought}`:'');
-  const btn=document.getElementById('faSave');if(btn){btn.disabled=true;btn.textContent='Saving…';}
-  try{
-    await api('/notes',{method:'POST',body:{camperId:id,category:'firstaid',body}});
-    toast('Log saved');
-    await openStudentInfo(id);
-  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save log`;}}
+  // Before the await: a 401 runs leave('expired') first, which empties the form and drops ACTOR (IA-15 keeps the log).
+  const key=_faKeepKey(),form=_faKeepForm(id);let saved=null,why='';
+  await busy(btn,'Sending…',async()=>{
+    try{saved=await api('/notes',{method:'POST',body:{camperId:id,category:'firstaid',body}});_faKeepPut(id,null,key);}
+    catch(e){why=e.message||'';_faKeepPut(id,form,key);}
+  });
+  if(saved){toast('Saved');_personNoteAdded(saved);await _formDone();_scrollToNewNote();return;}
+  if(!btn.isConnected)return; // the session ended: kept for this login, nothing left to draw on
+  // Not sent: the form stays as typed, the text is kept, and the button now says Send (a tap, never a retry timer).
+  document.querySelectorAll('#faProblem,#faTreatment').forEach(t=>t.setAttribute('data-kept','1'));
+  btn.innerHTML=icSm('check')+' Send';document.getElementById('faKept').innerHTML=_faKeptHtml(id,why);
 }
 /* ── First-aid Records tab (the first-aider's logged actions) ─────────────────── */
 let _faRecFilter='today';
@@ -4990,98 +4788,47 @@ function drawFaRecords(){
     ${p.problem?`<div class="ln"><b>Problem:</b> ${esc(p.problem)}</div>`:''}
     ${p.treatment?`<div class="ln tx"><b>Treatment:</b> ${esc(p.treatment)}</div>`:''}
     <div class="sub" style="color:var(--ink-2);margin-top:3px">${esc(p.firstAider||x.n.authorName||'')}${p.broughtBy?' · brought by '+esc(p.broughtBy):''}</div>
-    ${_faAmendsHtml(x.g)}${_faAmendBtn(x.n,'records')}</div>`;}).join('')}</div>`
+    ${_faAmendsHtml(x.g)}${_faAmendBtn(x.n)}</div>`;}).join('')}</div>`
     :emptyState('note',_faRecFilter==='today'?'No actions logged today.':_faRecFilter==='all'?'No actions logged yet.':'No actions logged on '+((_faDayOpts().find(o=>o.v===_faRecFilter)||{}).l||_faRecFilter)+'.');
 }
 
 /* ── Prayer team (2026-10) ──────────────────────────────────────────────────────
-   Shares the first-aid screens (search / allstudents / records). Student card = leader to contact
+   Shares the first-aid screens (Students / records). Student card = leader to contact
    first, then EVERY note on the student (first-aid logs, leaders' notes, sensitive notes, prayer
    records), then a muted medical/dietary card. Deliberately NO consents, Medicare or parent/guardian
    contact (owner decision: UI-only hiding). A prayer record is POST /notes category 'prayer'; the
    server forces it sensitive. Body = "Recorded by: <name>\n<text>". */
-async function openPrayerInfo(id){
-  const scr=_faScreen();
-  let c;try{c=await api('/campers/'+id);}catch(e){toast(e.message,{error:1});return;}
-  _currentStudent=c;
-  let contacts=[];try{contacts=await api('/search/contacts/'+id);}catch(e){contacts=[];}
-  const leaders=contacts.filter(x=>x.role!=='parent');
-  const prim=leaders.find(x=>x.type==='primary'),back=leaders.find(x=>x.type==='backup');
-  const leadBtn=(ct,sec)=>ct?`<div class="who"><span class="nm">${esc(ct.name)}</span><span class="ptag${sec?' sec':''}">${sec?'Secondary':'Primary'}</span></div>
-      <div class="sub">${esc(c.churchName)} · ${ct.gender==='female'?'Female':'Male'} ${ct.type==='backup'?'backup':'leader'}</div>
-      <a class="btn fa-call" href="tel:${esc(ct.phone)}">${icSm('phone')} ${esc(fmtPhone(ct.phone))}</a>`:'';
-  const leadCard=(prim||back)
-    ? `<div class="fa-lead"><div class="lh">${icSm('phone')} Leader to contact</div>${leadBtn(prim,false)}${back?`<div style="margin-top:14px">${leadBtn(back,true)}</div>`:''}</div>`
-    : `<div class="fa-alert"><div class="ah">${icSm('phone')} No leader contact on file</div><div class="fa-calm" style="color:var(--alert-ink)">Ask a director or admin who to contact.</div></div>`;
-  const med=[...(c.medicalConditions||[]),...(c.otherMedications?[c.otherMedications]:[])];
-  const diet=c.dietaryRequirements||[];
-  const medCard=(med.length||diet.length)?`<div class="card"><div class="lbl" style="margin-top:0">Medical &amp; dietary</div>
-    ${med.map(m=>`<div class="sub" style="color:var(--ink-2)">${esc(m)}</div>`).join('')}
-    ${diet.map(d=>`<span class="fa-diet">${esc(d)}</span>`).join('')}</div>`:'';
-  paint(scr,`<div style="padding:12px 0 4px 0"><button class="btn ghost sm" onclick="_leaveForm(()=>${_faBackExpr(scr)})">${icSm('arrowl')} Back</button></div>
-    <div class="fa-id">${_faBubble(c)}<div><h2>${esc(c.firstName+' '+c.lastName)}</h2>
-      <div class="meta">${c.kind==='leader'?'Leader':'Student'+(c.grade?' · Grade '+c.grade:'')} · ${esc(c.churchName)} · ${esc(c.zone)} Zone</div>
-      ${CAMP_MODE==='at-camp'?`<span class="fa-status ${c.atCamp?'on':'off'}">${c.atCamp?'On site':'Not on site'}</span>`:''}</div></div>
-    ${leadCard}
-    <button class="btn" onclick="openPrayerLog('${c.id}')">${icSm('plus')} Record prayer / disclosure</button>
-    <div id="prNotes"></div>
-    ${medCard}`,'Student Info','');
-  _loadPrayerNotes(id);
-}
-async function _loadPrayerNotes(id){
-  const box=document.getElementById('prNotes');if(!box)return;
-  let notes=[];try{notes=await api('/notes/camper/'+id);}catch(e){box.innerHTML='<p class="note-hint">Could not load notes.</p>';return;}
-  notes=(notes||[]).slice();
-  const tag=n=>{const c=n.category||'note';
-    if(c==='firstaid')return '<span class="pill amb">First-aid</span>';
-    if(c==='testimony')return '<span class="pill info">Testimony</span>';
-    return n.sensitive?`<span class="pill warn">${icSm('alert')} Sensitive note</span>`:'<span class="pill ok">Leader note</span>';};
-  // Prayer records are grouped like first-aid (_faGroup): amendments nest under their original
-  // instead of appearing as their own top-level item. Every other note type is unchanged.
-  const otherNotes=notes.filter(n=>(n.category||'')!=='prayer');
-  const prayerGroups=_faGroup(notes.filter(n=>(n.category||'')==='prayer'));
-  const items=[
-    ...otherNotes.map(n=>({date:n.createdAt,html:`<div class="noteitem">${tag(n)}<div style="white-space:pre-wrap;margin-top:4px">${esc(n.body)}</div><div class="meta">${esc(n.authorName||'')} · ${dtFmt(n.createdAt)}</div></div>`})),
-    ...prayerGroups.map(g=>({date:g.n.createdAt,html:g.orphan?_prOrphanCardHtml(g.n):_prCardHtml(g)})),
-  ].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  box.innerHTML=`<div class="lbl" style="margin-top:18px">Notes on this student (${notes.length})</div>`+
-    (items.length?`<div class="card">${items.map(x=>x.html).join('')}</div>`
-      :'<p class="note-hint">No notes recorded for this student yet.</p>');
-}
 function _prCardHtml(g){const n=g.n,p=_prParse(n.body);
-  return `<div class="noteitem"><span class="pill warn">${icSm('alert')} Prayer</span>
+  return `<div class="noteitem"><span class="pill pray">Prayer</span>
     <div style="white-space:pre-wrap;margin-top:4px">${esc(p.text)}</div>
     <div class="meta">Recorded by ${esc(p.by||n.authorName||'')} · ${dtFmt(n.createdAt)}</div>
-    ${_prAmendsHtml(g)}${_prAmendBtn(n,'card')}</div>`;}
+    ${_prAmendsHtml(g)}${_prAmendBtn(n)}</div>`;}
 function _prOrphanCardHtml(n){const p=_prParse(n.body);
   return `<div class="noteitem"><span class="pill amb">Amendment</span>
     <div style="white-space:pre-wrap;margin-top:4px">${esc(p.text)}</div>
     <div class="meta">By ${esc(p.by||n.authorName||'')} · ${dtFmt(n.createdAt)} · amends an earlier record not shown here</div></div>`;}
 function openPrayerLog(id){
-  const c=_currentStudent&&_currentStudent.id===id?_currentStudent:null;
-  paint(_faScreen(),`<div style="padding:12px 0 4px 0"><button class="btn ghost sm" onclick="_leaveForm(()=>openStudentInfo('${id}'))">${icSm('arrowl')} Back</button></div>
-    <div class="card">
-      ${c?`<div class="fa-id" style="margin-bottom:8px">${_faBubble(c)}<div><h2 style="font-size:var(--t-h3)">${esc(c.firstName+' '+c.lastName)}</h2><div class="meta">${esc(c.churchName)}</div></div></div>`:''}
+  const c=_personCur&&_personCur.id===id?_personCur.p:null;
+  paint(_personForm(()=>openPrayerLog(id)),`<div class="card">
+      ${c?`<div class="pform-hd"><h2>${esc(c.firstName+' '+c.lastName)}</h2><div class="meta">${esc(c.churchName)}</div></div>`:''}
       <label class="lbl" style="margin-top:4px">Who's filling this out? <span style="color:var(--bad)">*</span></label>
-      <input id="prWho" class="fld" maxlength="80" value="${esc(LAST_LEADER||'')}" placeholder="Your name">
+      <input id="prWho" class="fld" maxlength="80" value="${esc(LAST_LEADER||'')}" oninput="errLine(this,'')" placeholder="Your name">
       <label class="lbl" style="margin-top:12px">What was shared / prayed for <span style="color:var(--bad)">*</span></label>
-      <textarea id="prBody" class="fld" style="min-height:140px" maxlength="1900" placeholder="What was disclosed or prayed for, and anything that may need a child-safety follow-up…"></textarea>
-      <p class="sub" style="font-size:var(--t-2xs);color:var(--ink-2);margin-top:6px">Saved as a sensitive record — hidden from church logins; zone leaders, directors, admins and the prayer team can read it. Time and login account are recorded automatically.</p>
+      <textarea id="prBody" class="fld" style="min-height:140px" maxlength="1900" oninput="errLine(this,'')" onkeydown="_ctrlEnter(event,'prSave')" placeholder="What was disclosed or prayed for, and anything that may need a child-safety follow-up…"></textarea>
+      <p class="sub" style="font-size:var(--t-2xs);color:var(--ink-2);margin-top:6px">Saved as a sensitive record. Hidden from church logins; zone leaders, directors, admins and the prayer team can read it. Time and login account are recorded automatically.</p>
     </div>
-    <button class="btn" id="prSave" onclick="savePrayerLog('${id}')">${icSm('check')} Save record</button>`,'Record prayer','');
+    <button class="btn" id="prSave" onclick="savePrayerLog('${esc(jsq(id))}')">${icSm('check')} Save record</button>`,'Record prayer','');
 }
 async function savePrayerLog(id){
-  const who=val('prWho'),text=val('prBody');
-  if(!who){toast("Enter who's filling this out");return;}
-  if(!text){toast('Write what was shared or prayed for');return;}
+  const who=val('prWho'),text=val('prBody'),eW=document.getElementById('prWho'),eB=document.getElementById('prBody');errLine(eW,'');errLine(eB,'');
+  if(!who){errLine(eW,"Add who's filling this out.");eW.focus();return;}
+  if(!text){errLine(eB,'Write what was shared or prayed for.');eB.focus();return;}
   LAST_LEADER=who;
   const body='Recorded by: '+who+'\n'+text;
-  const btn=document.getElementById('prSave');if(btn){btn.disabled=true;btn.textContent='Saving…';}
-  try{
-    await api('/notes',{method:'POST',body:{camperId:id,category:'prayer',body}});
-    toast('Record saved');
-    await openStudentInfo(id);
-  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save record`;}}
+  await busy(document.getElementById('prSave'),'Saving…',async()=>{
+    try{const saved=await api('/notes',{method:'POST',body:{camperId:id,category:'prayer',body}});toast('Saved');_personNoteAdded(saved);await _formDone();_scrollToNewNote();}
+    catch(e){toast(e.message,{error:1});}
+  });
 }
 let _prRecFilter='today';
 async function renderPrayerRecords(){
@@ -5110,10 +4857,10 @@ function drawPrayerRecords(){
     if(x.g.orphan)return _prOrphanHtml(x.g.n,`<span class="nm">${esc(x.name||'Student')}</span>`);
     const p=_prParse(x.g.n.body);
     return `<div class="fa-rec">
-    <div class="top"><span class="nm">${esc(x.name)}</span><span class="pill warn">Prayer</span><span class="tm">${dtFmt(x.g.n.createdAt)}</span></div>
+    <div class="top"><span class="nm">${esc(x.name)}</span><span class="pill pray">Prayer</span><span class="tm">${dtFmt(x.g.n.createdAt)}</span></div>
     <div class="ln" style="white-space:pre-wrap">${esc(p.text)}</div>
     <div class="sub" style="color:var(--ink-2);margin-top:3px">Recorded by ${esc(p.by||x.g.n.authorName||'')}</div>
-    ${_prAmendsHtml(x.g)}${_prAmendBtn(x.g.n,'records')}</div>`;}).join('')}</div>`
+    ${_prAmendsHtml(x.g)}${_prAmendBtn(x.g.n)}</div>`;}).join('')}</div>`
     :emptyState('note',_prRecFilter==='today'?'No prayer records today.':'No prayer records for this filter.');
 }
 /* ── Prayer AMENDMENTS (2026-10-03) ─────────────────────────────────────────────
@@ -5142,45 +4889,40 @@ function _prOrphanHtml(n,nameHtml){const p=_prParse(n.body);return `<div class="
     <div class="top">${nameHtml}<span class="pill amb">Amendment</span><span class="tm">${dtFmt(n.createdAt)}</span></div>
     <div class="ln">${esc(p.text)}</div>
     <div class="sub" style="color:var(--ink-2);margin-top:3px">By ${esc(p.by||n.authorName||'')} · amends an earlier record not shown here</div></div>`;}
-function _prAmendBtn(n,from){if(!_prCanAmend())return '';return `<div style="margin-top:8px"><button class="btn ghost sm" onclick="openPrayerAmend('${n.id}','${from}')">${icSm('plus')} Add amendment</button></div>`;}
-function openPrayerAmend(origId,from){
+function _prAmendBtn(n){if(!_prCanAmend())return '';return `<div style="margin-top:8px"><button class="btn ghost sm" onclick="openPrayerAmend('${n.id}')">${icSm('plus')} Add amendment</button></div>`;}
+function openPrayerAmend(origId){
   if(!_prCanAmend())return;
-  const n=_prNoteById(origId);if(!n){toast('Record not found — reload and try again');return;}
+  const n=_prNoteById(origId);if(!n){toast('Record not found. Reload and try again.');return;}
   const p=_prParse(n.body);
-  const back=from==='records'?`RENDER.records()`:from==='notes'?`RENDER.notes()`:`openStudentInfo('${n.camperId}')`;
-  const scr=from==='card'?_faScreen():from;
-  paint(scr,`<div style="padding:12px 0 4px 0"><button class="btn ghost sm" onclick="_leaveForm(()=>${back})">${icSm('arrowl')} Back</button></div>
-    <div class="card">
+  paint(_personForm(()=>openPrayerAmend(origId)),`<div class="card">
       <div class="lbl" style="margin-top:0">Original record · ${dtFmt(n.createdAt)}</div>
       <div class="sub" style="color:var(--ink-2)">Recorded by ${esc(p.by||n.authorName||'')}</div>
       <div class="ln" style="white-space:pre-wrap">${esc(p.text)}</div>
       <label class="lbl" style="margin-top:12px">Who's filling this out? <span style="color:var(--bad)">*</span></label>
-      <input id="prAmendWho" class="fld" maxlength="80" value="${esc(LAST_LEADER||'')}" placeholder="Your name">
+      <input id="prAmendWho" class="fld" maxlength="80" value="${esc(LAST_LEADER||'')}" oninput="errLine(this,'')" placeholder="Your name">
       <label class="lbl" style="margin-top:12px">Amendment</label>
-      <textarea id="prAmendTx" class="fld" style="min-height:120px" maxlength="1800" placeholder="What needs correcting or adding?"></textarea>
+      <textarea id="prAmendTx" class="fld" style="min-height:120px" maxlength="1800" oninput="errLine(this,'')" onkeydown="_ctrlEnter(event,'prAmendSave')" placeholder="What needs correcting or adding?"></textarea>
       <p class="sub" style="font-size:var(--t-2xs);color:var(--ink-2);margin-top:6px">The original record is kept unchanged. Time and login account are recorded automatically.</p>
     </div>
-    <button class="btn" id="prAmendSave" onclick="savePrayerAmend('${origId}','${from}')">${icSm('check')} Save amendment</button>`,'Add amendment','');
+    <button class="btn" id="prAmendSave" onclick="savePrayerAmend('${origId}')">${icSm('check')} Save amendment</button>`,'Add amendment','');
 }
-async function savePrayerAmend(origId,from){
+async function savePrayerAmend(origId){
   const n=_prNoteById(origId);if(!n)return;
-  const who=val('prAmendWho').replace(/\s*\n\s*/g,' ').trim(),text=val('prAmendTx');
-  if(!who){toast("Enter who's filling this out");return;}
-  if(!text){toast('Describe the amendment');return;}
+  const who=val('prAmendWho').replace(/\s*\n\s*/g,' ').trim(),text=val('prAmendTx'),eW=document.getElementById('prAmendWho'),eT=document.getElementById('prAmendTx');errLine(eW,'');errLine(eT,'');
+  if(!who){errLine(eW,"Add who's filling this out.");eW.focus();return;}
+  if(!text){errLine(eT,'Describe the amendment.');eT.focus();return;}
   LAST_LEADER=who;
-  const btn=document.getElementById('prAmendSave');if(btn){btn.disabled=true;btn.textContent='Saving…';}
-  try{
-    await api('/notes',{method:'POST',body:{camperId:n.camperId,category:'prayer',body:`Amends: ${origId}\nRecorded by: ${who}\n${text}`}});
-    toast('Amendment saved');
-    if(from==='records')await RENDER.records();
-    else if(from==='notes')await RENDER.notes();
-    else await openStudentInfo(n.camperId);
-  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save amendment`;}}
+  await busy(document.getElementById('prAmendSave'),'Saving…',async()=>{
+    try{
+      const saved=await api('/notes',{method:'POST',body:{camperId:n.camperId,category:'prayer',body:`Amends: ${origId}\nRecorded by: ${who}\n${text}`}});
+      toast('Saved');_personNoteAdded(saved);await _formDone();
+    }catch(e){toast(e.message,{error:1});}
+  });
 }
 
 /* ===== SEARCH ===== */
 RENDER.search=function(){
-  if(ACTOR&&(ACTOR.role==='firstAid'||ACTOR.role==='prayer')){renderSearchFirstAid();return;}
+  if(ACTOR&&(ACTOR.role==='firstAid'||ACTOR.role==='prayer')){return renderCareStudents();}
   _renderOtherChurches('search');
 };
 // Camp-wide contact lookup (masked leader phone reveal) rendered into `screenId`.
@@ -5202,7 +4944,7 @@ async function _renderStudentsBody(){
   const host=document.getElementById('studentsBody');
   if(!host)return;
   if(STUDENTS_SUB==='others'){
-    host.innerHTML=`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">Find any student — all churches</span>${helpTip('Search any student across every church by name to reach their church leaders. Medical &amp; dietary details for other churches are hidden.')}</div><div class="search"><span>${ic('search')}</span><input id="q" placeholder="Type a student's name…" oninput="doSearch(this.value)"></div><div id="results"><p class="note-hint">Type a name to find any student across all churches and reveal their leaders' contacts.</p></div>`;
+    host.innerHTML=`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">Find any student — all churches</span>${helpTip('Search any student across every church by name to reach their church leaders. Medical & dietary details for other churches are hidden.')}</div><div class="search"><span>${ic('search')}</span><input id="q" placeholder="Type a student's name…" oninput="doSearch(this.value)"></div><div id="results"><p class="note-hint">Type a name to find any student across all churches and reveal their leaders' contacts.</p></div>`;
     return;
   }
   // My group: fetch + render the roster into #studentsBody.
@@ -7460,7 +7202,7 @@ function filterMyYouth(){
     const subParts=[];
     if(showChurchOnTile){subParts.push(esc(c.zone)+' Zone');subParts.push(esc(c.churchName));}
     const sub=subParts.join(' · ');
-    return `<div class="row" role="button" tabindex="0" data-nm="${esc(_nmKey(c.firstName+' '+c.lastName))}" onclick="openCamper('${c.id}')">${gbadge({kind:c.kind,gender:c.gender,grade:c.grade})}
+    return `<div class="row" role="button" tabindex="0" data-nm="${esc(_nmKey(c.firstName+' '+c.lastName))}" onclick="openPerson('${c.id}')">${gbadge({kind:c.kind,gender:c.gender,grade:c.grade})}
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.firstName+' '+c.lastName)}${_medAlertRows(c).length?_medPill():''}</div>
       ${sub?`<div class="sub">${sub}</div>`:''}</div><span class="chev">›</span></div>`;
   }
@@ -7473,7 +7215,7 @@ function filterMyYouth(){
     const pill=c.atCamp
       ?'<span class="pill ok" style="flex:none">At camp</span>'
       :'<span class="pill warn" style="flex:none">Not on site</span>';
-    return `<div class="row" role="button" tabindex="0" data-nm="${esc(_nmKey(nm))}" onclick="openCamper('${c.id}')">${gbadge({kind:'leader',gender:c.gender})}
+    return `<div class="row" role="button" tabindex="0" data-nm="${esc(_nmKey(nm))}" onclick="openPerson('${c.id}')">${gbadge({kind:'leader',gender:c.gender})}
       <div style="flex:1;min-width:0"><div class="nm">${esc(nm)}</div>
       ${showChurchOnTile&&c.churchName?`<div class="sub">${esc(c.churchName)}</div>`:''}</div>
       ${pill}<span class="chev">›</span></div>`;
@@ -7482,7 +7224,7 @@ function filterMyYouth(){
     const nm=(c.firstName+' '+c.lastName).trim();
     // 2026-09-28: tapping the row opens the profile (phone numbers) — /campers/:id is scope-checked
     // only, not lifecycle, so it works for registered-not-arrived people (as leaderRow already does).
-    return `<div class="row" role="button" tabindex="0" style="cursor:pointer" data-nm="${esc(_nmKey(nm))}" onclick="openCamper('${c.id}')">${gbadge({kind:c.kind,gender:c.gender,grade:c.grade})}
+    return `<div class="row" role="button" tabindex="0" style="cursor:pointer" data-nm="${esc(_nmKey(nm))}" onclick="openPerson('${c.id}')">${gbadge({kind:c.kind,gender:c.gender,grade:c.grade})}
       <div style="flex:1;min-width:0"><div class="nm">${esc(nm)}</div>${showChurchOnTile?`<div class="sub">${esc(c.churchName||'')}</div>`:''}</div>
       ${CAMP_MODE==='pre-camp'?'':`<button class="btn ghost sm" style="flex:none;padding:8px 12px" onclick="event.stopPropagation();signInConfirmList('${c.id}','${esc(jsq(nm))}',${c.kind==='leader'})">Sign in to camp</button>`}
     </div>`;
@@ -7521,62 +7263,302 @@ function filterMyYouth(){
   el.innerHTML=_filterBanner('my',all.length,totalAll)+html;
   const scr=el.closest('.screen');if(scr&&scr.id)_applyNameFilter(scr.id,_ciQ); // name search (display-only)
 }
-async function openCamper(id,push=true){
-  const p=await api('/campers/'+id);let notesHtml='';const lead=p.kind==='leader';
-  // Fix 1 (review 2026-07-17, HIGH): the REAL /campers/:id fetch above still reflects the
-  // genuine pre-camp backend state (atCamp:false, empty sign-in history) even when the preview
-  // simulation is showing this person as checked-in on the roster/My-group screens — drilling in
-  // used to always render "Signed out" + a "Sign in to camp (late arrival)" button, contradicting
-  // the row that was just tapped. Recompute presence the SAME way those screens do (fix 2/3's
-  // canonical not-checked-in set, via `_previewIsPresent` so a fix-4 local flip is honoured too)
-  // and use that for RENDERING ONLY — `p` itself is never mutated and nothing is sent to the
-  // backend, so this adds no persistence and no network write beyond the harmless /registrants
-  // GET (already cached/fired elsewhere on this screen). Excluded-5 people fall through
-  // unchanged (atCamp stays the real, already-false value) and still render as not-arrived.
-  let atCamp=p.atCamp;
-  if(_previewSimActive()){
-    try{
-      const regList=await api(_scoped('/registrants')).catch(()=>[]);
-      const notIn=_previewNotCheckedInIds(_previewCanonicalPeople(regList));
-      atCamp=_previewIsPresent(id,notIn);
-    }catch(e){}
+/* ===== ONE PERSON SCREEN (L4, design-L4.md) =====
+   Every opener lands here: My Youth (source 'registrant', a RegistrantDto) and every at-camp list,
+   first aid and prayer (source 'camper', a CamperDto). PERSON_VIEW is the ONE rule for what a role
+   sees; scripts/person-screen-harness.js renders it for every role from one demo person (risk 3).
+   No role sees a field here it did not see on the four old screens. The server still masks and
+   nulls (person.dto.ts); this table only hides what the server sends but the old screen never drew. */
+const PV_S='shown',PV_H='hidden',PV_M='masked'; // M = drawn masked, cleartext only after the audited Reveal tap
+const PERSON_ROLES=['church','zoneLeader','director','admin','firstAid','prayer'];
+const PERSON_VIEW={ // field: [church, zoneLeader, director, admin, firstAid, prayer]
+  'strip.grade':          [PV_S,PV_S,PV_S,PV_S,PV_S,PV_S],
+  'strip.zone':           [PV_S,PV_S,PV_S,PV_S,PV_S,PV_S],
+  'strip.church':         [PV_S,PV_S,PV_S,PV_S,PV_S,PV_S],
+  'strip.status':         [PV_S,PV_S,PV_S,PV_S,PV_S,PV_S],
+  'medical.alert':        [PV_S,PV_S,PV_S,PV_S,PV_S,PV_S],
+  'medical.medicare':     [PV_H,PV_H,PV_H,PV_H,PV_M,PV_H],
+  'contact.leaders':      [PV_H,PV_H,PV_H,PV_H,PV_S,PV_S],
+  'contact.parentName':   [PV_S,PV_S,PV_S,PV_S,PV_S,PV_H],
+  'contact.parentPhone':  [PV_M,PV_S,PV_S,PV_S,PV_M,PV_H],
+  'contact.mobile':       [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'contact.email':        [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'consents.medical':     [PV_S,PV_S,PV_S,PV_S,PV_S,PV_H],
+  'consents.painMeds':    [PV_S,PV_S,PV_S,PV_S,PV_S,PV_H],
+  'facts.dietary':        [PV_S,PV_S,PV_S,PV_S,PV_S,PV_S],
+  'facts.sleeping':       [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'facts.blueCard':       [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'slot.blueCardExpiry':  [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'facts.paid':           [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H], // IA-14: today's "Paid $120" / "Cost $120", unchanged
+  'slot.payment':         [PV_H,PV_H,PV_S,PV_S,PV_H,PV_H],
+  'facts.stillNeeded':    [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'action.note':          [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'action.firstAid':      [PV_H,PV_H,PV_H,PV_H,PV_S,PV_H],
+  'action.prayer':        [PV_H,PV_H,PV_H,PV_H,PV_H,PV_S],
+  'notes.unsent':         [PV_H,PV_H,PV_H,PV_H,PV_S,PV_H],
+  'notes.list':           [PV_S,PV_S,PV_S,PV_S,PV_S,PV_S],
+  'attendance.detail':    [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'attendance.button':    [PV_S,PV_S,PV_S,PV_S,PV_H,PV_H],
+  'slot.registration':    [PV_H,PV_H,PV_S,PV_S,PV_H,PV_H],
+};
+// On top of PERSON_VIEW. 'registrant' = opened from My Youth (RegistrantDto). 'camper' = everything else (CamperDto).
+const PERSON_WHEN={
+  'strip.status':'camper', 'contact.email':'registrant', 'facts.blueCard':'registrant',
+  'slot.blueCardExpiry':'registrant', 'facts.stillNeeded':'registrant', 'facts.paid':'registrant',
+  'action.note':'camper', 'notes.list':'camper', 'attendance.detail':'camper', 'attendance.button':'camper',
+};
+// A leader's own record: hidden from the four leader-side roles, as today. First aid and prayer ignore kind, as today.
+const PERSON_LEADER_HIDDEN=['medical.alert','contact.parentName','contact.parentPhone',
+  'consents.medical','consents.painMeds','facts.dietary','facts.stillNeeded','facts.paid'];
+const PERSON_STUDENT_HIDDEN=['facts.blueCard','slot.blueCardExpiry'];
+// Which notes the list may hold. The SERVER decides this (note.service.ts); the screen draws what it is given.
+const PERSON_NOTES={ // role: [endpoint, plain, sensitive, firstaid, prayer]
+  church:    ['/notes/camper/:id',        PV_S,PV_H,PV_H,PV_H],
+  zoneLeader:['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
+  director:  ['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
+  admin:     ['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
+  firstAid:  ['/notes/firstaid?limit=250',PV_H,PV_H,PV_S,PV_H], // filtered to this person on the phone
+  prayer:    ['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
+};
+// GETs fired by opening the screen; every one is a call the same role's old screen made.
+const PERSON_CALLS={
+  church:    {registrant:[], camper:['/campers/:id','/notes/camper/:id','/accommodation/church-rooms/:churchId']},
+  zoneLeader:{registrant:[], camper:['/campers/:id','/notes/camper/:id']},
+  director:  {registrant:[], camper:['/campers/:id','/notes/camper/:id','/accommodation/church-rooms/:churchId']},
+  admin:     {registrant:[], camper:['/campers/:id','/notes/camper/:id','/accommodation/church-rooms/:churchId']},
+  firstAid:  {camper:['/campers/:id','/search/contacts/:id','/notes/firstaid?limit=250']},
+  prayer:    {camper:['/campers/:id','/search/contacts/:id','/notes/camper/:id']},
+};
+function pv(field,role,p,src){ // the ONE place a block asks "may I draw?". Unknown role or field = hidden.
+  const v=(PERSON_VIEW[field]||[])[PERSON_ROLES.indexOf(role)]||PV_H;
+  if(v===PV_H)return PV_H;
+  if(PERSON_WHEN[field]&&PERSON_WHEN[field]!==src)return PV_H;
+  const care=role==='firstAid'||role==='prayer';
+  if(p.kind==='leader'){if(!care&&PERSON_LEADER_HIDDEN.includes(field))return PV_H;}
+  else if(PERSON_STUDENT_HIDDEN.includes(field))return PV_H;
+  return v;
+}
+// Seam S5: L5 replaces these bodies and nothing else. Each is called only when pv() says shown.
+function _personSlotBlueCard(p){return '';}      // L5.1: expiry line. p = RegistrantDto
+function _personSlotPayment(reg){return '';}     // L5.3: "Payment: $120 owing". reads reg.paymentStanding only
+function _personSlotRegistration(reg){return '';}// L5.5: status, Cancel / Undo cancel, Record refund, Change where they sleep
+/* Block builders: pure (no DOM, no ACTOR); openPerson passes the role. x = {mode, fresh, atCamp,
+   leaders, notes, rooms, reg, err}: what the fill has brought so far. */
+const _pf=(f,h)=>'<div data-pf="'+f+'">'+h+'</div>';
+const _pName=p=>p.fullName||((p.firstName||'')+' '+(p.lastName||'')).trim();
+const _pAtCamp=(p,x)=>x.atCamp!=null?x.atCamp:!!p.atCamp;
+const _pLastOut=(p,x)=>_pAtCamp(p,x)?null:(p.signOutHistory||[]).filter(e=>e.type==='out').slice(-1)[0]||null;
+const _MEDS_NAMED='Panadol, Ibuprofen or Antihistamine';
+function _pStrip(p,x,role,src){
+  const on=f=>pv(f,role,p,src)!==PV_H,dot=c=>'<span class="sdot'+(c?' '+c:'')+'"></span>';
+  const bits=[on('strip.grade')&&'<span data-pf="strip.grade">'+(p.kind==='leader'?'Leader (18+)':'Grade '+esc(p.grade||'—'))+'</span>',
+    on('strip.zone')&&'<span data-pf="strip.zone">'+esc(p.zone||'')+' Zone</span>',
+    on('strip.church')&&'<span data-pf="strip.church">'+esc(p.churchName||'')+'</span>'].filter(Boolean).join(' · ');
+  let st='';
+  if(on('strip.status')){
+    const a=_pAtCamp(p,x);
+    if(role==='firstAid'||role==='prayer'){if(x.mode==='at-camp')st=a?dot('ok')+'On site':dot('bad')+'Not on site';}
+    else st=p.lifecycle==='cancelled'?dot('')+'Registration cancelled':a?dot('ok')+'Signed in':_pLastOut(p,x)?dot('warn')+'Signed out':dot('')+'Not arrived yet';
+    if(st)st='<span class="pstat" data-pf="strip.status">'+st+'</span>';
   }
-  const lastSignOut=atCamp?null:(p.signOutHistory||[]).filter(e=>e.type==='out').slice(-1)[0]||null;
-  if(canReadCamperNotes()){try{const notes=await api('/notes/camper/'+id);
-    notesHtml=`<div class="h3">Notes</div>${notes.length?notes.map(n=>`<div class="noteitem">${n.sensitive?`<span class="pill warn" style="margin-bottom:4px">${icSm('alert')} Sensitive</span> `:''}${_noteBodyHtml(n)}<div class="meta">${n.category&&n.category!=='note'?esc(n.category)+' · ':''}${esc(n.authorName)} · ${dtFmt(n.createdAt)}</div></div>`).join(''):'<p class="sub">No notes.</p>'}`;
-  }catch(e){}}
-  const cancelled=p.lifecycle==='cancelled'; // gate B UX 1: say so, and offer no sign-in
-  const camp=`<div class="card"><div class="h3" style="margin-top:0">Camp attendance</div>
-    <div class="kv"><span class="k">Status</span><span class="v">${cancelled?'<span class="pill" style="background:var(--accent-tint);color:var(--ink-2)">Registration cancelled</span>':atCamp?'<span class="pill ok">Signed in</span>':lastSignOut?'<span class="pill warn">Signed out</span>':'<span class="pill info">Not arrived yet</span>'}</span></div>
-    ${!atCamp&&lastSignOut?`<div class="kv"><span class="k">Signed out by</span><span class="v">${esc(lastSignOut.leaderName)}</span></div>
-    <div class="kv"><span class="k">Reason</span><span class="v">${esc(lastSignOut.reason||'—')}</span></div>`:''}
-    ${(cancelled||(!atCamp&&CAMP_MODE==='pre-camp'))?'':atCamp?`<button class="btn red" onclick="signOutPrompt('${id}','${esc(jsq(p.fullName||p.firstName+' '+p.lastName))}',${lead})">Sign out of camp</button>`:`<button class="btn" onclick="signInPrompt('${id}','${esc(jsq(p.fullName||p.firstName+' '+p.lastName))}',${lead})">${(p.signOutHistory||[]).some(e=>e.type==='out')?'Sign back in to camp':'Sign in to camp (late arrival)'}</button>`}</div>`;
-  const fullName=p.fullName||p.firstName+' '+p.lastName;
-  document.getElementById('camper').innerHTML=`<div class="detail-hd"><div class="av-lg">${initials(fullName)}</div>
-    <h2>${esc(fullName)}</h2><div style="color:#cfe0ff;font-size:.82rem">${esc(p.zone)} Zone · ${lead?'Leader (18+)':'Grade '+(p.grade||'—')}</div></div>
-    ${lead?'':_medAlertHtml(p)}
-    <div class="card">
-      <div class="kv"><span class="k">Church</span><span class="v">${esc(p.churchName)}</span></div>
-      <div class="kv"><span class="k">${lead?'Mobile':'Student mobile'}</span><span class="v"><a href="tel:${esc(p.mobile||'')}" style="color:var(--accent);text-decoration:none">${esc(fmtPhone(p.mobile)||'—')}</a></span></div>
-      ${lead?'':`${_medAlertRows(p).length?'':'<div class="kv"><span class="k">Medical</span><span class="v">None listed</span></div>'}
-      <div class="kv"><span class="k">Dietary</span><span class="v">${esc((p.dietaryRequirements||[]).join(', ')||'None listed')}</span></div>
-      ${_medConsentRow(p)}
-      ${_medicationConsentRow(p)}`}
-      <!-- AC-6 removed the whole consents line from this card; MEDICAL consent came back on
-           2026-08-04 (see _medConsentRow). Media and supervision consent stay off — they are
-           paperwork questions for the office, not something a leader acts on at camp. -->
-    </div>
-    ${camp}
-    ${lead?'':`<div class="card"><div class="h3" style="margin-top:0">Parent / guardian</div>
-      <div class="kv"><span class="k">Name</span><span class="v">${esc(p.parentGuardianName||'—')}${p.parentRelation?' ('+esc(p.parentRelation)+')':''}</span></div>
-      <div class="kv"><span class="k">Phone</span><span class="v">${_parentPhoneCell(p,id)}</span></div></div>`}
-    ${notesHtml}
-    ${canReadCamperNotes()&&['arrived','checked_out','departed'].includes(p.lifecycle)?`<button class="btn alt" style="margin-top:12px;width:100%" onclick="notePrompt('${id}','${esc(jsq(fullName))}')">${icSm('note')} Add a note</button>`:''}`;
-  const camperEl=document.getElementById('camper');
-  const camperSc=_scroller(camperEl);if(camperSc)camperSc.scrollTop=0;
-  if(push&&STACK[STACK.length-1]!=='camper')STACK.push('camper');
-  _paint('camper','',fullName,p.zone+' Zone');
-  _showScreen('camper');
+  return '<div class="rowsb pstrip"><div>'+bits+'</div>'+st+'</div>'
+    +(x.err?'<p class="err err-line" role="alert">'+esc(x.err)+'</p>':'');
+}
+function _pMedical(p,x,role,src){
+  const on=f=>pv(f,role,p,src)!==PV_H;let h='';
+  if(on('medical.alert'))h+=_pf('medical.alert',_medAlertHtml(p)||'<p class="pline">Medical: none listed</p>');
+  if(on('medical.medicare')&&p.hasMedicare)h+=_pf('medical.medicare','<div class="kv2"><span class="k">Medicare number</span><span class="v" id="mcn"><button type="button" class="btn ghost sm" onclick="revealMedicare(&#39;'+esc(jsq(p.id))+'&#39;)">Reveal</button></span></div><p class="note-hint pb-hint">Tap to show. Each look is logged.</p>');
+  return h;
+}
+function _pLeaders(ls,role){
+  if(!ls)return '';
+  const rows=[[ls.find(c=>c.type==='primary'),'Primary'],[ls.find(c=>c.type==='backup'),'Backup']].filter(r=>r[0]);
+  if(!rows.length)return '<p class="pline">No leader contact on file</p><p class="note-hint pb-hint">'+(role==='prayer'?'Ask a director or admin who to contact.':'Ask admin to add one before relying on this contact.')+'</p>';
+  return rows.map(([c,t])=>'<div class="kv2"><span class="k">'+esc(c.name||'')+' · '+t+'</span><span class="v">'+contactPair(c.phone,{name:c.name})+'</span></div>').join('');
+}
+function _pContact(p,x,role,src){
+  const on=f=>pv(f,role,p,src)!==PV_H,rows=[],nm=p.parentGuardianName;
+  if(on('contact.leaders'))rows.push('<div id="pf-leaders" data-pf="contact.leaders">'+_pLeaders(x.leaders,role)+'</div>');
+  if((on('contact.parentName')||on('contact.parentPhone'))&&!(p.kind==='leader'&&!nm&&!p.parentPhone)){
+    const masked=String(p.parentPhone||'').indexOf('*')>=0;
+    rows.push('<div class="kv2"><span class="k"'+(on('contact.parentName')&&nm?' data-pf="contact.parentName">'+esc(nm)+' ('+esc(p.parentRelation||'parent')+')':'>Parent or guardian')+'</span>'
+      +(on('contact.parentPhone')?'<span class="v" data-pf="contact.parentPhone">'+contactPair(p.parentPhone,{name:nm||'parent',reveal:{id:p.id,role:'parent'}})
+        +(masked?'<span class="note-hint pb-hint">Tap to show. Each look is logged.</span>':'')+'</span>':'')+'</div>');
+  }
+  if(on('contact.mobile'))rows.push('<div class="kv2" data-pf="contact.mobile"><span class="k">'+(p.kind==='leader'?'Mobile':esc(p.firstName||'Student')+' (student)')+'</span><span class="v">'+contactPair(p.mobile,{name:_pName(p)})+'</span></div>');
+  if(on('contact.email'))rows.push('<div class="kv2" data-pf="contact.email"><span class="k">Email</span><span class="v">'+(p.email?'<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>':'Not recorded')+'</span></div>');
+  return rows.length?'<div class="card"><div class="lbl">Contact</div>'+rows.join('')+'</div>':'';
+}
+/* Consents (SAFETY-WORDS B1-B8, IA-20, IA-23). Students only for the leader-side roles; the clause
+   stays behind its "?". First aid: one card, the three medicines always written out. */
+function _pConsents(p,x,role,src){
+  const on=f=>pv(f,role,p,src)!==PV_H;
+  if(!on('consents.medical')&&!on('consents.painMeds'))return '';
+  const med=!!p.consentMedical,v=p.medicationConsent,tip=helpTip(_MED_CONSENT_CLAUSE);
+  if(role==='firstAid'){
+    if(med&&v==='yes')return '<div class="fa-consent yes">'+ic('check')+'<div><span data-pf="consents.medical">Medical consent ✓ '+tip+'</span> · <span data-pf="consents.painMeds">Pain meds ✓ (Panadol, Ibuprofen, Antihistamine)</span></div></div>';
+    return '<div class="fa-consent no">'+ic('alert')+'<div><div>Before treating</div>'
+      +'<div class="sub" data-pf="consents.medical">'+(med?'Medical consent ✓':'Medical consent: Not granted')+' '+tip+'</div>'
+      +'<div class="sub" data-pf="consents.painMeds">'+(v==='yes'?'Pain meds ✓ (Panadol, Ibuprofen, Antihistamine)':v==='no'?'Pain meds: No. Do not give '+_MEDS_NAMED+' until a parent or guardian says yes.':'Pain meds: Not answered. Ask a parent or guardian before giving '+_MEDS_NAMED+'.')+'</div>'
+      +'<div class="sub">Ring the leader or parent first.</div></div></div>';
+  }
+  const pill=(c,t)=>'<span class="pill '+c+'">'+t+'</span>';
+  return '<div class="kv2 pcons"><span data-pf="consents.medical">Medical consent '+tip+' '+(med?pill('ok',icSm('check')):pill('warn','Not granted'))+'</span>'
+    +'<span data-pf="consents.painMeds">Pain meds '+helpTip(_MEDS_NAMED+', as needed.')+' '+(v==='yes'?pill('ok',icSm('check')):v==='no'?pill('warn','No'):pill('amb','Not answered'))+'</span></div>'
+    +(!med||(v!=='yes'&&v!=='no')?'<p class="note-hint pb-hint">Ring a parent before treating.</p>':'');
+}
+function _pSleeping(p,x,role,src){
+  const kind=p.accommodationKind==='tent'?'Tent':p.accommodationKind==='classroom'?'Classroom':'';
+  if(src==='registrant')return 'Sleeping: '+esc(((role==='director'||role==='admin')&&p.accommodationLabel)||kind||'Not recorded');
+  if(kind!=='Classroom'||!x.rooms||!['church','director','admin'].includes(role))return 'Sleeping: '+(kind||'Not recorded');
+  return 'Sleeping: Classroom · '+(x.rooms.length?esc(p.churchName||'')+' rooms '+esc(x.rooms.join(', ')):'room to be confirmed');
+}
+function _pFacts(p,x,role,src){
+  const on=f=>pv(f,role,p,src)!==PV_H,h=[],dir=role==='director'||role==='admin';
+  if(on('facts.dietary'))h.push(_pf('facts.dietary','Dietary: '+esc((p.dietaryRequirements||[]).filter(d=>!_ALLERGY_RE.test(d)).join(', ')||'None listed')));
+  if(on('facts.sleeping'))h.push(_pf('facts.sleeping',_pSleeping(p,x,role,src)));
+  if(on('facts.blueCard'))h.push(_pf('facts.blueCard','Blue card (WWC) '+helpTip(_BLUE_CARD_HELP)+' '+(p.blueCardCollected?'<span class="pill ok">'+icSm('check')+' Collected</span>':'<span class="pill warn">Outstanding</span>')
+    +(!p.blueCardCollected&&dir?'<button class="btn alt" onclick="markReg(&#39;'+esc(jsq(p.id))+'&#39;,{blueCardCollected:true})">Mark blue card collected</button>':'')));
+  const slot=(f,fn,arg)=>{if(on(f)&&arg){const t=fn(arg);if(t)h.push(_pf(f,t));}};
+  slot('slot.blueCardExpiry',_personSlotBlueCard,p);
+  slot('facts.paid',_paidOrCostRow,p);
+  slot('slot.payment',_personSlotPayment,x.reg);
+  const need=on('facts.stillNeeded')?_missingCardHtml(p):'';
+  return (h.length?'<div class="pfacts">'+h.join('')+'</div>':'')+(need?_pf('facts.stillNeeded',need):'');
+}
+function _pAction(p,x,role,src){
+  const on=f=>pv(f,role,p,src)!==PV_H,id=esc(jsq(p.id));
+  if(on('action.firstAid'))return _pf('action.firstAid','<button class="btn" onclick="openFirstAidLog(&#39;'+id+'&#39;)">'+icSm('plus')+' Log first-aid action</button>');
+  if(on('action.prayer'))return _pf('action.prayer','<button class="btn" onclick="openPrayerLog(&#39;'+id+'&#39;)">'+icSm('plus')+' Record prayer</button>');
+  if(on('action.note')&&['arrived','checked_out','departed'].includes(p.lifecycle))
+    return _pf('action.note','<button class="btn alt" onclick="notePrompt(&#39;'+id+'&#39;,&#39;'+esc(jsq(_pName(p)))+'&#39;)">'+icSm('note')+' Add a note</button>');
+  return '';
+}
+const _NOTE_WORD={note:'',testimony:'Testimony',firstaid:'First aid',prayer:'Prayer',signedout:'Signed out'};
+// One card per note (L4.5): a first-aid or prayer record carries its amendments; a plain note has no tag (F20).
+function _pNoteCard(g){
+  const n=g.n,c=n.category||'note';
+  if(g.orphan)return c==='prayer'?_prOrphanCardHtml(n):_faOrphanHtml(n,'');
+  if(c==='prayer')return _prCardHtml(g);
+  if(c==='firstaid'){const f=_faParse(n.body),legacy=!f.problem&&!f.treatment;
+    return '<div class="noteitem">'+(f.problem||legacy?'<div class="ln"><b>What happened:</b> '+esc(f.problem||n.body)+'</div>':'')
+      +(f.treatment?'<div class="ln"><b>Treatment:</b> '+esc(f.treatment)+'</div>':'')
+      +'<div class="meta">First aid · '+esc(f.firstAider||n.authorName||'')+(f.broughtBy?' · brought by '+esc(f.broughtBy):'')+' · '+dtFmt(n.createdAt)+'</div>'
+      +_faAmendsHtml(g)+_faAmendBtn(n)+'</div>';}
+  const w=_NOTE_WORD[c];
+  return '<div class="noteitem">'+(n.sensitive?'<span class="pill warn">'+icSm('alert')+' Sensitive</span> ':'')+_noteBodyHtml(n)
+    +'<div class="meta">'+(w?w+' · ':'')+esc(n.authorName||'')+' · '+dtFmt(n.createdAt)+'</div></div>';
+}
+// notes.unsent (first aid only) sits above the list; the list is one feed for every role, newest first.
+function _pNotes(p,x,role,src){
+  let h='';
+  if(x.kept&&pv('notes.unsent',role,p,src)!==PV_H)
+    h+=_pf('notes.unsent','<p class="pline"><span class="sdot warn"></span> 1 log not sent · <button type="button" class="linkbtn" onclick="openFirstAidLog(&#39;'+esc(jsq(p.id))+'&#39;)">Open</button></p>');
+  if(pv('notes.list',role,p,src)!==PV_H&&x.notes){
+    const care=n=>n.category==='firstaid'||n.category==='prayer',ns=x.notes;
+    const gs=[..._faGroup(ns.filter(care)),...ns.filter(n=>!care(n)).map(n=>({n,amends:[]}))]
+      .sort((a,b)=>String(b.n.createdAt||'').localeCompare(String(a.n.createdAt||'')));
+    h+=_pf('notes.list','<div class="lbl">'+(role==='firstAid'?'First-aid logs':'Notes')+' ('+gs.length+')</div>'+(gs.length?gs.map(_pNoteCard).join(''):'<p class="note-hint">No notes yet.</p>'));
+  }
+  return h;
+}
+function _pAttendance(p,x,role,src){
+  const on=f=>pv(f,role,p,src)!==PV_H,a=_pAtCamp(p,x),out=_pLastOut(p,x),id=esc(jsq(p.id)),lead=p.kind==='leader';
+  let h='';
+  if(on('attendance.detail')&&out)h+=_pf('attendance.detail','Signed out · '+esc(out.reason||'No reason given')+(out.leaderName?' · by '+esc(out.leaderName):''));
+  // The button waits for the fresh person: the seed's presence can be 30 s old. None when cancelled, none before camp.
+  if(on('attendance.button')&&x.fresh&&p.lifecycle!=='cancelled'&&(a||x.mode!=='pre-camp'))
+    h+=_pf('attendance.button',a?'<button class="btn alt bad" onclick="signOutPrompt(&#39;'+id+'&#39;,&#39;'+esc(jsq(_pName(p)))+'&#39;,'+lead+')">Sign out of camp</button>'
+      :'<button class="btn" onclick="signInPrompt(&#39;'+id+'&#39;,&#39;'+esc(jsq(_pName(p)))+'&#39;,'+lead+')">'+((p.signOutHistory||[]).some(e=>e.type==='out')?'Sign back in to camp':'Sign in to camp (late arrival)')+'</button>');
+  return h;
+}
+function _personHtml(p,x,role,src){
+  x=x||{};const b=(id,h)=>'<div id="pb-'+id+'" data-pb="'+id+'">'+h+'</div>';
+  const reg=pv('slot.registration',role,p,src)!==PV_H&&x.reg?_personSlotRegistration(x.reg):'';
+  return b('strip',_pStrip(p,x,role,src))+b('medical',_pMedical(p,x,role,src))+b('contact',_pContact(p,x,role,src))
+    +b('consents',_pConsents(p,x,role,src))+b('facts',_pFacts(p,x,role,src))+b('action',_pAction(p,x,role,src))
+    +b('notes',_pNotes(p,x,role,src))+b('attendance',_pAttendance(p,x,role,src))+b('reg',reg?_pf('slot.registration',reg):'');
+}
+let _personCur=null; // {id, src, p, tok, x, added}; tok drops a fill that lands after another open or a form; added = notes saved here this visit
+let _pform=null;     // opener of the form now on #personform, so RENDER.personform can repaint it
+// L4.6: the first-aid, prayer and amend forms have their own screen on top of whatever opened them. Returns its id.
+function _personForm(open){
+  _pform=open;if(_personCur)_personCur.tok++; // drops a fill in flight
+  const top=STACK[STACK.length-1];
+  if(top!=='personform'){
+    const cur=document.getElementById(_navId);if(cur){const sc=_scroller(cur);if(sc)_scrollAt[_navId]=sc.scrollTop;}
+    TAB_OF.personform=TAB_OF[top]||top;STACK.push('personform');
+  }
+  _navId='personform';return 'personform';
+}
+// A good save: back to whatever opened the form (the person, Records or the Notes feed). Header Back is the only Back.
+async function _formDone(){_pform=null;document.getElementById('personform').innerHTML='';if(STACK[STACK.length-1]==='personform')await _stepBack();}
+const _scrollToNewNote=()=>{const n=document.querySelector('#pb-notes .noteitem');if(n)n.scrollIntoView({block:'start'});};
+// A note just saved shows at once on this person (a sensitive note stays hidden from a role that may not read it).
+function _personNoteAdded(n){
+  const c=_personCur;if(!c||!n||c.id!==n.camperId||!ACTOR)return;
+  const ok=PERSON_NOTES[ACTOR.role];if(!ok||ok[n.category==='firstaid'?3:n.category==='prayer'?4:n.sensitive?2:1]!==PV_S)return;
+  c.added=[n,...(c.added||[])];
+  if(c.x){c.x.notes=[n,...(c.x.notes||[])];const el=document.getElementById('pb-notes');if(el&&c.p)el.innerHTML=_pNotes(c.p,c.x,ACTOR.role,c.src);}
+}
+function _personSeed(id,src){
+  if(_personCur&&_personCur.id===id&&_personCur.src===src&&_personCur.p)return _personCur.p;
+  return (src==='registrant'?[ALLREG]:[window._myYouthAll,window._myLeaders,window._myNotSignedIn,window._allStu,ALLREG])
+    .flat().find(r=>r&&r.id===id)||null;
+}
+/* The only opener. Paints at once from the list row it was tapped on, then fills (PE-Q12).
+   o.src: 'registrant' (My Youth) or 'camper' (default). o.push:false = refresh in place (no seed paint). */
+async function openPerson(id,o){
+  o=o||{};const src=o.src||'camper',role=ACTOR.role,top=STACK[STACK.length-1];
+  if(top!=='person'){TAB_OF.person=TAB_OF[top]||top;STACK.push('person');} // one screen, three owning tabs
+  const seed=_personSeed(id,src),tok=(_personCur?_personCur.tok:0)+1;
+  _personCur={id,src,p:seed,tok,added:_personCur&&_personCur.id===id?_personCur.added:[]};_navId='person';
+  if(seed&&o.push!==false)paint('person',_personHtml(seed,{mode:CAMP_MODE,reg:src==='registrant'?seed:null,kept:_faKeepGet(id)},role,src),_pName(seed),'');
+  else if(!seed)_spinner('person');
+  await _personFill(id,src,role,tok);
+}
+RENDER.person=()=>_personCur?openPerson(_personCur.id,{src:_personCur.src,push:false}):gotoTab('home');
+// A refresh while a form is open (a notice poll) must not repaint it: typed text stays.
+RENDER.personform=()=>{if(!_pform)return _stepBack();if(!document.getElementById('personform').innerHTML.trim())_pform();};
+async function _personFill(id,src,role,tok){
+  const live=()=>_personCur&&_personCur.tok===tok,want=(PERSON_CALLS[role]||{})[src]||[],has=k=>want.includes(k);
+  const seed=_personCur.p,x={mode:CAMP_MODE,kept:_faKeepGet(id)};let p=seed;_personCur.x=x;
+  const withAdded=ns=>[...(_personCur.added||[]).filter(a=>!(ns||[]).some(m=>m.id===a.id)),...(ns||[])];
+  const show=()=>{if(live()&&p)_personPatch(p,x,role,src,seed);};
+  const fail=e=>{if(!live())return;if(p){x.err='Could not refresh. This is what the list had.';show();}
+    else paint('person','<p class="err err-line" role="alert">'+esc(e.message||'Could not load this person.')+'</p>','','');};
+  if(src==='registrant'){
+    if(!p){try{p=await api('/registrants/'+id);(ALLREG=ALLREG||[]).push(p);}catch(e){fail(e);return;}}
+    x.reg=p;show();return;
+  }
+  const jobs=[];
+  if(has('/search/contacts/:id'))jobs.push(api('/search/contacts/'+id).catch(()=>[]).then(cs=>{x.leaders=(cs||[]).filter(c=>c.role!=='parent');show();}));
+  if(has('/notes/camper/:id'))jobs.push(api('/notes/camper/'+id).then(ns=>{x.notes=withAdded(ns);show();},()=>{})); // 404 before arrival: no list, as before
+  if(has('/notes/firstaid?limit=250'))jobs.push(api('/notes/firstaid?limit=250').then(ns=>{x.notes=withAdded((ns||[]).filter(n=>n.camperId===id));show();},()=>{}));
+  try{p=await api('/campers/'+id);}catch(e){p=seed;fail(e);await Promise.all(jobs);return;}
+  if(!live())return;
+  _personCur.p=p;x.fresh=true;
+  // Preview at camp from a pre-camp backend: presence as the roster shows it, for display only.
+  if(_previewSimActive()&&!['firstAid','prayer'].includes(role)){try{const regList=await api(_scoped('/registrants')).catch(()=>[]);
+    x.atCamp=_previewIsPresent(id,_previewNotCheckedInIds(_previewCanonicalPeople(regList)));}catch(e){}}
+  show();
+  if(has('/accommodation/church-rooms/:churchId')&&CAMP_MODE==='at-camp'&&!PREVIEW_MODE&&p.accommodationKind==='classroom'&&p.churchId)
+    jobs.push(api('/accommodation/church-rooms/'+p.churchId).then(cr=>(cr&&cr.rooms)||[],()=>[]).then(rs=>{
+      const g=p.gender==='male'||p.gender==='female'?p.gender:null;x.rooms=rs.filter(r=>!g||r.gender===g).map(r=>r.name);show();}));
+  await Promise.all(jobs);
+}
+// Patch block by block. The contact rows are left alone while their values are unchanged, so a
+// number the leader has just revealed does not snap back to the mask when the notes land.
+function _personPatch(p,x,role,src,seed){
+  const el=document.getElementById('person');if(!el)return;
+  const html=_personHtml(p,x,role,src);
+  if(!el.querySelector('#pb-strip')){paint('person',html,_pName(p),'');return;}
+  const t=document.createElement('div');t.innerHTML=html;
+  const same=seed&&['parentPhone','parentGuardianName','parentRelation','mobile',...(src==='camper'?[]:['email'])].every(k=>seed[k]===p[k]);
+  t.querySelectorAll('[data-pb]').forEach(n=>{const o=el.querySelector('#'+n.id);if(!o)return;
+    if(n.id==='pb-contact'&&same&&o.innerHTML){const ol=o.querySelector('#pf-leaders'),nl=n.querySelector('#pf-leaders');
+      if(ol&&nl)ol.innerHTML=nl.innerHTML;return;}
+    if(o.innerHTML!==n.innerHTML)o.innerHTML=n.innerHTML;});
 }
 
 /* SIGN OUT / IN */
@@ -7585,7 +7567,7 @@ async function openCamper(id,push=true){
 // profile itself. Keeps the leader where they were and cuts a navigation step.
 async function _refreshAfterAttendance(id){
   const cur=STACK[STACK.length-1]||'home';
-  if(cur==='camper'||cur==='student'){openCamper(id,false);return;}
+  if(cur==='person'){openPerson(id,{src:(_personCur&&_personCur.src)||'camper',push:false});return;}
   // Preserve scroll: signing someone in/out from a list must not jump back to the top. RENDER re-
   // paints an empty shell first (which clamps the scroll), so capture before and restore after the
   // full re-render completes (the list is tall again by then).
@@ -7890,7 +7872,7 @@ RENDER.notes=async function(presetFilter){
   const signedOut=camps.filter(c=>c.atCamp===false&&(c.signOutHistory||[]).some(e=>e.type==='out')).map(c=>{
     const last=(c.signOutHistory||[]).filter(e=>e.type==='out').slice(-1)[0]||{};
     return {camperName:c.firstName+' '+c.lastName,church:c.churchName,zone:c.zone,gender:c.gender,grade:c.grade,
-      cat:'signedout',body:last.reason?('Reason: '+last.reason):'Signed out of camp',authorName:last.leaderName||'—',createdAt:last.timestamp||c.updatedAt};
+      camperId:c.id,cat:'signedout',body:last.reason?('Reason: '+last.reason):'Signed out of camp',authorName:last.leaderName||'—',createdAt:last.timestamp||c.updatedAt};
   });
   // Feature 3: incidents surface here as a read-only "Incidents" record type. The summary is
   // decrypted server-side; zone (not church) is the only locational field on an incident.
@@ -7965,9 +7947,9 @@ function drawNotes(){
     if(c==='signedout')return '<span class="pill warn">Signed out</span>';
     if(c==='firstaid')return _faIsAmend(n)?'<span class="pill amb">First-aid · Amendment</span>':'<span class="pill amb">First-aid</span>';
     if(c==='incident')return n.severity==='high'?'<span class="pill warn">Incident · High</span>':'<span class="pill amb">Incident · Low</span>';
-    if(c==='prayer')return _prIsAmend(n)?`<span class="pill warn">${icSm('alert')} Prayer · Amendment</span>`:`<span class="pill warn">${icSm('alert')} Prayer</span>`;
+    if(c==='prayer')return _prIsAmend(n)?'<span class="pill pray">Prayer · Amendment</span>':'<span class="pill pray">Prayer</span>';
     if(c==='sensitive')return `<span class="pill warn">${icSm('alert')} Sensitive note</span>`;
-    return '<span class="pill ok">Student note</span>';
+    return ''; // F20: a plain note carries no tag
   };
   box.innerHTML=list.length?list.map(n=>{const c=n.cat||'note';
     const right=(n.gender)?`<span class="sub" style="white-space:nowrap">${n.grade?'Grade '+n.grade:(n.gender==='male'?'Guys':'Girls')}</span>`:'';
@@ -7988,7 +7970,7 @@ function drawNotes(){
         ${amendLine?`<div class="sub" style="color:var(--ink-2)">${esc(amendLine)}</div>`:''}
         ${p.by?`<div class="sub" style="color:var(--ink-2)">Recorded by: ${esc(p.by)}</div>`:''}
         <div style="white-space:pre-wrap">${esc(p.text)}</div>
-        ${canAmendHere?`<div style="margin-top:6px"><button class="btn ghost sm" onclick="openPrayerAmend('${n.id}','notes')">${icSm('plus')} Add amendment</button></div>`:''}</div>`;
+        ${canAmendHere?`<div style="margin-top:6px"><button class="btn ghost sm" onclick="event.stopPropagation();openPrayerAmend('${n.id}')">${icSm('plus')} Add amendment</button></div>`:''}</div>`;
     }else{bodyHtml=`<div style="font-size:.86rem;color:#475569;margin:4px 0">${esc(n.body)}</div>`;}
     /* 2026-08-03 (owner request): the record TYPE badge moved from the end of the footer line
        to the top-right of the tile, beside the year level. It used to be the last thing on a
@@ -7998,11 +7980,11 @@ function drawNotes(){
        depending on how long the church name was. Now it is in a fixed position on every tile.
        `min-width:0` on the name lets a long student name ellipsis rather than shoving the
        badge off the row; the badge block is `flex:0 0 auto` so it never shrinks. */
-    return `<div class="card" style="${zoneAccentStyle(n.zone)}"><div class="rowsb" style="align-items:center;gap:8px">
-      <div class="nm" style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.camperName||'—')}</div>
+    return `<div class="card${n.camperId&&c!=='incident'?' tap':''}" style="${zoneAccentStyle(n.zone)}"${n.camperId&&c!=='incident'?` onclick="openPerson('${esc(jsq(n.camperId))}')"`:''}><div class="rowsb" style="align-items:center;gap:8px">
+      <div class="nm" style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(n.camperName||'—')}</div>
       <div style="flex:0 0 auto;display:flex;align-items:center;gap:6px">${right}${badge(n)}</div></div>
     ${bodyHtml}
-    <div class="sub">${esc(n.authorName)} · ${dtFmt(n.createdAt)}${n.church?' · '+esc(n.church):''}</div></div>`;}).join(''):emptyState('note','No records match these filters.');
+    <div class="sub">${esc(n.authorName)} · ${dtFmt(n.createdAt)}${n.church&&n.church!==n.authorName?' · '+esc(n.church):''}</div></div>`;}).join(''):emptyState('note','No records match these filters.');
 }
 async function exportNotes(){
   try{const csv=await api('/notes/export');if(!csv||typeof csv!=='string'){toast('Nothing to export');return;}
