@@ -591,7 +591,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    the CONTENT, not the viewport — on the phone body-scroll shell (see the overlay GOTCHA above)
    that left it stranded at the end of a long roster instead of floating over it. Fixed to the
    viewport, above the nav (`.tabs` is z-index 100) and below `.modal` (120). */
-.fd-confirm{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:105;width:min(420px,calc(100% - 32px));margin:0;}
+.fd-confirm{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(var(--nav-h),var(--kb)) + 8px);z-index:105;width:min(420px,calc(100% - 32px));margin:0;}
 .fd-confirm .btn{box-shadow:0 6px 20px rgba(22,163,74,.45);}
 @media(min-width:980px){.fd-confirm{bottom:24px;}}
 /* Item 9 (2026-07-31): the admin Settings save button floats above the bottom nav instead of
@@ -602,7 +602,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    reservation. ⚠️ It MUST be fixed, never absolute — the phone `.app` grows with content and is
    not viewport height (the standing overlay rule in CLAUDE.md). z-index 105 sits above the nav
    (100) and below modals (120), so a confirm sheet still covers it. */
-.setg-save{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:105;width:min(420px,calc(100% - 32px));margin:0;}
+.setg-save{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(var(--nav-h),var(--kb)) + 8px);z-index:105;width:min(420px,calc(100% - 32px));margin:0;}
 .setg-save .btn{margin-top:0;box-shadow:0 6px 20px rgba(79,70,229,.45);}
 /* Spacer so the last section can scroll clear of the floating pill. */
 .setg-savepad{height:96px;}
@@ -669,8 +669,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    absolute toast anchored to .app landed at the bottom of the tall page instead of on-screen.
    Fixed anchors it to the viewport. Floats near the TOP, just under the sticky header, and slides
    down into view. (top uses the safe-area inset so it clears the notch on standalone iOS.) */
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%) translateY(-20px);background:linear-gradient(135deg,var(--accent-press),var(--navy));color:var(--surface);padding:11px 20px;border-radius:999px;font-size:var(--t-sm);font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:130;max-width:90%;text-align:center;box-shadow:0 4px 16px rgba(79,70,229,.35);}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast{position:fixed;left:12px;right:12px;margin:0 auto;max-width:420px;bottom:calc(max(var(--nav-h),var(--kb)) + 8px);transform:translateY(12px);background:var(--navy);color:var(--surface);padding:11px 14px;border-radius:var(--r-2);font-size:var(--t-sm);font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:130;display:flex;align-items:center;gap:12px;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.has-act{pointer-events:auto;}
+.toast.error{border-left:4px solid var(--bad);}
+.toast.over-sheet{bottom:auto;top:calc(env(safe-area-inset-top) + 8px);}
+.toast.above-undo{bottom:calc(max(var(--nav-h),var(--kb)) + 64px);}
+.toast-msg{flex:1;min-width:0;}
+.toast-act{background:none;border:0;color:var(--surface);font:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px;cursor:pointer;}
 /* position:FIXED (not absolute) so the backdrop + bottom sheet track the viewport, not the now-
    growing .app (phone body-scroll model). As absolute, a sheet opened while scrolled down landed
    at the bottom of the tall page. Fixed inset:0 = viewport on both phone and the ≥980px grid. */
@@ -779,7 +785,7 @@ textarea{min-height:84px;resize:vertical;}
 .selrow{display:flex;gap:8px;margin-bottom:12px;}.selrow>div{flex:1;}.selrow label{margin-top:0;}
 .lead-tag{font-size:var(--t-micro);font-weight:800;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .gradepill{font-size:var(--t-micro);font-weight:800;background:#eef2f8;color:#475569;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
-.dietic{color:#db2777;margin-left:4px;vertical-align:middle;}
+.dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
 .err{background:#fde2e1;color:#7f1d1d;border-radius:10px;padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
 /* Login is white-background / purple-text to match the in-app theme (was dark gradient). */
 /* position:FIXED so these full-screen gates cover the viewport regardless of body scroll
@@ -984,7 +990,7 @@ textarea{min-height:84px;resize:vertical;}
       <div class="ig-ft"><button class="btn ghost sm" id="igPrev" onclick="_igGo(-1)">&lsaquo; Back</button><div class="ig-dots" id="igDots"></div><button class="btn sm" id="igNext"></button></div>
     </div>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" onclick="_toastHide()"></div>
   <div id="login">
     <h1>My Youth Camp</h1>
     <p>Leaders App</p>
@@ -1570,7 +1576,21 @@ const canManageIncident=()=>ACTOR&&['zoneLeader','director','admin'].includes(AC
 const canReadCamperNotes=()=>ACTOR&&['church','zoneLeader','director','admin'].includes(ACTOR.role);
 let tT;
 // Longer messages stay up long enough to read (QA item 30: form errors only ever appear here).
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),Math.max(2400,String(m).length*70));}
+// One bottom toast, latest wins. o: {error:1} stays until tapped | {action:{label,fn},ms} one action slot (Undo).
+function _toastHide(){const t=document.getElementById('toast');t.classList.remove('show');clearTimeout(tT);}
+function toast(m,o){
+  o=o||{};const t=document.getElementById('toast'),u=document.getElementById('undoToast');
+  t.setAttribute('aria-live',o.error?'assertive':'polite');
+  t.textContent='';
+  const s=document.createElement('span');s.className='toast-msg';s.textContent=m;t.appendChild(s);
+  if(o.action){const b=document.createElement('button');b.type='button';b.className='toast-act';b.textContent=o.action.label;
+    b.onclick=e=>{e.stopPropagation();_toastHide();o.action.fn();};t.appendChild(b);}
+  t.classList.toggle('has-act',!!(o.action||o.error));t.classList.toggle('error',!!o.error);
+  t.classList.toggle('over-sheet',document.getElementById('modal').classList.contains('show'));
+  t.classList.toggle('above-undo',!!(u&&u.style.display==='flex'));
+  t.classList.add('show');clearTimeout(tT);
+  if(!o.error)tT=setTimeout(_toastHide,o.action?(o.ms||4000):Math.max(2400,String(m).length*70));
+}
 let _modalReturnFocus=null;      // element focused before the modal opened (restored on close)
 let _confirmResolver=null;       // pending confirmSheet() Promise resolver (see confirmSheet)
 function modal(html){
@@ -2264,6 +2284,8 @@ function _scroller(el){return (_isWide()&&el)?el:(document.scrollingElement||doc
    those PAINT OVER the exposed strip, they don't restore the scroll position. Both are needed. */
 function _fixViewportGap(){requestAnimationFrame(function(){window.scrollTo(0,window.scrollY);});}
 if(window.visualViewport)window.visualViewport.addEventListener('resize',_fixViewportGap);
+function _kbVar(){var v=window.visualViewport,k=(v.scale>1.01)?0:Math.round(window.innerHeight-v.height-v.offsetTop);document.documentElement.style.setProperty('--kb',(k>80?k:0)+'px');}
+if(window.visualViewport){window.visualViewport.addEventListener('resize',_kbVar);window.visualViewport.addEventListener('scroll',_kbVar);} // sets --kb
 document.addEventListener('focusout',function(e){
   if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){setTimeout(_fixViewportGap,60);_kbRestore();}
 });
@@ -3542,7 +3564,7 @@ function openPerson(id){
   const s=(ALLREG||[]).find(r=>r.id===id);
   if(s){_paintPerson(s);return;}
   // Fallback only if the record isn't in the loaded list (rare).
-  api('/registrants/'+id).then(p=>{(ALLREG=ALLREG||[]).push(p);_paintPerson(p);}).catch(e=>toast(e.message));
+  api('/registrants/'+id).then(p=>{(ALLREG=ALLREG||[]).push(p);_paintPerson(p);}).catch(e=>toast(e.message,{error:1}));
 }
 const _BLUE_CARD_HELP='A Blue Card (Working With Children Check) is the clearance every adult leader must hold. "Outstanding" means it isn\'t recorded yet — collect it before camp.';
 /* The exact wording a parent/guardian agrees to at registration. ONE copy, read by the first-aid
@@ -3655,7 +3677,7 @@ function _paintPerson(s){
   if(STACK[STACK.length-1]!=='student')STACK.push('student');
   paint('student',body,isL?'Leader':'Student',esc(s.churchName));
 }
-async function markReg(id,patch){try{const u=await api('/registrants/'+id,{method:'PATCH',body:patch});toast('Updated');if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}_paintPerson(u);}catch(e){toast(e.message);}}
+async function markReg(id,patch){try{const u=await api('/registrants/'+id,{method:'PATCH',body:patch});toast('Updated');if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}_paintPerson(u);}catch(e){toast(e.message,{error:1});}}
 
 /* CODES */
 /* HELP / FAQ pre-camp */
@@ -4312,7 +4334,7 @@ async function confirmNote(camperId){const d=window._draft;if(!d||_sheetBusy)ret
       <p class="sub" style="margin:0 0 10px">It won’t show on the student’s card for you or any church login. Zone leaders, directors, admins and the prayer team can read it. Saving it did not alert anyone.</p>
       <button class="btn" onclick="closeModal()">OK</button>`);
     else{closeModal();toast(d.name?'Note saved for '+d.name:'Note saved');}
-  }catch(e){_sheetSending(false);toast(e.message);}}
+  }catch(e){_sheetSending(false);toast(e.message,{error:1});}}
 
 /* ===== FIRST AID ===== */
 /* ===== FIRST AID (Phase 4) =====
@@ -4369,7 +4391,7 @@ let faT;function runFaSearch(v){clearTimeout(faT);faT=setTimeout(async()=>{
     const hits=_faSignedInFilter((res||[]).map(r=>r.camper||{}));
     box.innerHTML=hits.length?hits.map(faResultRow).join('')
       :(_faPresenceMatters()&&_faSignedInOnly?'<p class="note-hint">No signed-in student matches. Turn off “Signed in only” to search everyone.</p>':'<p class="note-hint">No student matches.</p>');
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 },200);}
 // Shared first-aid person row (search + All Students). FA1: anyone NOT currently on site
 // (signed out, departed, or not yet arrived) gets a red warning flag, while still being findable.
@@ -4445,7 +4467,7 @@ function _faBackExpr(scr){return scr==='allstudents'?'RENDER.allstudents()':'ren
 async function openStudentInfo(id){
   if(ACTOR&&ACTOR.role==='prayer')return openPrayerInfo(id);
   const scr=_faScreen();
-  let c;try{c=await api('/campers/'+id);}catch(e){toast(e.message);return;}
+  let c;try{c=await api('/campers/'+id);}catch(e){toast(e.message,{error:1});return;}
   _currentStudent=c;
   // Leader contacts (the focus) — shown plainly, no mask/reveal (Bug 1 swap, 2026-07-17).
   // The parent/guardian contact now carries the mask + audited reveal instead (role 'parent').
@@ -4542,7 +4564,7 @@ async function faRevealLeader(id,role,btn){
       btn.replaceWith(link);
     }
     toast(ct.name+': '+fmtPhone(ct.phone));
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 async function _loadStudentRecent(id){
   const box=document.getElementById('faRecent');if(!box)return;
@@ -4566,7 +4588,7 @@ async function revealMedicare(id){
   try{
     const res=await api('/campers/'+id+'/reveal-medicare',{method:'POST',body:{initials:LEADER_INITIALS}});
     if(el)el.textContent=(res&&res.medicareNumber)||'—';
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 /* Parse a first-aid record body (4 labelled lines) back into its parts for display.
    A Return typed inside "What happened?"/"Treatment" is stored as-is, so an UNLABELLED line is a
@@ -4647,7 +4669,7 @@ async function saveFaAmend(origId,from){
     await api('/notes',{method:'POST',body:{camperId:n.camperId,category:'firstaid',body:`Amends: ${origId}\nAmendment: ${tx}\nFirst-aider: ${who}`}});
     toast('Amendment saved');
     if(from==='records')await RENDER.records();else await openStudentInfo(n.camperId);
-  }catch(e){toast(e.message);if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save amendment`;}}
+  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save amendment`;}}
 }
 /* ── Log a first-aid action ─────────────────────────────────────────────────── */
 function openFirstAidLog(id){
@@ -4683,7 +4705,7 @@ async function saveFirstAidLog(id){
     await api('/notes',{method:'POST',body:{camperId:id,category:'firstaid',body}});
     toast('Log saved');
     await openStudentInfo(id);
-  }catch(e){toast(e.message);if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save log`;}}
+  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save log`;}}
 }
 /* ── First-aid Records tab (the first-aider's logged actions) ─────────────────── */
 let _faRecFilter='today';
@@ -4763,7 +4785,7 @@ function drawFaRecords(){
    server forces it sensitive. Body = "Recorded by: <name>\n<text>". */
 async function openPrayerInfo(id){
   const scr=_faScreen();
-  let c;try{c=await api('/campers/'+id);}catch(e){toast(e.message);return;}
+  let c;try{c=await api('/campers/'+id);}catch(e){toast(e.message,{error:1});return;}
   _currentStudent=c;
   let contacts=[];try{contacts=await api('/search/contacts/'+id);}catch(e){contacts=[];}
   const leaders=contacts.filter(x=>x.role!=='parent');
@@ -4842,7 +4864,7 @@ async function savePrayerLog(id){
     await api('/notes',{method:'POST',body:{camperId:id,category:'prayer',body}});
     toast('Record saved');
     await openStudentInfo(id);
-  }catch(e){toast(e.message);if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save record`;}}
+  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save record`;}}
 }
 let _prRecFilter='today';
 async function renderPrayerRecords(){
@@ -4936,7 +4958,7 @@ async function savePrayerAmend(origId,from){
     if(from==='records')await RENDER.records();
     else if(from==='notes')await RENDER.notes();
     else await openStudentInfo(n.camperId);
-  }catch(e){toast(e.message);if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save amendment`;}}
+  }catch(e){toast(e.message,{error:1});if(btn){btn.disabled=false;btn.innerHTML=`${icSm('check')} Save amendment`;}}
 }
 
 /* ===== SEARCH ===== */
@@ -5007,7 +5029,7 @@ async function runSearch(v){const box=document.getElementById('results');if(!box
         ${prim?`<button class="btn sm" style="flex:1" onclick="reveal('${c.id}','${esc(jsq(prim.role))}')">${icSm('phone')} Call primary</button>`:''}
         ${back?`<button class="btn alt sm" style="flex:1" onclick="reveal('${c.id}','${esc(jsq(back.role))}')">Secondary</button>`:''}
       </div></div>`;}).join(''):'<p class="note-hint">No matches.</p>';
-  }catch(e){toast(e.message);}}
+  }catch(e){toast(e.message,{error:1});}}
 /* Item 6: a revealed contact used to land in a toast that vanishes after a few seconds, with
    no way to act on it — the leader had to reveal it again and memorise it. It now opens a small
    sheet with a Call button. The reveal itself is unchanged (still the audited GET). */
@@ -5018,7 +5040,7 @@ async function reveal(id,role){
       <p class="sub">${c.type==='backup'?'Secondary leader':c.type==='primary'?'Primary leader':esc(c.role||role)}</p>
       <a class="btn" href="tel:${esc(c.phone)}">${icSm('phone')} Call ${esc(fmtPhone(c.phone))}</a>
       <button class="btn ghost" onclick="closeModal()">Close</button></div>`);
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 
 /* ===== NOTICES ===== */
@@ -5061,7 +5083,7 @@ RENDER.notifs=async function(sub){
   // Async, self-contained, and writes only into the `#pushCard` div painted above.
   _renderPushCard();
 };
-async function deleteNotice(id){if(!await confirmSheet({title:'Delete this notice for everyone?',confirmLabel:'Delete',danger:true}))return;try{await api('/notifications/'+id,{method:'DELETE'});toast('Notice deleted');RENDER.notifs();}catch(e){toast(e.message);}}
+async function deleteNotice(id){if(!await confirmSheet({title:'Delete this notice for everyone?',confirmLabel:'Delete',danger:true}))return;try{await api('/notifications/'+id,{method:'DELETE'});toast('Notice deleted');RENDER.notifs();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== BUDGET (director/admin) =====
    Tent/classroom prices come from Camp settings; the backend has no fee-tier, so every
@@ -6558,14 +6580,14 @@ async function addAlloc(roomId,key){if(!key)return;const rooms=window._accomRoom
   if(rg&&rg!==g.gender){toast('That room is '+(rg==='male'?'Guys':'Girls')+' only');return;}
   const place=Math.min(availN,rem);
   a[roomId]=a[roomId]||[];const ex=a[roomId].find(e=>e.key===key);if(ex)ex.n+=place;else a[roomId].push({key,n:place});
-  try{await _accomSave(a);if(place<availN)toast(place+' placed · '+(availN-place)+' still to allocate elsewhere');}catch(e){toast(e.message);}}
+  try{await _accomSave(a);if(place<availN)toast(place+' placed · '+(availN-place)+' still to allocate elsewhere');}catch(e){toast(e.message,{error:1});}}
 async function removeAlloc(roomId,key){const rooms=window._accomRooms||[];const groups=accomGroups(window._accomRegs||[]);
   const eff=_accomEff(),a=_accomReqBase(key,eff,groups);
   const entry=(a[roomId]||[]).find(e=>e.key===key);if(!entry)return;
   let freed=entry.n;a[roomId]=(a[roomId]||[]).filter(e=>e.key!==key);
   // Cascade the freed people into the group's other rooms that still have EFFECTIVE space.
   for(const rm of rooms){if(rm.id===roomId)continue;const arr=a[rm.id];if(!arr)continue;const ex=arr.find(e=>e.key===key);if(!ex)continue;const rem=rm.capacity-_accomRoomUsed(eff,rm.id);if(rem>0&&freed>0){const add=Math.min(rem,freed);ex.n+=add;freed-=add;}}
-  try{await _accomSave(a);}catch(e){toast(e.message);}}
+  try{await _accomSave(a);}catch(e){toast(e.message,{error:1});}}
 // Soft freeze (2026-09-24): director + admin, ~3 days before camp. While on, group shapes and
 // classroom eligibility stay as they were when pressed, and late registrations join their group's
 // rooms even past capacity. Unfreezing writes those absorbed counts back as the stored ones.
@@ -6575,7 +6597,7 @@ async function toggleSoftFreeze(on){
     :'The late registrations absorbed into rooms become normal placements. Rooms keep any overflow. Groups will re-split at 50 and ministries can gain or lose classrooms again.';
   if(!await confirmSheet({title:on?'Soft-freeze classrooms?':'Turn off the soft freeze?',body,confirmLabel:on?'Soft-freeze':'Unfreeze'}))return;
   try{const st=await api('/accommodation/soft-freeze',{method:'POST',body:{frozen:on}});_accomApplyState(st);drawAccom();toast(on?'Classrooms soft-frozen':'Soft freeze turned off');}
-  catch(e){toast(e.message);}}
+  catch(e){toast(e.message,{error:1});}}
 function _accomHealSig(list){return (list||[]).map(h=>h.roomId+'/'+h.key+'/'+h.n+'/'+h.reason).sort().join(';');}
 function _accomHealDismiss(){const sig=_accomHealSig(window._accomHealed);window._accomHealDismissed=sig;
   try{localStorage.setItem('ycp_accom_heal_dismissed',sig);}catch(e){}drawAccom();}
@@ -6593,7 +6615,7 @@ async function setAccomPerReg(churchId,on,sel){
   try{await api('/accommodation/per-registration/'+churchId,{method:'PATCH',body:{perRegistration:on}});
     window._accomPerReg=Object.assign({},window._accomPerReg,{[churchId]:on||undefined});
     _accomApplyState(await api('/accommodation/state'));drawAccom();toast('Saved');}
-  catch(e){if(sel)sel.value=on?'0':'1';toast(e.message);}
+  catch(e){if(sel)sel.value=on?'0':'1';toast(e.message,{error:1});}
   finally{if(sel)sel.disabled=false;}}
 // Mirrors src/services/accommodation-allocation.ts tentDistribution: a classroom-preference
 // person still lands in a tent if their church never reached the 75% eligibility threshold
@@ -6963,7 +6985,7 @@ async function sendNotif(){const title=document.getElementById('ntitle').value.t
     else{const sent=await api('/notifications',{method:'POST',body:p});
       if(scheduledFor){toast('Scheduled for '+_schedLabel(scheduledFor));NOTICE_SUB='scheduled';gotoTab('notifs');}
       else{toast((sent&&sent.recipientLogins!=null?'Sent to '+sent.recipientLogins+' login'+(sent.recipientLogins===1?'':'s')+'. ':'Sent. ')+_noticeAudience(p,window._pri));back();}}
-  }catch(e){toast(e.message);}}
+  }catch(e){toast(e.message,{error:1});}}
 // Scheduled notices management (item 9) — creator sees own; director/admin see all.
 /* One pending-notice card — extracted so the merged Notices screen (item 10) owns the markup. */
 function _schedNoticeCard(n){return `<div class="ncard ${n.priority==='urgent'?'urgent':n.scope==='zone'?'zone':''}">
@@ -6977,7 +6999,7 @@ function _schedNoticeCard(n){return `<div class="ncard ${n.priority==='urgent'?'
 // from older links and from the compose flow. Redirect to the merged screen's Scheduled tab.
 RENDER.scheduled=function(){NOTICE_SUB='scheduled';return gotoTab('notifs');};
 function editNotice(id){const n=(window._schedList||[]).find(x=>x.id===id);if(!n){toast('Notice not found — refresh');return;}window._editNotice=n;go('compose');}
-async function deleteScheduled(id){if(!await confirmSheet({title:'Delete this scheduled notice?',confirmLabel:'Delete',danger:true}))return;try{await api('/notifications/'+id,{method:'DELETE'});toast('Deleted');NOTICE_SUB='scheduled';RENDER.notifs();}catch(e){toast(e.message);}}
+async function deleteScheduled(id){if(!await confirmSheet({title:'Delete this scheduled notice?',confirmLabel:'Delete',danger:true}))return;try{await api('/notifications/'+id,{method:'DELETE'});toast('Deleted');NOTICE_SUB='scheduled';RENDER.notifs();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== MY YOUTH at-camp ===== */
 
@@ -7353,7 +7375,7 @@ async function _doSignIn(id,leaderName,name){
       toast(`${name||'This person'}’s registration was cancelled, so they can’t be signed in. If that’s a mistake, ask the camp office.`);
       _invalidate('/attendance');_refreshAfterAttendance(id);return;
     }
-    toast(e.message);
+    toast(e.message,{error:1});
   }
 }
 function signOutPrompt(id,name,isLeader){
@@ -7382,7 +7404,7 @@ function signOutReview(id,name,isLeader){
 }
 async function signOutConfirm(){const d=window._soDraft;if(!d||_sheetBusy)return;
   _sheetSending(true);
-  try{await api('/attendance/sign-out',{method:'POST',body:{camperId:d.id,leaderName:d.leader,reason:d.reason}});window._soDraft=null;_sheetSending(false);closeModal();toast('Signed out');_refreshAfterAttendance(d.id);}catch(e){_sheetSending(false);toast(e.message);}}
+  try{await api('/attendance/sign-out',{method:'POST',body:{camperId:d.id,leaderName:d.leader,reason:d.reason}});window._soDraft=null;_sheetSending(false);closeModal();toast('Signed out');_refreshAfterAttendance(d.id);}catch(e){_sheetSending(false);toast(e.message,{error:1});}}
 function signInPrompt(id,name,isLeader){
   // Item 2+3: sign-in is now ONE tap for every role — the acting name is the account's own name
   // (church → its initials; other roles → the account display name), never a typed field, and the
@@ -7577,7 +7599,7 @@ async function submitTestimony(){const camperId=sel('tmCamper'),body=val('tmBody
   if(!body){toast('Write the testimony');return;}if(leader)LAST_LEADER=leader;
   const full=leader&&leader!==ACTOR.displayName?`${body}\n— logged by ${leader}`:body;
   const payload={body:full,category:'testimony',sensitive};if(camperId)payload.camperId=camperId;
-  try{await api('/notes',{method:'POST',body:payload});toast('Testimony submitted');const t=document.getElementById('tmBody');if(t)t.value='';const s=document.getElementById('tmSensitive');if(s)s.checked=false;}catch(e){toast(e.message);}}
+  try{await api('/notes',{method:'POST',body:payload});toast('Testimony submitted');const t=document.getElementById('tmBody');if(t)t.value='';const s=document.getElementById('tmSensitive');if(s)s.checked=false;}catch(e){toast(e.message,{error:1});}}
 /* Item 13: which record types the Testimonies & Notes screen is showing. A Set, and an EMPTY
    set deliberately means "all" (see RENDER.notes). Module-level so drawNotes can read it
    without touching the DOM — the chips are the view, this is the state. */
@@ -7758,7 +7780,7 @@ async function exportNotes(){
   try{const csv=await api('/notes/export');if(!csv||typeof csv!=='string'){toast('Nothing to export');return;}
     _saveTextFile(csv,'testimonies-and-notes-'+new Date().toISOString().slice(0,10)+'.csv');
     toast('Exported');
-  }catch(e){toast(e.message);}}
+  }catch(e){toast(e.message,{error:1});}}
 
 /* ===== INCIDENTS (Feature 3) ===== */
 // zoneLeader/director/admin can log AND view incidents. Low = just recorded; High = also
@@ -7820,12 +7842,12 @@ async function submitIncident(){
     await api('/incidents',{method:'POST',body:{summary,severity:_incSeverity,occurredAt:_incOccurredISO()}});
     toast(_incSeverity==='high'?'Incident logged. Zone leaders, directors and admins are alerted.':'Incident logged');
     await RENDER.incidents();
-  }catch(e){toast(e.message);if(btn)btn.disabled=false;}
+  }catch(e){toast(e.message,{error:1});if(btn)btn.disabled=false;}
 }
 async function deleteIncident(id){
   if(!await confirmSheet({title:'Delete this incident?',body:'This cannot be undone.',confirmLabel:'Delete',danger:true}))return;
   try{await api('/incidents/'+id,{method:'DELETE'});toast('Deleted');await RENDER.incidents();}
-  catch(e){toast(e.message);}
+  catch(e){toast(e.message,{error:1});}
 }
 
 /* ===== ADMIN CONSOLE ===== */
@@ -7919,7 +7941,7 @@ async function _switchModeConfirmed(newMode,label){
     CAMP_MODE=newMode;SETTINGS.campMode=newMode;
     updateModeUI();buildTabs();
     toast(`Switched to ${label}`);STACK=['home'];await RENDER.home(true);
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 
 /* ===== ADMIN ACCOUNTS ===== */
@@ -8215,7 +8237,7 @@ async function addAcct(){const role=sel('aR');const nm=val('aName').trim();const
   const body={firstName,lastName,username:val('aE'),password:val('aP'),role};
   if(role==='zoneLeader')body.zone=sel('aZ');
   if(!firstName||!val('aE')){toast('Enter name + username');return;}if((body.password||'').length<6){toast('Password 6+ chars');return;}
-  try{await api('/accounts/users',{method:'POST',body});toast('Account created');await _rAccts();}catch(e){toast(e.message);}}
+  try{await api('/accounts/users',{method:'POST',body});toast('Account created');await _rAccts();}catch(e){toast(e.message,{error:1});}}
 const _findUser=id=>(window._allUsers||[]).find(u=>u.id===id)||{};
 const _findChurch=id=>(window._allChurches||[]).find(c=>c.id===id)||{};
 /* Bug 13 helpers — a church's two logins are `b-<base>` (boys) and `g-<base>` (girls). The admin
@@ -8251,7 +8273,7 @@ async function saveLeaderName(id,role){const nm=val('enName').trim();const sp=nm
     if(!/^[A-Za-z0-9._-]{2,40}$/.test(username)){toast('Username: letters, numbers, . _ - only (min 2 chars)');return;}
     body.username=username;
   }
-  try{await api('/accounts/users/'+id,{method:'PATCH',body});closeModal();toast('Saved');await _rAccts();}catch(e){toast(e.message);}}
+  try{await api('/accounts/users/'+id,{method:'PATCH',body});closeModal();toast('Saved');await _rAccts();}catch(e){toast(e.message,{error:1});}}
 const _accOvSel=(id,s,onchange)=>`<select id="${id}"${onchange?` onchange="${onchange}"`:''}><option value=""${!s?' selected':''}>No override</option><option value="tent"${s==='tent'?' selected':''}>Tent</option><option value="classroom"${s==='classroom'?' selected':''}>Classroom</option></select>`;
 function editChurchName(id){const c=_findChurch(id);
   const accts=_churchAccts(id);
@@ -8289,7 +8311,7 @@ async function saveChurchName(id){const name=val('ecnName');if(!name){toast('Ent
       }
     }
     closeModal();toast('Church updated');await _rAccts();
-  }catch(e){toast(e.message);}}
+  }catch(e){toast(e.message,{error:1});}}
 function changePassword(id){const u=_findUser(id);
   modal(`<h3>Change password</h3>
     <div class="sub" style="margin-bottom:8px">${esc(u.firstName?u.firstName+' '+u.lastName:u.username||'Account')}</div>
@@ -8297,9 +8319,9 @@ function changePassword(id){const u=_findUser(id);
     <button class="btn" style="margin-top:10px" onclick="savePassword('${id}')">Set password</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);}
 async function savePassword(id){const password=document.getElementById('cpP').value;if((password||'').length<6){toast('Password 6+ chars');return;}
-  try{await api('/accounts/users/password',{method:'POST',body:{userId:id,password}});closeModal();toast('Password updated');}catch(e){toast(e.message);}}
+  try{await api('/accounts/users/password',{method:'POST',body:{userId:id,password}});closeModal();toast('Password updated');}catch(e){toast(e.message,{error:1});}}
 async function delAcct(id){if(!await confirmSheet({title:'Delete this account?',confirmLabel:'Delete',danger:true}))return;
-  try{await api("/accounts/users/"+id,{method:"DELETE"});toast("Account deleted");await _rAccts();}catch(e){toast(e.message);}}
+  try{await api("/accounts/users/"+id,{method:"DELETE"});toast("Account deleted");await _rAccts();}catch(e){toast(e.message,{error:1});}}
 async function delChurch(id){
   const c=((await api('/accounts/churches').catch(()=>[]))||[]).find(x=>x.id===id);
   if(!await confirmSheet({title:'Delete '+(c?c.name:'this church')+'?',body:'This also deletes its logins. It is refused while any people are attached.',confirmLabel:'Delete',danger:true}))return;
@@ -8314,7 +8336,7 @@ async function addChurch(){if(!val('ncName')||!val('ncUser')){toast('Enter churc
   // typed password is not used — each account is given a memorable password. Use "Randomise &
   // export passwords" to retrieve them.
   const body={churchName:name,zone:sel('ncZone'),accountUsername:username};
-  try{await api('/accounts/churches',{method:'POST',body});toast('Church created — boys/girls logins added. Use the “All login passwords” card to get their passwords.');await _rAccts();}catch(e){toast(e.message);}}
+  try{await api('/accounts/churches',{method:'POST',body});toast('Church created — boys/girls logins added. Use the “All login passwords” card to get their passwords.');await _rAccts();}catch(e){toast(e.message,{error:1});}}
 /* 2026-09-14: the OPTIONAL third per-church login (username "all-<slug>") that sees both
    genders — additive to, and independent of, the church's existing b-/g- logins. This is the
    only place its password is ever shown outright (there is no bulk CSV for a single ad-hoc
@@ -8528,7 +8550,7 @@ async function saveBulkChurch(){
       else{await api('/accounts/users/password',{method:'POST',body:{userId:j.id,password:j.password}});pwC++;}
     }
     closeModal();toast(`Saved · ${unC} username${unC===1?'':'s'}, ${pwC} password${pwC===1?'':'s'}`);await _rAccts();
-  }catch(e){toast(e.message);await _rAccts();}
+  }catch(e){toast(e.message,{error:1});await _rAccts();}
 }
 
 // Scroll-preserving re-loaders — capture scrollTop before re-render, restore after.
@@ -8581,15 +8603,15 @@ RENDER.adminAccom=async function(){
       <button class="btn ghost sm" style="flex:0 0 auto" onclick="go('accom')">Open ${icSm('arrowr')}</button></div></div>`,'Accommodation setup','Classrooms');
 };
 async function saveChurchOverride(id,value){
-  try{await api('/accounts/churches/'+id,{method:'PATCH',body:{accommodationOverride:value||null}});toast('Saved');}catch(e){toast(e.message);}}
+  try{await api('/accounts/churches/'+id,{method:'PATCH',body:{accommodationOverride:value||null}});toast('Saved');}catch(e){toast(e.message,{error:1});}}
 async function saveRoom(id){const el=document.getElementById('stage');const y=el?el.scrollTop:0;
-  try{await api('/accommodation/classrooms/'+id,{method:'PATCH',body:{name:val('rn_'+id),capacity:Number(val('rc_'+id))||0}});toast('Saved');await RENDER.adminAccom();if(el)el.scrollTop=y;}catch(e){toast(e.message);}}
+  try{await api('/accommodation/classrooms/'+id,{method:'PATCH',body:{name:val('rn_'+id),capacity:Number(val('rc_'+id))||0}});toast('Saved');await RENDER.adminAccom();if(el)el.scrollTop=y;}catch(e){toast(e.message,{error:1});}}
 async function delRoom(id){if(!await confirmSheet({title:'Delete this room?',body:'Its allocations will be cleared.',confirmLabel:'Delete',danger:true}))return;
-  try{await api('/accommodation/classrooms/'+id,{method:'DELETE'});toast('Deleted');RENDER.adminAccom();}catch(e){toast(e.message);}}
+  try{await api('/accommodation/classrooms/'+id,{method:'DELETE'});toast('Deleted');RENDER.adminAccom();}catch(e){toast(e.message,{error:1});}}
 async function addRoom(){if(!val('nrName')){toast('Enter a room name');return;}
   const name=val('nrName').trim();
   if((window._adminRooms||[]).some(r=>r.name.toLowerCase()===name.toLowerCase())){toast('A room named "'+name+'" already exists');return;}
-  try{await api('/accommodation/classrooms',{method:'POST',body:{name,capacity:Number(val('nrCap'))||0}});toast('Room added');RENDER.adminAccom();}catch(e){toast(e.message);}}
+  try{await api('/accommodation/classrooms',{method:'POST',body:{name,capacity:Number(val('nrCap'))||0}});toast('Room added');RENDER.adminAccom();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== ADMIN FAQ (pre-camp) ===== */
 // Item 8: content builder only (no paint) — used as the "FAQ" sub-tab of the merged
@@ -8603,9 +8625,9 @@ async function _acFaqBody(){
     <label>Answer</label><textarea id="fa_${f.id}" style="min-height:52px">${esc(f.answer)}</textarea></div>`).join('')+
     `<div class="card"><div class="lbl" style="margin-top:0">Add FAQ</div><input class="fld" id="nfq" placeholder="Question"><textarea id="nfa" placeholder="Answer" style="margin-top:8px"></textarea><button class="btn" onclick="addFaqPre()">Add FAQ</button></div>`;
 }
-async function saveFaqPre(id){try{await api('/faq/'+id,{method:'PATCH',body:{question:val('fq_'+id),answer:val('fa_'+id)}});toast('Saved');await _rFaq();}catch(e){toast(e.message);}}
-async function delFaqPre(id){if(!await confirmSheet({title:'Delete?',confirmLabel:'Delete',danger:true}))return;try{await api('/faq/'+id,{method:'DELETE'});await _rFaq();}catch(e){toast(e.message);}}
-async function addFaqPre(){if(!val('nfq')||!val('nfa')){toast('Enter question + answer');return;}try{await api('/faq',{method:'POST',body:{question:val('nfq'),answer:val('nfa'),order:99}});toast('Added');await _rFaq();}catch(e){toast(e.message);}}
+async function saveFaqPre(id){try{await api('/faq/'+id,{method:'PATCH',body:{question:val('fq_'+id),answer:val('fa_'+id)}});toast('Saved');await _rFaq();}catch(e){toast(e.message,{error:1});}}
+async function delFaqPre(id){if(!await confirmSheet({title:'Delete?',confirmLabel:'Delete',danger:true}))return;try{await api('/faq/'+id,{method:'DELETE'});await _rFaq();}catch(e){toast(e.message,{error:1});}}
+async function addFaqPre(){if(!val('nfq')||!val('nfa')){toast('Enter question + answer');return;}try{await api('/faq',{method:'POST',body:{question:val('nfq'),answer:val('nfa'),order:99}});toast('Added');await _rFaq();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== ADMIN FAQ (at-camp) ===== */
 RENDER.adminFaqEdit=async function(){
@@ -8617,9 +8639,9 @@ RENDER.adminFaqEdit=async function(){
     <label>Answer</label><textarea id="fq_a_${f.id}" style="min-height:52px">${esc(f.answer)}</textarea></div>`).join('')+
     `<div class="card"><div class="h3" style="margin-top:0">Add FAQ</div><input class="fld" id="fqNewQ" placeholder="Question"><textarea id="fqNewA" placeholder="Answer" style="margin-top:8px"></textarea><button class="btn" onclick="addFaqAt()">Add FAQ</button></div>`,'FAQ','Edit all answers');
 };
-async function saveFaqAt(id){try{await api('/faq/'+id,{method:'PATCH',body:{question:val('fq_q_'+id),answer:val('fq_a_'+id)}});toast('Saved');await _rFaqEdit();}catch(e){toast(e.message);}}
-async function delFaqAt(id){if(!await confirmSheet({title:'Delete?',confirmLabel:'Delete',danger:true}))return;try{await api('/faq/'+id,{method:'DELETE'});await _rFaqEdit();}catch(e){toast(e.message);}}
-async function addFaqAt(){if(!val('fqNewQ')||!val('fqNewA')){toast('Enter question + answer');return;}try{await api('/faq',{method:'POST',body:{question:val('fqNewQ'),answer:val('fqNewA'),order:99}});toast('Added');await _rFaqEdit();}catch(e){toast(e.message);}}
+async function saveFaqAt(id){try{await api('/faq/'+id,{method:'PATCH',body:{question:val('fq_q_'+id),answer:val('fq_a_'+id)}});toast('Saved');await _rFaqEdit();}catch(e){toast(e.message,{error:1});}}
+async function delFaqAt(id){if(!await confirmSheet({title:'Delete?',confirmLabel:'Delete',danger:true}))return;try{await api('/faq/'+id,{method:'DELETE'});await _rFaqEdit();}catch(e){toast(e.message,{error:1});}}
+async function addFaqAt(){if(!val('fqNewQ')||!val('fqNewA')){toast('Enter question + answer');return;}try{await api('/faq',{method:'POST',body:{question:val('fqNewQ'),answer:val('fqNewA'),order:99}});toast('Added');await _rFaqEdit();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== ADMIN SETTINGS ===== */
 /* ===== RECORDS & EXPORT (redirects to adminData) ===== */
@@ -8714,7 +8736,7 @@ async function doNewYear(){
     }else if(e.message&&e.message.toLowerCase().includes('export')){
       // Gate A UX 4: the user is already on the close-out page; point at Step 1's Download button.
       toast('Download the audit workbook first (Step 1, the Download button), then roll over again.');
-    }else{toast(e.message);}
+    }else{toast(e.message,{error:1});}
   }
 }
 
@@ -8970,7 +8992,7 @@ async function _saveSiteMap(dataUrl){
     SETTINGS=await api('/settings',{noCache:true});
     toast(dataUrl?'Site map saved':'Site map removed');
     await RENDER.adminSettings();
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 async function removeSiteMap(){
   if(!await confirmSheet({title:'Remove the site map?',body:'The Map button disappears from everyone’s home screen.',confirmLabel:'Remove',danger:true}))return;
@@ -9060,7 +9082,7 @@ async function saveSettings(){
     // for THIS session immediately (other sessions pick it up on their next home visit).
     _syncNavPhase();
     toast('Settings saved');
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 
 /* ===== MULTI-FILE IMPORT (auto-detect Form / Ticket List / Invoice) =====
@@ -9565,7 +9587,7 @@ async function _rlGenerate(say){
   say('Loading registrations…');
   let regs;
   try{regs=await api('/registrants?churchId='+encodeURIComponent(churchId));}
-  catch(e){say('');toast(e.message);return null;}
+  catch(e){say('');toast(e.message,{error:1});return null;}
   // `status` is 'cancelled' for a withdrawn registration — never list them.
   const active=(regs||[]).filter(r=>r.status!=='cancelled');
   // RegistrantDto maps person kind → 'camper' | 'leader'.
@@ -9658,7 +9680,7 @@ async function _csGather(say){
   say('Loading check-in sessions…');
   let sessions;
   try{sessions=await api('/checkin/sessions');}
-  catch(e){say('');toast(e.message);return null;}
+  catch(e){say('');toast(e.message,{error:1});return null;}
   const daySessions=(sessions||[]).filter(s=>s.day===day);
   if(!daySessions.length){say('');toast('No check-in sessions on that day');return null;}
   say('Loading check-in status…');
@@ -10586,7 +10608,7 @@ async function _markReviewed(id){
     if(r){r.needsReview=false;r.needsReviewReason=null;}
     dataApply();
     toast('Marked reviewed');
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 async function dataExport(filtered){
   try{
@@ -10616,7 +10638,7 @@ async function dataExport(filtered){
     const a=document.createElement('a');a.href=url;
     a.download='camp-registrations-'+new Date().toISOString().slice(0,10)+'.csv';
     document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 /* ===== ADMIN: INDIVIDUAL STUDENT DATA EDIT (at-camp) =====
    After camp commences there are no more spreadsheet uploads, so the admin corrects
@@ -10762,7 +10784,7 @@ async function stuSave(id){
     if(plan.allocateTo)await api('/import/allocate',{method:'POST',body:{personId:id,churchId:plan.allocateTo}});
     if(plan.accOv!==undefined)await api('/registrants/'+id,{method:'PATCH',body:{accommodationOverride:plan.accOv}});
     closeModal();toast('Student updated');
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
   // Re-render either way, so a half-applied save shows what actually landed.
   await _rStu();}
 function stuAdd(){
@@ -10776,13 +10798,13 @@ async function stuCreate(){
   if(!b.firstName||!b.lastName){toast('Enter first + last name');return;}
   if(!b.churchId){toast('Pick a church');return;}
   if(b.gender!=='male'&&b.gender!=='female'){toast('Choose Male or Female');return;}
-  try{await api('/registrants',{method:'POST',body:b});closeModal();toast('Student added');await _rStu();}catch(e){toast(e.message);}}
+  try{await api('/registrants',{method:'POST',body:b});closeModal();toast('Student added');await _rStu();}catch(e){toast(e.message,{error:1});}}
 async function _rStu(){const el=document.getElementById('stage');const y=el?el.scrollTop:0;await RENDER.adminStudents();if(el)el.scrollTop=y;}
 
 async function adminSaveDefaults(){if(!await confirmSheet({title:'Save the current scaffold (churches, accounts, accommodation, FAQ, schedule, devotionals) as the new-year baseline?',confirmLabel:'Save baseline'}))return;
   // Backend returns {ok:true} (no counts). Drop the cached /settings so the "Last saved"
   // stamp on the Data screen + close-out checklist reflects this save immediately.
-  try{await api('/admin/defaults',{method:'POST'});Cache.del('/settings');toast('Baseline saved');if(_navId==='adminData')RENDER.adminData();}catch(e){toast(e.message);}}
+  try{await api('/admin/defaults',{method:'POST'});Cache.del('/settings');toast('Baseline saved');if(_navId==='adminData')RENDER.adminData();}catch(e){toast(e.message,{error:1});}}
 function adminNewYear(){
   // Route through the guided close-out flow which enforces export + confirmWipe.
   modal(`<h3>New year rollover</h3>
@@ -10825,7 +10847,7 @@ async function _adminResetConfirmed(){
     alert('Full reset complete. Signing out.');leave('logout');
   }catch(e){
     if(e.message&&e.message.toLowerCase().includes('export'))_exportFirstModal('reset');
-    else toast(e.message);
+    else toast(e.message,{error:1});
   }
 }
 /* Item 9 (2026-07-28) — Reset logs: clears exactly what a compliance workbook contains
@@ -10853,7 +10875,7 @@ async function _adminResetLogsConfirmed(){
     await RENDER.adminData();
   }catch(e){
     if(e.message&&e.message.toLowerCase().includes('export'))_exportFirstModal('log reset');
-    else toast(e.message);
+    else toast(e.message,{error:1});
   }
 }
 let _importPreview=null;      // W0.3: Form preview {deleted,required,people,campTotal} for the button, sheet and confirmDeletes
@@ -10877,7 +10899,7 @@ async function adminUpload(){
     if(!ordered)return; // dup-type toast already shown
     _importBatch=ordered;
     await _renderImportPreview();
-  }catch(e){toast(e.message);_clearImport();}
+  }catch(e){toast(e.message,{error:1});_clearImport();}
 }
 // Reject unknowns but let the admin manually assign a type (or skip the file) rather than guessing.
 function _renderImportUnknown(unknown){
@@ -11013,7 +11035,7 @@ async function _confirmImport(){
       if(b.type==='tickets')flagged+=r.created||0;
       if(b.type==='invoices')unmatched+=(r.unmatchedInvoices&&r.unmatchedInvoices.length)||0;
     }
-  }catch(e){toast(e.message);if(box)_renderImportPreview();return;}
+  }catch(e){toast(e.message,{error:1});if(box)_renderImportPreview();return;}
   _importBatch=null;_importPreview=null;
   const lines=done.map(({b,r})=>`<div class="sub"><b>${IMPORT_TYPES[b.type].label}:</b> <b style="color:var(--ok)">${r.created}</b> new · <b>${r.updated}</b> updated · ${r.skipped} skipped${r.deleted?' · '+r.deleted+' removed':''} · ${(r.errors||[]).length} errors</div>${_deleteListHtml(r,true)}${_warnGroupHtml(r,b.type)}`).join('');
   const reviewBtn=(flagged||unmatched)?`<button class="btn alt" style="margin-top:8px" onclick="_goReviewData()">${icSm('alert')} Review ${flagged+unmatched} flagged record${flagged+unmatched===1?'':'s'} ${icSm('arrowr')}</button>`:'';
@@ -11096,7 +11118,7 @@ async function _acDevosBody(){
   }));
   return blocks.join('');
 }
-async function saveDevo(d){try{await api('/devotional',{method:'POST',body:{day:d,verse:val('dv_v_'+d),reference:val('dv_r_'+d),reflection:val('dv_f_'+d),prayer:val('dv_p_'+d)}});toast('Saved');}catch(e){toast(e.message);}}
+async function saveDevo(d){try{await api('/devotional',{method:'POST',body:{day:d,verse:val('dv_v_'+d),reference:val('dv_r_'+d),reflection:val('dv_f_'+d),prayer:val('dv_p_'+d)}});toast('Saved');}catch(e){toast(e.message,{error:1});}}
 
 /* ===== ADMIN SCHEDULE (content builder — merged into RENDER.atCampInfo, item 8) ===== */
 // One editable table row (Time + Activity). Index r keeps input ids unique per day.
@@ -11203,7 +11225,7 @@ async function saveSchedDay(d){
   try{
     await api('/schedule/day',{method:'PUT',body:{day:d,items:entries.map(e=>({startTime:e.startTime,title:e.title,type:'activity'}))}});
     toast('Saved '+dayLong(d)+'');await _rSched();
-  }catch(e){toast(e.message);await _rSched();}
+  }catch(e){toast(e.message,{error:1});await _rSched();}
 }
 
 /* ===== AT-CAMP INFO (item 8) — Schedule/FAQ/Devotionals condensed into one admin console
@@ -11303,7 +11325,7 @@ async function saveContacts(id){const C=(n,p)=>({name:val(n),phone:val(p)});
     await api('/accounts/churches/'+id+'/contacts',{method:'PATCH',body:{contacts:{male:{primary:mp,backup:mb},female:{primary:fp,backup:fb}}}});
     toast('Contacts saved');
     _updateContactPill(id,[mp,mb,fp,fb]);
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message,{error:1});}
 }
 
 async function _tryRestoreSession(){
