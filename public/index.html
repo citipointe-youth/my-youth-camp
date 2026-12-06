@@ -120,21 +120,17 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 /* Sticky header (matches YS Connection's `.hdr`): as the BODY scrolls (phone body-scroll model,
    see the body/.app/.stage/.screen notes), the bar pins to the viewport top. The ≥980px grid
    block resets it to position:relative because the desktop shell scrolls internally, not the body. */
-.bar{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 14px 6px;display:flex;align-items:center;flex-wrap:wrap;column-gap:7px;row-gap:2px;flex:none;z-index:30;position:sticky;top:0;}
-.bar .bk{width:34px;height:34px;border-radius:50%;display:none;place-items:center;background:var(--accent-tint);color:var(--accent-press);font-size:var(--t-h3);flex:none;cursor:pointer;align-self:center;}
+.bar{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);height:calc(var(--hdr-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0 4px;display:flex;align-items:center;flex-wrap:nowrap;gap:2px;flex:none;z-index:30;position:sticky;top:0;}
+.bar .bk{width:44px;height:44px;display:none;place-items:center;background:none;border:0;color:var(--accent-press);font-size:2rem;line-height:1;flex:none;cursor:pointer;padding:0;}
 .bar.canback .bk{display:grid;}
-/* Title + subtitle share one line ("My Church Hub — All churches"); the subtitle
-   truncates first, the title stays whole. */
-.bar .ttl{flex:1 0 calc(100% - 41px);min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;}
-.bar .ttl .t{font-weight:700;font-size:var(--t-lg);white-space:nowrap;flex:none;color:var(--navy);}
+.bar:not(.canback) .ttl{padding-left:10px;}
+/* One row: title over a one-line subline (L2.4 fills it, L1.8 ships today's text). */
+.bar .ttl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.25;}
+.bar .ttl .t{font-weight:700;font-size:var(--t-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--navy);}
 .bar .ttl .s{font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
-.bar .ttl .s:not(:empty)::before{content:"— ";opacity:.7;}
-/* Badges/sign-out: smaller and dropped to the bottom of the bar so they don't
-   crowd the title's vertical space. */
-.bar-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;}
-.mode-badge{font-size:var(--t-micro);font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;flex:none;letter-spacing:.03em;border:1px solid rgba(0,0,0,.12);}
-.role-badge{font-size:var(--t-micro);font-weight:800;background:var(--accent-tint);color:var(--accent-press);border:1px solid var(--line-2);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:none;letter-spacing:.03em;}
-.sign-out{padding:3px 10px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:var(--t-2xs);font-weight:700;flex:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);}
+#barHelp{flex:none;min-width:0;display:flex;}
+.hdr-me{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent-tint);color:var(--accent-press);border:1px solid var(--line-2);font:inherit;font-size:var(--t-xs);font-weight:700;flex:none;cursor:pointer;padding:0;margin:0 4px;}
+.sign-out{background:none;border:0;color:var(--ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;min-height:44px;padding:0 10px;flex:none;cursor:pointer;white-space:nowrap;}
 /* PHONE: the stage is a plain flex child — no clip, no positioning. The active screen flows in
    the normal document and the BODY scrolls (YS Connection body-scroll model). This is what makes
    the fixed bottom nav anchor to the true viewport bottom on iOS: with no overflow:hidden /
@@ -833,7 +829,7 @@ textarea{min-height:84px;resize:vertical;}
 /* When the preview banner is showing it becomes the topmost element and owns the
    safe-area inset, so the header below it must NOT also reserve the notch space
    (that double-padding pushed the banner content down over the Dynamic Island). */
-#previewBanner.show + .bar{padding-top:14px;}
+#previewBanner.show + .bar{height:var(--hdr-h);padding-top:0;}
 #previewBanner .pb-label{flex:1;letter-spacing:.03em;}
 #previewBanner .pb-exit{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);
   color:var(--surface);border-radius:999px;padding:4px 12px;font-size:var(--t-xs);font-weight:800;
@@ -876,11 +872,7 @@ textarea{min-height:84px;resize:vertical;}
   /* Full-width on large screens (owner: no centred bars on a 1080p display) — the cap
      and auto-margins were leaving ~160px gutters each side at 1920px. */
   #app{max-width:none;margin:0;width:100%;display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"header header" "widenav main";height:100dvh;min-height:0;}
-  #bar{grid-area:header;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink);padding:10px 20px;flex-wrap:nowrap;row-gap:0;position:relative;top:auto;}
-  #bar .ttl{flex:0 0 auto;}
-  #bar .ttl .s{display:none;}
-  #bar .sign-out{background:transparent;border:1px solid var(--line);color:var(--ink);}
-  #bar .bk{color:var(--ink);}
+  #bar{grid-area:header;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink);height:var(--hdr-h);padding:0 20px;position:relative;top:auto;}
   #previewBanner.show{grid-column:1 / -1;}
   #tabs{display:none;}
   #stage{grid-area:main;padding:0;position:relative;overflow:hidden;min-height:0;}
@@ -932,20 +924,17 @@ textarea{min-height:84px;resize:vertical;}
 <div class="app" id="app">
   <div id="previewBanner">
     <span class="pb-label" id="pbLabel">PREVIEW — at-camp view is read-only</span>
+    <button class="pb-exit" id="pbPhase" style="display:none" onclick="switchPreviewPhase()"></button>
     <button class="pb-exit" id="pbToggle" style="display:none" onclick="_togglePreviewMode()"></button>
     <button class="pb-exit" id="pbExit" onclick="_exitAnyPreview()">Exit ×</button>
   </div>
   <header class="bar" id="bar" style="display:none">
     <div id="nprog"></div>
-    <div class="bk" onclick="back()">&#8249;</div>
+    <button type="button" class="bk" aria-label="Back" onclick="back()">&#8249;</button>
     <div class="ttl"><span class="t" id="barT" onclick="_vpDbgTap()">Camp Platform</span><span class="s" id="barS"></span></div>
-    <div class="bar-actions">
-      <div class="mode-badge" id="modeBadge" onclick="_badgeHelp('mode')"></div>
-      <div class="mode-badge" id="dayBadge" onclick="switchPreviewPhase()" style="cursor:pointer;display:none" title="Tap to switch the previewed check-in view"></div>
-      <div class="role-badge" id="initialsBadge" style="display:none;cursor:pointer" title="Your initials — tap to change" onclick="promptInitials(true)"></div>
-      <div class="role-badge" id="roleBadge" onclick="_badgeHelp('role')"></div>
-      <div class="sign-out" onclick="confirmLogout()">Sign out</div>
-    </div>
+    <span id="barHelp"></span>
+    <button type="button" class="hdr-me" id="initialsBadge" style="display:none" onclick="promptInitials(true)"></button>
+    <button type="button" class="sign-out" onclick="confirmLogout()">Sign out</button>
   </header>
   <div class="stage" id="stage" style="display:none">
     <section class="screen" id="home"></section>
@@ -1401,7 +1390,7 @@ function _actingName(){return _isChurchAccount()?LEADER_INITIALS:((ACTOR&&(ACTOR
 function _initialsKey(){return 'ycp_initials_'+((ACTOR&&(ACTOR.username||ACTOR.id))||'');}
 function _updateInitialsBadge(){
   const el=document.getElementById('initialsBadge');if(!el)return;
-  if(_isChurchAccount()){el.style.display='';el.textContent=LEADER_INITIALS?('✎ '+LEADER_INITIALS):'Set initials';}
+  if(_isChurchAccount()){el.style.display='';el.textContent=LEADER_INITIALS||'+';if(LEADER_INITIALS)el.removeAttribute('aria-label');else el.setAttribute('aria-label','Set your initials');}
   else{el.style.display='none';}
 }
 function _loadLeaderInitials(){
@@ -2092,28 +2081,6 @@ function _syncNavPhase(){
   buildTabs();
 }
 function updateModeUI(){
-  const b=document.getElementById('modeBadge'),r=document.getElementById('roleBadge');
-  if(PREVIEW_MODE){b.textContent='Preview';b.style.background='#92400e';b.style.color='var(--surface)';}
-  else if(CAMP_MODE==='at-camp'){b.textContent='At Camp';b.style.background='#16a34a';b.style.color='var(--surface)';}
-  else{b.textContent='Pre-Camp';b.style.background='var(--accent)';b.style.color='var(--surface)';}
-  if(r&&ACTOR)r.textContent=ACTOR.role==='admin'?'Admin':ACTOR.role==='director'?'Director':ACTOR.role==='prayer'?'Prayer team':ACTOR.role==='firstAid'?'First aid':ACTOR.role==='zoneLeader'?'Zone·'+ACTOR.zone:'Church';
-  const db=document.getElementById('dayBadge');
-  if(db){
-    if(CAMP_MODE==='at-camp'){
-      db.style.display='';db.style.background='var(--accent)';db.style.color='var(--surface)';
-      if(PREVIEW_MODE){
-        // Lead-up-to-camp preview: a manual, pressable toggle between the two check-in FACES
-        // (first-day arrival sign-in / through-camp daily check-in) so an admin can eyeball both
-        // before the real thing starts. Replaced the old Day 1/Day 2 toggle — see switchPreviewPhase.
-        db.innerHTML=(_previewPhase==='signin'?'Sign-in':'Through camp')+' <span style="opacity:.75">'+icSm('arrowr')+'</span>';
-        db.style.cursor='pointer';db.title='Tap to preview the other check-in view';
-      }else{
-        // Real at-camp: a plain computed label, not interactive.
-        db.innerHTML='Day '+_realCampDayNumber();
-        db.style.cursor='default';db.removeAttribute('title');
-      }
-    }else db.style.display='none';
-  }
   _updateInitialsBadge();
   _updatePreviewBanner();
 }
@@ -2196,8 +2163,10 @@ function _togglePreviewMode(){
   _previewShell();
 }
 function _updatePreviewBanner(){
-  const lbl=document.getElementById('pbLabel'),tog=document.getElementById('pbToggle');
+  const lbl=document.getElementById('pbLabel'),tog=document.getElementById('pbToggle'),ph=document.getElementById('pbPhase');
   if(!lbl||!tog)return;
+  // IA-2: the preview face toggle (was the day pill) is a text button here, in preview at camp only.
+  if(ph){const on=PREVIEW_MODE&&CAMP_MODE==='at-camp';ph.style.display=on?'':'none';if(on)ph.textContent=_previewPhase==='signin'?'Sign-in':'Through camp';}
   if(ACCOUNT_PREVIEW){
     const who=ACTOR?esc(ACTOR.displayName||''):'';
     const roleTxt=ACTOR?_previewRoleLabel(ACTOR.role):'';
@@ -2241,15 +2210,10 @@ function _applyModeChange(mode){
    still ran through the switchover-time rule, and it carried a stale implication that testimonies
    only open on day 2 (they are always open). The toggle now names the faces directly, and
    whichever one is inactive renders greyed on Home so both are visible at once. */
+function _hdrSubText(screenSub){return screenSub||'';} // L2.4 replaces the body with the identity line
 let _previewPhase='signin';
-// QA item 30: these look like buttons, so a tap says what they mean.
-function _badgeHelp(which){
-  if(which==='day')toast('Which day of camp it is today.');
-  else if(which==='mode')toast(CAMP_MODE==='at-camp'?'The app is in camp mode, for while camp is running.':'The app is in pre-camp mode, for the lead-up to camp.');
-  else toast('The kind of login you are using. It sets what you can see.');
-}
 function switchPreviewPhase(){
-  if(!PREVIEW_MODE){_badgeHelp('day');return;}
+  if(!PREVIEW_MODE)return;
   _previewPhase=_previewPhase==='signin'?'checkin':'signin';
   updateModeUI();
   _syncNavPhase(); // the bottom nav's Sign-in/Check-in label must follow the toggle
@@ -2283,7 +2247,7 @@ function _showScreen(id){
 }
 function _paint(id,html,t,s){
   document.getElementById('barT').textContent=t;
-  document.getElementById('barS').textContent=s||'';}
+  document.getElementById('barS').textContent=_hdrSubText(s);}
   
 /* Navigation core (ported resilience from CMS Phase 5/8):
    - shows the target screen with a SPINNER immediately, so a slow RENDER never
@@ -7166,7 +7130,7 @@ function fdDraw(){
   const sc=_scroller(el);const y=sc?sc.scrollTop:0;
   if(el){el.innerHTML=html;_applyNameFilter(_fdScreen,_ciQ);if(sc)sc.scrollTop=y;}
   document.getElementById('barT').textContent='First Day Sign In';
-  document.getElementById('barS').textContent=(notIn.length-pendingCount)+' remaining';
+  document.getElementById('barS').textContent=_hdrSubText((notIn.length-pendingCount)+' remaining');
 }
 function fdToggle(id,rowEl){
   const pending=window._fdPending||(window._fdPending=new Set());
