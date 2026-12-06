@@ -48,7 +48,7 @@ ctx.globalThis = ctx;
 vm.createContext(ctx);
 vm.runInContext([
   'function _filtKey()' , 'function _saveFilters()', 'function _restoreFilters()',
-  'function _filterActive(f)', 'function _filterBanner(which,shown,total)',
+  'function _filterActive(f)', 'function _filterBits(f)', 'function _filterBanner(which,shown,total)',
 ].map(extract).join('\n'), ctx);
 
 let failures = 0;
@@ -168,7 +168,7 @@ console.log('\n6. Pulse tap gives a temporary church filter');
   c.globalThis = c;
   vm.createContext(c);
   vm.runInContext('var _ciPulseChurch=null;' + ['function _filtKey()', 'function _saveFilters()', 'function _restoreFilters()',
-    'function _filterActive(f)', 'function _filterBanner(which,shown,total)', 'function setFilter(k,v)', 'function _pulseGoToChurch(church)', 'RENDER.checkin=']
+    'function _filterActive(f)', 'function _filterBits(f)', 'function _filterBanner(which,shown,total)', 'function setFilter(k,v)', 'function _pulseGoToChurch(church)', 'RENDER.checkin=']
     .map(extract).join('\n') + ';' + (SRC.includes('function _ciFilter(') ? extract('function _ciFilter(') : ''), c);
   c._restoreFilters(); c.FILTER.grade = '8'; c._saveFilters();
   c._pulseGoToChurch('Victory');

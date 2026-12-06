@@ -370,6 +370,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important;}
   .screen.active{animation:none;}
+  .row.ci-in{display:none;}
   .tile:active,.row:active,.card.tap:active,.btn:active,.budchurch .budchev{transform:none;}
 }
 .tile .ic-svg{width:26px;height:26px;}
@@ -663,10 +664,28 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 #nprog{position:absolute;bottom:-1px;left:0;height:3px;width:0;z-index:60;background:var(--accent);border-radius:0 2px 2px 0;opacity:0;transition:width .18s ease,opacity .3s ease;pointer-events:none;}
 #nprog.on{opacity:1;}
 @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
-.sync-dot{width:8px;height:8px;border-radius:50%;background:#e2e8f0;flex-shrink:0;}
-.sync-dot.pending{background:#fbbf24;animation:pulse 1s infinite;}
-.sync-dot.synced{background:#22c55e;}
-.sync-dot.error{background:#ef4444;}
+.lcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:8px;}
+.lcard .row{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;}
+.lcard>.row:first-child{border-top:0;}
+.notebtn{flex:none;z-index:1;width:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;}
+.notebtn .ic-svg{width:26px;height:26px;margin:0;}
+.ci-count{font-size:var(--t-sm);color:var(--ink-2);margin:0 0 8px;display:flex;align-items:center;gap:6px;}
+.ci-count>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;} /* one line: a late answer never moves the list */
+/* L3.3 instant flip: the tapped row holds green 250 ms (inline animation-delay), then folds 180 ms. */
+.row.ci-in{position:relative;height:var(--ci-h);overflow:hidden;pointer-events:none;animation:ciFold 180ms ease-in forwards;}
+.row.ci-in .btn{visibility:hidden;}
+@keyframes ciFold{to{height:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;border-width:0;opacity:0;}}
+.ci-lbl{position:absolute;right:13px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:4px;color:var(--ok);font-weight:700;font-size:var(--t-sm);}
+/* L3.5 one status line, always two lines high (IA-10). L3.4 the Undo slot: the toast's height (11+44+11) + its 8 px gap. */
+.ci-status{height:calc(2em * 1.35);line-height:1.35;font-size:var(--t-sm);color:var(--ink-2);margin:0 0 8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.ci-slot{height:74px;position:sticky;bottom:max(var(--nav-h),var(--kb));background:var(--page);z-index:2;}
+/* L3.7 church groups: the header is one height with or without Call and Msg (the number itself is left out). L3.6 Not on site fold. */
+.ci-gh{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;font-size:var(--t-sm);color:var(--ink-2);}
+.ci-gh b{color:var(--ink);}.ci-gn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.ci-gn .sub{display:block;overflow:hidden;text-overflow:ellipsis;}.ci-gh .cp-num{display:none;}
+.ci-nos>summary{cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px;}
+.ci-nos-lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer;}
+.st{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:var(--t-xs);font-weight:600;white-space:nowrap;vertical-align:middle;}
+.st-wait{color:var(--warn);}.st-send{color:var(--ink-2);}.st-ok{color:var(--ok);}.st-bad{color:var(--bad);}
 /* B-1: check-in sync banner — amber while draining, red (tappable) when an online error
    dropped a tap. Uses status tokens; no new hex. */
 .ci-sync{display:flex;align-items:center;gap:8px;border-radius:12px;padding:10px 13px;margin-bottom:10px;font-size:var(--t-sm);font-weight:700;}
@@ -689,6 +708,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .toast.over-sheet{bottom:auto;top:calc(env(safe-area-inset-top) + 8px);}
 .toast.above-undo{bottom:calc(max(var(--nav-h),var(--kb)) + 64px);}
 .toast-msg{flex:1;min-width:0;}
+.toast:has(.toast-act) .toast-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .toast-act{background:none;border:0;color:var(--surface);font:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px;cursor:pointer;}
 /* position:FIXED (not absolute) so the backdrop + bottom sheet track the viewport, not the now-
    growing .app (phone body-scroll model). As absolute, a sheet opened while scrolled down landed
@@ -1297,6 +1317,8 @@ function _applyNameFilter(scr,q){
       d.style.display=(k&&!n)?'none':'';
       if(k&&n)d.open=true;
     });
+    el.querySelectorAll('.ci-grp').forEach(g=>{g.style.display=(k&&![...g.querySelectorAll('[data-nm]')].some(r=>r.style.display!=='none'))?'none':'';});
+    el.querySelectorAll('.lcard').forEach(c=>{c.style.display=[...c.children].some(r=>r.style.display!=='none')?'':'none';});
     const none=el.querySelector('.nm-none');if(none)none.style.display=(k&&!shown)?'block':'none';
   }catch(_){} // never let a search glitch break the check-in screen
 }
@@ -1369,6 +1391,15 @@ function _clearFilters(which){
   }else RENDER.checkin();
 }
 function _filterActive(f){return Object.keys(f).some(k=>f[k]!=='all');}
+// The filter in words: "Yellow Zone · Grace Point · Girls · Grade 8".
+function _filterBits(f){
+  const bits=[];
+  if(f.zone&&f.zone!=='all')bits.push(f.zone+' Zone');
+  if(f.church&&f.church!=='all')bits.push(f.church);
+  if(f.gender&&f.gender!=='all')bits.push(f.gender==='male'?'Guys':'Girls');
+  if(f.grade&&f.grade!=='all')bits.push(f.grade==='leaders'?'Leaders':'Grade '+f.grade);
+  return bits.join(' · ');
+}
 /* The saved-view strip. Deliberately QUIET — it states which slice is being shown and offers
    the way out, and that is all. See the premise note above for why this is not a warning.
    `shown`/`total` rather than a "hidden" count: a leader whose whole job is Yr 7 boys is not
@@ -1378,14 +1409,9 @@ function _filterBanner(which,shown,total){
   const pulse=which!=='my'&&!!_ciPulseChurch;
   const f=which==='my'?MY_FILTER:pulse?{...FILTER,church:_ciPulseChurch}:FILTER;
   if(!_filterActive(f))return '';
-  const bits=[];
-  if(f.zone&&f.zone!=='all')bits.push(f.zone+' Zone');
-  if(f.church&&f.church!=='all')bits.push(f.church);
-  if(f.gender&&f.gender!=='all')bits.push(f.gender==='male'?'Guys':'Girls');
-  if(f.grade&&f.grade!=='all')bits.push(f.grade==='leaders'?'Leaders':'Grade '+f.grade);
   const count=(typeof shown==='number'&&typeof total==='number'&&total>0)?` · ${shown} of ${total}`:'';
   return `<div class="filtban"><div style="flex:1;min-width:0">
-    <span class="fb-eye">${icSm('preview')}</span> Showing <b>${esc(bits.join(' · '))}</b>${count}
+    <span class="fb-eye">${icSm('preview')}</span> Showing <b>${esc(_filterBits(f))}</b>${count}
     <div class="sub" style="margin-top:1px">${pulse?'Church from the Home tap, not saved.':'Your saved view on this phone.'}</div></div>
     <button class="btn ghost sm" style="width:auto;margin:0;flex:0 0 auto" onclick="_clearFilters('${which}')">Show all</button></div>`;
 }
@@ -1593,7 +1619,7 @@ let tT;
 // One bottom toast, latest wins. o: {error:1} stays until tapped | {action:{label,fn},ms} one action slot (Undo).
 function _toastHide(){const t=document.getElementById('toast');t.classList.remove('show');clearTimeout(tT);}
 function toast(m,o){
-  o=o||{};const t=document.getElementById('toast'),u=document.getElementById('undoToast');
+  o=o||{};const t=document.getElementById('toast');
   t.setAttribute('aria-live',o.error?'assertive':'polite');
   t.textContent='';
   const s=document.createElement('span');s.className='toast-msg';s.textContent=m;t.appendChild(s);
@@ -1601,9 +1627,9 @@ function toast(m,o){
     b.onclick=e=>{e.stopPropagation();_toastHide();o.action.fn();};t.appendChild(b);}
   t.classList.toggle('has-act',!!(o.action||o.error));t.classList.toggle('error',!!o.error);
   t.classList.toggle('over-sheet',document.getElementById('modal').classList.contains('show'));
-  t.classList.toggle('above-undo',!!(u&&u.style.display==='flex')||!!document.querySelector('.setg-save,.fd-confirm'));
+  t.classList.toggle('above-undo',!!document.querySelector('.setg-save,.fd-confirm'));
   t.classList.add('show');clearTimeout(tT);
-  if(!o.error)tT=setTimeout(_toastHide,o.action?(o.ms||4000):Math.max(2400,String(m).length*70));
+  if(!o.error)tT=setTimeout(_toastHide,o.ms||(o.action?4000:Math.max(2400,String(m).length*70)));
 }
 let _modalReturnFocus=null;      // element focused before the modal opened (restored on close)
 let _confirmResolver=null;       // pending confirmSheet() Promise resolver (see confirmSheet)
@@ -3849,6 +3875,11 @@ let _ciLastTapId=null;
 // The lock can also catch a real tap on another child, so say so rather than doing nothing.
 function _ciTapIgnored(id,name){if(id!==_ciLastTapId)toast('That tap on '+(name||'the next child')+' was ignored. Tap again if you meant it.');}
 let _lastRoster=null;
+/* L3.3 instant flip (design-L3.md). Plain lets, no code at load: two harnesses run this span.
+   _ciView: what the last gather learned besides the roster (null = no list painted yet).
+   _ciFold: camperId -> {t: tap time ms, h: row height px} for rows folding right now.
+   _ciSent: camperId|sessionId -> {in, at} for sends this phone saw land (beats a stale read for 30 s). */
+let _ciView=null,_ciFold={},_ciSent={},_ciSentN=0,_ciWaitSeen=false,_ciSentShow=null,_ciQBlurAt=0,_ciNos=null,_ciLead=null;
 // B-1 (Phase 5): count entries the app refused (a 4xx) so the check-in screen can surface a
 // "N didn't save" banner. B-17 (Tom, 7 Nov): a 5xx, 429 or no answer never drops a tap, online or
 // offline; it stays queued and retries under the amber "still trying" banner.
@@ -3913,8 +3944,19 @@ async function drainQueue(){
   }
   await _rCheckin();
 }
+/* The hook the queue already calls ('pending' on a tap, 'synced' / 'error' after a send). Display
+   only: all inside try, no await, never writes the queue. A throw here would land in drainQueue's
+   catch and count a sent tap as failed. */
 function _updateSyncDots(camperId,state){
-  document.querySelectorAll('.sync-dot[data-id="'+camperId+'"]').forEach(el=>{el.className='sync-dot '+state;});
+  try{
+    const e=_inFlight;if(state==='pending'||!e||e.camperId!==camperId)return; // a new tap: the painter reads the queue
+    if(state==='synced'){
+      _ciSent[camperId+'|'+e.sessionId]={in:e.type==='in',at:Date.now()};
+      const r=_ciView&&e.sessionId===_ciView.sessionId&&(_lastRoster||[]).find(x=>x.id===camperId);if(r)r.srv=e.type==='in';
+      if(e.offline||_ciWaitSeen)_ciSentN++;
+    }
+    if(!CHECKIN_QUEUE.length&&_ciSentN){_ciSentShow={n:_ciSentN,until:Date.now()+5000};_ciSentN=0;_ciWaitSeen=false;}
+  }catch(_){}
 }
 function _markSynced(camperId,state='synced'){_updateSyncDots(camperId,state);}
 function _optimisticState(camperId,roster,queue){
@@ -3922,10 +3964,21 @@ function _optimisticState(camperId,roster,queue){
   if(!pending.length)return roster.find(r=>r.id===camperId)?.present??false;
   return pending[pending.length-1].type==='in';
 }
+/* The row flips here, in the tap's own task, after _queueEntry has saved it: no fetch, no await,
+   no timer. A display fault never costs a tap: it is already queued and saved. IA-7: if the search
+   box had focus at the tap, the new box gets it back with the name selected. */
+function _ciFlip(camperId,type){
+  try{
+    if(!_ciView)return;
+    const a=document.activeElement,kb=(a&&a.id==='nmQ_checkin')||Date.now()-_ciQBlurAt<600;
+    const el=document.querySelector('#checkin .row[data-ci="'+camperId+'"]');
+    if(type==='in'&&el)_ciFold[camperId]={t:Date.now(),h:el.offsetHeight};else delete _ciFold[camperId];
+    _ciPaint();
+    if(kb){const s=document.getElementById('nmQ_checkin');s.focus({preventScroll:true});s.select();}
+  }catch(_){}
+}
 // B-1: dropped taps are not reconstructed (banner only, owner ruling). The banner names them and
 // says to tap again; tapping the banner only clears it.
-// ZN-3: offline or waiting for a signal is not a server problem.
-function _stuckLead(){return (navigator.onLine&&!_queueWaiting)?'The server had a problem.':'No signal.';}
 function _dismissFailedCheckins(){
   _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;
   if(CHECKIN_QUEUE.length)drainQueue();else _rCheckin();
@@ -3937,7 +3990,7 @@ RENDER.checkin=async function(arg){
   if(arg&&arg.church){_ciPulseChurch=arg.church;if(arg.sessionId)SEL_SESSION=arg.sessionId;}
   // Item 8: an explicit home tap (openCheckinFace) forces the face; otherwise time-driven phase.
   const forced=_forceCheckinFace;_forceCheckinFace=null;
-  if((forced||campPhase())==='signin'){ await _renderArrival(); return; }
+  if((forced||campPhase())==='signin'){ _ciView=null; await _renderArrival(); return; }
   await _renderDailyCheckin();
 };
 /* ===== Feature 1 (2026-07-17): preview "everyone already checked in" simulation =====
@@ -4030,7 +4083,7 @@ async function _previewSimCampers(){
   };});
 }
 /* QA item 5 (batch 3): a church login's last list for the current session, so check-in still works
-   after reopening with no signal. Only id, name, grade and whether they were checked in: no
+   after reopening with no signal. Only id, name, gender, grade and whether they were checked in: no
    medical, parent, money or note data. Per login, cleared on logout and on an ended session,
    ignored and removed after 48 h (the session length). Taps feed the normal queue. */
 function _rosterKey(){return 'ycp_roster_'+((ACTOR&&(ACTOR.username||ACTOR.id))||'');}
@@ -4039,7 +4092,7 @@ function _rosterSave(st){
   if(ACTOR.role!=='church'||PREVIEW_MODE||ACCOUNT_PREVIEW||!st.session)return;
   const slim=s=>({id:s.id,day:s.day,startTime:s.startTime,label:s.label});
   try{localStorage.setItem(_rosterKey(),JSON.stringify({savedAt:new Date().toISOString(),session:slim(st.session),sessions:SESSIONS.map(slim),clock:st.clock,
-    roster:(st.roster||[]).map(r=>({id:r.camperId,name:(r.firstName+' '+r.lastName).trim(),grade:r.grade,checkedIn:!!r.checkedIn}))}));}catch(_){}
+    roster:(st.roster||[]).map(r=>({id:r.camperId,name:(r.firstName+' '+r.lastName).trim(),gender:r.gender,grade:r.grade,checkedIn:!!r.checkedIn}))}));}catch(_){}
 }
 function _rosterLoad(){
   if(!ACTOR||ACTOR.role!=='church')return null;
@@ -4090,7 +4143,7 @@ function _rosterSynced(entry){
   c.synced=c.synced||{};(c.synced[entry.sessionId]=c.synced[entry.sessionId]||{})[entry.camperId]=entry.type;
   try{localStorage.setItem(_rosterKey(),JSON.stringify(c));}catch(_){}
 }
-const _rosterStatus=c=>({session:c.session,roster:c.roster.map(r=>({camperId:r.id,firstName:r.name,lastName:'',grade:r.grade,checkedIn:r.checkedIn}))});
+const _rosterStatus=c=>({session:c.session,roster:c.roster.map(r=>({camperId:r.id,firstName:r.name,lastName:'',gender:r.gender,grade:r.grade,checkedIn:r.checkedIn}))});
 let _rosterInUse=false;
 async function _renderDailyCheckin(){
   let off=null;
@@ -4124,7 +4177,7 @@ async function _renderDailyCheckin(){
   let closedReason=off?off.readOnly:(_allowed&&_allowed.reason)||null;
   if(!SEL_SESSION)SEL_SESSION=(churchRestricted?ALLOWED_ID:null)||CUR_ID||(SESSIONS[0]&&SESSIONS[0].id);
   let sessionLocked=off?!!off.readOnly:churchRestricted&&SEL_SESSION!==ALLOWED_ID;
-  if(!SEL_SESSION){paint('checkin','<p class="note-hint">No check-in sessions configured. Set camp dates in admin settings.</p>','Daily Check-in','');return;}
+  if(!SEL_SESSION){_ciView=null;paint('checkin','<p class="note-hint">No check-in sessions configured. Set camp dates in admin settings.</p>','Daily Check-in','');return;}
   // Against the session running now, not the one on screen, and only if the server said which.
   _queueLoad(!!off||!CUR_ID,CUR_ID);
   // Enriched RosterEntry now includes gender, grade, medicalFlag — no second /campers fetch needed.
@@ -4150,111 +4203,199 @@ async function _renderDailyCheckin(){
     }),
     previewSim?api(_scoped('/registrants')).catch(()=>[]):Promise.resolve([]),
   ]);
-  const roster=previewSim?_previewSimRoster(regList):(st.roster||[]).map(r=>({
-    id:r.camperId,name:(r.firstName+' '+r.lastName).trim(),
-    church:r.church,zone:r.zone,
-    gender:r.gender,grade:r.grade,medicalFlag:!!r.medicalFlag,
-    present:_optimisticState(r.camperId,[{id:r.camperId,present:!!r.checkedIn}],CHECKIN_QUEUE.filter(e=>e.sessionId===SEL_SESSION)),
-  }));
+  // A send this phone saw land beats a status read for 30 s (api() can answer from a read asked before the POST).
+  const now=Date.now();for(const k in _ciSent)if(now-_ciSent[k].at>=30000)delete _ciSent[k];
+  const q=CHECKIN_QUEUE.filter(e=>e.sessionId===SEL_SESSION);
+  const roster=previewSim?_previewSimRoster(regList):(st.roster||[]).map(r=>{
+    const s=_ciSent[r.camperId+'|'+SEL_SESSION],srv=s?s.in:!!r.checkedIn;
+    return {id:r.camperId,name:(r.firstName+' '+r.lastName).trim(),
+      church:r.church,zone:r.zone,
+      gender:r.gender,grade:r.grade,medicalFlag:!!r.medicalFlag,srv,
+      present:_optimisticState(r.camperId,[{id:r.camperId,present:srv}],q)};
+  });
   _lastRoster=roster;
-  if(!off&&!previewSim&&SEL_SESSION===CUR_ID)_rosterSave(st);
-  const DUE=roster.filter(c=>!c.present).length;
-  _setTabDue(DUE);
   // 2026-09-28 (owner): no zone filter here any more — admin/director pick a CHURCH from the whole
   // camp. A zone saved on a phone before this would otherwise narrow the roster invisibly (no
   // dropdown left to clear it), so it's dropped.
-  const showZone=false;
   if(FILTER.zone!=='all'){FILTER.zone='all';_saveFilters();}
+  // A session before the one running now is over: its count reads as past, not as a to-do (CK-Q7).
+  const _selIx=SESSIONS.findIndex(x=>x.id===SEL_SESSION),_curIx=SESSIONS.findIndex(x=>x.id===CUR_ID);
+  const pv=_ciView; // the church order (L3.7) is carried forward so a repaint never re-sorts it
+  _ciView={sessionId:SEL_SESSION,off,sessionLocked,closedReason,ALLOWED_ID,CUR_ID,previewSim,order:pv&&pv.order,okey:pv&&pv.okey,
+    label:_ciLabel(st.session||SESSIONS.find(x=>x.id===SEL_SESSION)||{}),
+    // QA items 9/13: "all" means everyone on site. Who isn't on site is a separate, stated number.
+    notOnSite:(st&&st.notOnSiteCount)||0,isPast:_selIx>=0&&_curIx>=0&&_selIx<_curIx};
+  if(!off&&!previewSim&&SEL_SESSION===CUR_ID)_rosterSave(st);
+  _setTabDue(roster.filter(c=>!c.present).length);
+  _ciPaint();
+  _ciLoadExtra();
+}
+/* L3.6 + L3.7: two reads that only add to the screen (the Not on site fold, each church's leader number).
+   Not awaited: the list is already painted, and each answer repaints from memory without moving a due row. */
+function _ciLoadExtra(){
+  try{
+    const V=_ciView;if(!V||V.off||V.previewSim||!navigator.onLine||_bootOffline)return;
+    // At most one read each per 120 s per login. A failed read keeps its time stamp, so a struggling
+    // server is not asked again on every tap while check-in POSTs need it.
+    const who=ACTOR.id,due=x=>!x||x.who!==who||Date.now()-x.at>120000;
+    if(V.notOnSite&&due(_ciNos)){
+      _ciNos={who,at:Date.now(),list:_ciNos&&_ciNos.who===who?_ciNos.list:null};
+      api(_scoped('/registrants')).then(rs=>{_ciNos={who,at:Date.now(),list:(Array.isArray(rs)?rs:[]).filter(c=>c.kind!=='leader'&&c.status!=='cancelled')
+        .map(c=>({id:c.id,firstName:c.firstName,lastName:c.lastName,gender:c.gender,grade:c.grade,churchName:c.churchName,kind:'student'}))};_ciNet();}).catch(()=>{});
+    }
+    // Each church's leader numbers: one read of the church list (scoped by the server), keyed by church name.
+    if(['zoneLeader','director','admin'].includes(ACTOR.role)&&due(_ciLead)){
+      _ciLead={who,at:Date.now(),m:_ciLead&&_ciLead.who===who?_ciLead.m:null};
+      api('/accounts/churches').then(cs=>{const m={};(Array.isArray(cs)?cs:[]).forEach(c=>{m[c.name]=c.contacts||{};});_ciLead={who,at:Date.now(),m};_ciNet();}).catch(()=>{});
+    }
+  }catch(_){}
+}
+/* L3.3 the painter: builds the whole screen from _ciView, _lastRoster and the queue, and paints it in
+   one write. NEVER awaits, fetches or writes the queue: the tap's flip and the network repaint run
+   this same code, so when the server agrees with the phone the second paint changes nothing. */
+let _ciSentT=null;
+function _ciPaint(){
+  if(!_ciView||!_lastRoster)return;
+  const V=_ciView,off=V.off,sessionLocked=V.sessionLocked,label=V.label,roster=_lastRoster,now=Date.now();
+  const q=CHECKIN_QUEUE.filter(e=>e.sessionId===V.sessionId);
+  roster.forEach(r=>{if(r.srv!==undefined)r.present=_optimisticState(r.id,[{id:r.id,present:r.srv}],q);});
+  // A tapped row holds green 250 ms then folds 180 ms (CSS); after 430 ms it is not drawn. Reduced motion or a long
+  // list (a camp-wide paint can outlast the 500 ms lock): never drawn, the row goes at once inside the lock.
+  const still=!_reducedMotion()&&roster.length<=200;
+  for(const id in _ciFold){const r=roster.find(x=>x.id===id);if(!still||now-_ciFold[id].t>=430||!r||!r.present)delete _ciFold[id];}
+  const DUE=roster.filter(c=>!c.present).length;
+  const tb=document.getElementById('tabDue');if(tb){if(DUE>0){tb.style.display='grid';tb.textContent=DUE;}else tb.style.display='none';}
   const showChurch=['zoneLeader','director','admin'].includes(ACTOR.role);
-  const zonesOpt=['all'];
   const churchesOpt=['all',...[...new Set(roster.map(c=>c.church))].sort((a,b)=>String(a).localeCompare(String(b)))];
   const F=_ciFilter();
-  let list=off?roster:roster.filter(c=>(F.gender==='all'||c.gender===F.gender)&&
+  // The saved offline list has gender and grade (CK-Q14); a row saved before gender was kept passes the gender filter.
+  const list=roster.filter(c=>(F.gender==='all'||c.gender===F.gender||(off&&!c.gender))&&
     (F.grade==='all'||String(c.grade)===F.grade)&&
-    (F.zone==='all'||c.zone===F.zone)&&
-    (F.church==='all'||c.church===F.church));
-  const dueList=list.filter(c=>!c.present);
+    (off||((F.zone==='all'||c.zone===F.zone)&&(F.church==='all'||c.church===F.church))));
+  const dueList=list.filter(c=>!c.present||_ciFold[c.id]);
   const doneList=list.filter(c=>c.present);
-  const dueShown=dueList.length,presentShown=doneList.length;
-  const label=_ciLabel(st.session||SESSIONS.find(x=>x.id===SEL_SESSION)||{});
-  // Item 4: always show switchable session buttons (the old church-restricted branch printed a
-  // static "<label> only" pill whose tooltip was unreadable — that's the reported bug). The
-  // current session is the one selected by default; a restricted church picking another gets a
-  // view-only banner + greyed check-in controls below.
-  const dayBtns=SESSIONS.map(s=>`<button class="${s.id===SEL_SESSION?'on':''}" onclick="selDay('${s.id}')">${esc(_ciLabel(s))}${s.id===CUR_ID?' •':''}</button>`).join('');
+  const dueShown=list.filter(c=>!c.present).length,presentShown=doneList.length;
+  const dayBtns=SESSIONS.map(s=>`<button class="${s.id===V.sessionId?'on':''}" onclick="selDay('${s.id}')">${esc(_ciLabel(s))}${s.id===V.CUR_ID?' •':''}</button>`).join('');
   const gradeOpts=['all',...GRADES].map(g=>`<option value="${g}" ${String(g)===FILTER.grade?'selected':''}>${g==='all'?'All grades':'Grade '+g}</option>`).join('');
-  const zoneSelOpts=zonesOpt.map(z=>`<option value="${z}" ${z===FILTER.zone?'selected':''}>${z==='all'?'All zones':z+' Zone'}</option>`).join('');
   const churchSelOpts=churchesOpt.map(ch=>`<option value="${esc(ch)}" ${ch===F.church?'selected':''}>${ch==='all'?'All churches':esc(ch)}</option>`).join('');
   // Item 5/9/11: grade/gender badge to the LEFT of the name; church logins don't repeat their own
-  // church on each tile (they only ever see their own), so those rows collapse to a single line and
-  // fit more per screen. Item 4: when viewing a non-current session as a restricted church, the
-  // check-in control is replaced by a read-only status pill (greyed / not editable).
+  // church on each tile. Item 4: a locked session shows a read-only status pill instead of the button.
   const showChurchOnTile=ACTOR.role!=='church';
-  function rowHtml(c){
-    const subTxt=showChurchOnTile?esc(c.church||c.zone||''):'';
+  const isPast=V.isPast;
+  const offNow=!navigator.onLine||_bootOffline||!!off;
+  // S3: a Done row with a queue entry for this session says where that tap is. Reads the queue only.
+  function mark(c){
+    const e=q.filter(x=>x.camperId===c.id);if(!e.length)return '';
+    const w=offNow||_queueWaiting||e.some(x=>x.tries>0);if(w)_ciWaitSeen=true;
+    return stHtml(w?'wait':'send');
+  }
+  // fold = {h,d}: the green "Checked in" row in the tapped child's old place, inert, same markup and height.
+  function rowHtml(c,fold,noSub){
+    const subTxt=(showChurchOnTile&&!noSub)?esc(c.church||c.zone||''):'';
     // QA item 9: only a row still to check in is tappable. Undoing needs the labelled button.
-    const rowClick=(sessionLocked||c.present)?'':` onclick="_performCheck('${c.id}','in','${esc(jsq(c.name))}')"`;
+    const rowClick=(fold||sessionLocked||c.present)?'':` onclick="_performCheck('${c.id}','in','${esc(jsq(c.name))}')"`;
     const actionBtn=sessionLocked
-      ?`<span class="pill ${c.present?'ok':'warn'}" style="flex:none">${c.present?'In':'Not in'}</span>`
-      :`<button class="btn ${c.present?'ghost ':''}sm" style="z-index:1;flex:none;min-height:44px;padding:8px 14px;font-size:var(--t-sm)" aria-label="${c.present?'Undo check-in':'Check in'}" onclick="event.stopPropagation();_performCheck('${c.id}','${c.present?'out':'in'}','${esc(jsq(c.name))}')">${c.present?'Undo check-in':'Check in'}</button>`;
-    return `<div class="row${c.present?' checked':''}"${rowClick?' role="button" tabindex="0"':''} data-nm="${esc(_nmKey(c.name))}"${rowClick}>
+      ?(c.present?`<span class="pill ok" style="flex:none">In</span>`:isPast?`<span class="sub" style="flex:none">Not in</span>`:`<span class="pill warn" style="flex:none">Not in</span>`)
+      :`<button class="btn ${c.present?'ghost ':''}sm" style="z-index:1;flex:none;min-height:44px;padding:8px 14px;font-size:var(--t-sm)" aria-label="${c.present?'Undo check-in':'Check in'}"${fold?' tabindex="-1"':` onclick="event.stopPropagation();_performCheck('${c.id}','${c.present?'out':'in'}','${esc(jsq(c.name))}')"`}>${c.present?'Undo check-in':'Check in'}</button>`;
+    const attrs=fold?` aria-hidden="true" style="--ci-h:${fold.h}px;animation-delay:${fold.d}ms"`:`${rowClick?' role="button" tabindex="0"':''} data-nm="${esc(_nmKey(c.name))}"${rowClick}`;
+    return `<div class="row${fold?' checked ci-in':c.present?' checked':''}" data-ci="${c.id}"${attrs}>
       ${gbadge(c)}
       <div style="flex:1;min-width:0">
-        <div class="nm">${esc(c.name)}${c.medicalFlag?_medPill():''}</div>
+        <div class="nm">${esc(c.name)}${c.medicalFlag?_medPill():''}${(c.present&&!fold)?mark(c):''}</div>
         ${subTxt?`<div class="sub">${subTxt}</div>`:''}
       </div>
-      <button class="btn ghost sm" style="z-index:1;flex:none;min-height:44px;padding:8px 12px" onclick="event.stopPropagation();notePrompt('${c.id}','${esc(jsq(c.name))}',SEL_SESSION)">Add note</button>
-      ${actionBtn}
+      <button class="btn ghost sm notebtn" aria-label="Add note"${fold?' tabindex="-1"':` onclick="event.stopPropagation();notePrompt('${c.id}','${esc(jsq(c.name))}',SEL_SESSION)"`}>${ic('edit')}</button>
+      ${actionBtn}${fold?`<span class="ci-lbl">${icSm('check')} Checked in</span>`:''}
     </div>`;
   }
-  // QA items 9/13: "all" means everyone on site. Who isn't on site is a separate, stated number.
-  const notOnSite=(st&&st.notOnSiteCount)||0;
-  const notOnSiteTxt=(notOnSite&&list.length===roster.length)?` · ${notOnSite} not on site`:'';
-  // Never from a saved list: it can't know who is really here.
-  const completionBanner=(dueShown===0&&!off)?`<div class="card" style="background:#dcfce7;border:1px solid #16a34a;text-align:center;padding:18px 12px">
-    <div style="font-size:1.3rem;font-weight:800;color:#15803d">${icSm('check')} All here checked in</div>
-    <div class="sub" style="color:#166534">${presentShown} of ${list.length}${list.length!==roster.length?' (filtered)':''}${notOnSiteTxt}</div></div>`:'';
-  // B-1: surface unsynced (still draining) + failed (dropped on an online error) state so a
-  // leader never silently believes a tap saved. Failed banner offers a retry.
-  const syncingN=CHECKIN_QUEUE.length;
-  const stuck=CHECKIN_QUEUE.filter(e=>e.tries>0);
-  const stuckNames=[...new Set(stuck.map(e=>(roster.find(r=>r.id===e.camperId)||{}).name||''))].filter(Boolean);
-  const stuckBanner=stuck.length?`<div class="ci-sync ci-sync-pending" id="ciStuck">${icSm('alert')} <span>Not sent yet: ${esc(stuckNames.join(', ')||(stuck.length+' check-in'+(stuck.length===1?'':'s')))}. ${_stuckLead()} Saved on this phone and still trying.</span></div>`:'';
+  const dueRow=c=>{const f=_ciFold[c.id];return f?rowHtml({...c,present:false},{h:f.h,d:250-(now-f.t)},showChurch):rowHtml(c,undefined,showChurch);};
+  // L3.7: director, zone leader and admin see the due list grouped by church. A church's place is fixed when the session and
+  // filter are first seen (V.order), so a tap or a repaint never re-sorts it. The header is one height with or without Call and Msg.
+  const grpHtml=(()=>{
+    if(!showChurch)return '';
+    const key=V.sessionId+'|'+F.church+'|'+F.gender+'|'+F.grade;
+    if(V.okey!==key||!V.order){V.okey=key;V.order=[];}
+    const dueN=Object.create(null),girls=Object.create(null),churches=[];
+    list.forEach(c=>{const k=c.church||'';if(!(k in dueN)){dueN[k]=0;girls[k]=0;churches.push(k);}if(!c.present){dueN[k]++;girls[k]+=c.gender==='female'?1:c.gender==='male'?-1:0;}});
+    // The primary leader for the gender most still due (ties: guys), else the other one; null = no number.
+    const lead=(ct,k)=>{const p=g=>ct[g]&&ct[g].primary&&ct[g].primary.phone?ct[g].primary:null,g=girls[k]>0?'female':'male';return p(g)||p(g==='female'?'male':'female');};
+    churches.filter(k=>V.order.indexOf(k)<0).sort((a,b)=>dueN[b]-dueN[a]||String(a).localeCompare(String(b))).forEach(k=>V.order.push(k));
+    return V.order.filter(k=>k in dueN).map(k=>{
+      const rows=dueList.filter(c=>(c.church||'')===k),ld=(_ciLead&&_ciLead.who===ACTOR.id&&_ciLead.m)?lead(_ciLead.m[k]||{},k):undefined;
+      const pair=ld?contactPair(ld.phone,{name:ld.name}):ld===null?contactPair(''):'';
+      return `<div class="ci-grp"><div class="ci-gh"><span class="ci-gn"><b>${esc(k||'No church')}</b> · ${dueN[k]?dueN[k]+' to go':'all in ✓'}${ld&&ld.name?`<span class="sub">${esc(ld.name)}</span>`:''}</span>${pair}</div>${rows.length?`<div class="lcard">${rows.map(dueRow).join('')}</div>`:''}</div>`;
+    }).join('');
+  })();
+  const dueChurches=new Set(list.filter(c=>!c.present).map(c=>c.church||'')).size;
+  // L3.6: people who are registered but not on site, with Sign in. Needs the server, so it is hidden offline.
+  const rosterIds=new Set(roster.map(c=>c.id));
+  const nosList=(V.notOnSite&&!offNow&&!off&&!V.previewSim&&_ciNos&&_ciNos.who===ACTOR.id&&_ciNos.list||[]).filter(c=>!rosterIds.has(c.id)&&
+    (F.gender==='all'||c.gender===F.gender)&&(F.grade==='all'||String(c.grade)===F.grade)&&(F.church==='all'||c.churchName===F.church));
+  const nosRow=c=>{const nm=(c.firstName+' '+c.lastName).trim();
+    return `<div class="row" data-nm="${esc(_nmKey(nm))}">${gbadge(c)}<div style="flex:1;min-width:0"><div class="nm">${esc(nm)}</div><div class="sub">${showChurchOnTile&&c.churchName?esc(c.churchName)+' · ':''}Not on site</div></div>
+      <button class="btn ghost sm" style="flex:none;min-height:44px;padding:8px 14px" onclick="signInConfirmList('${c.id}','${esc(jsq(nm))}',false)">Sign in</button></div>`;};
+  let notOnSiteTxt=(V.notOnSite&&list.length===roster.length)?` · ${V.notOnSite} not on site`:'';
+  if(notOnSiteTxt&&nosList.length)notOnSiteTxt=` · <button type="button" class="ci-nos-lnk" onclick="_ciOpenNos()">${V.notOnSite} not on site ›</button>`;
+  // One count, said once (CK-Q3, CK-Q7): "Sun AM · 10 to go · 2 not on site"; a finished session reads as past.
+  const cntTxt=(dueShown===0&&list.length)?`all ${presentShown} in ✓`:isPast?`Not checked in: ${dueShown}`:`${dueShown} to go${(showChurch&&dueChurches>1)?` across ${dueChurches} churches`:''}`;
+  // An empty search says why: no signal, or the filter that hides people (CK-B3, XW-32).
+  const hid=roster.length-list.length;
+  const nmNone=`<p class="note-hint nm-none" style="display:none">${offNow?'No match. New arrivals can be signed in once you have signal.':'No names match your search.'}${(_filterActive(F)&&hid>0)?` Your filter (${esc(_filterBits(F))}) is hiding ${hid} ${hid===1?'person':'people'}.`:''}</p>`;
+  // L3.5 one status line, always there and two lines high, so nothing moves when it changes (S3 words, WORDS.md 6).
+  const n=CHECKIN_QUEUE.length,cks=k=>k+' check-in'+(k===1?'':'s');
+  if(_ciSentShow){
+    if(_ciSentShow.until<=now)_ciSentShow=null;
+    else if(STACK[STACK.length-1]!=='checkin'){toast(cks(_ciSentShow.n)+' sent.');_ciSentShow=null;}
+    else{clearTimeout(_ciSentT);_ciSentT=setTimeout(_ciNet,_ciSentShow.until-now+50);}
+  }
+  const stTxt=offNow?'No signal.'+(off?' List saved '+_ciSavedAt(off.savedAt)+'.':'')+(n?' '+cks(n)+' waiting to send.':'')
+    :(n&&_queueWaiting)?`Can't connect. ${cks(n)} waiting to send.`
+    :(n&&CHECKIN_QUEUE.some(e=>e.tries>0))?`The app had a problem. ${cks(n)} waiting to send.`
+    :n?'Sending…':_ciSentShow?cks(_ciSentShow.n)+' sent.':'';
   const oldBanner=_checkinOldCount?`<div class="ci-sync ci-sync-fail" id="ciTooOld" role="button" onclick="_dismissFailedCheckins()">${icSm('alert')} <span>Not sent, over 48 hours old: ${esc(_checkinOldNames.join(', ')||_checkinOldCount+' check-in'+(_checkinOldCount===1?'':'s'))}${(_checkinOldNames.length&&_checkinOldCount>_checkinOldNames.length)?' and '+(_checkinOldCount-_checkinOldNames.length)+' more':''}. Check the paper sheet. Tap here to dismiss.</span></div>`:'';
-  const syncBanner=(syncingN>stuck.length||_checkinFailed>0)?
-    (_checkinFailed>0
-      ?`<div class="ci-sync ci-sync-fail" role="button" onclick="_dismissFailedCheckins()">${icSm('alert')} <span>Not saved: ${esc(_checkinFailNames.join(', ')||(_checkinFailed+' check-in'+(_checkinFailed===1?'':'s')))}${(_checkinFailNames.length&&_checkinFailed>_checkinFailNames.length)?' and '+(_checkinFailed-_checkinFailNames.length)+' more':''}.${_checkinFailReason?' '+esc(_checkinFailReason.replace(/[.!?\s]*$/,''))+'.':''} Open them on the Students tab to check their status before trying again. Tap here to dismiss.</span></div>`
-      :`<div class="ci-sync ci-sync-pending">${icSm('clock')} ${(navigator.onLine&&!_queueWaiting&&!_bootOffline)?`${syncingN-stuck.length} sending…`:(navigator.onLine?`Can't reach the camp server. ${syncingN-stuck.length} check-in${syncingN-stuck.length===1?'':'s'} saved and will send automatically.`:`No signal. ${syncingN-stuck.length} saved on this phone, will send when you’re back.`)}</div>`):'';
-  const doneSection=doneList.length>0?`<details data-nmopen style="margin-top:8px"><summary class="row" style="cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px">Done · <span class="nm-cnt" data-total="${doneList.length}">${doneList.length}</span></summary>
-    ${doneList.map(c=>rowHtml(c)).join('')}</details>`:'';
-  // ("Not signed in" moved to the bottom of the My-students screen — see filterMyYouth.)
+  // B-1: a tap the app refused (4xx) was dropped: name it. Rare by rule 2; it can still push the list down (IA-11).
+  const failBanner=_checkinFailed>0?`<div class="ci-sync ci-sync-fail" role="button" onclick="_dismissFailedCheckins()">${icSm('alert')} <span>Not sent: ${esc(_checkinFailNames.join(', ')||cks(_checkinFailed))}${(_checkinFailNames.length&&_checkinFailed>_checkinFailNames.length)?' and '+(_checkinFailed-_checkinFailNames.length)+' more':''}.${_checkinFailReason?' '+esc(_checkinFailReason.replace(/[.!?\s]*$/,''))+'.':''} Check them on the Students tab before trying again. Tap to dismiss.</span></div>`:'';
+  // The Done fold stays open across repaints (today every repaint shut it).
+  let wasOpen=false,nosOpen=false;try{const d=document.querySelector('#checkin details.ci-done');wasOpen=!!(d&&d.open);const n=document.getElementById('ciNos');nosOpen=!!(n&&n.open);}catch(_){}
+  const nosSection=nosList.length?`<details class="ci-nos" id="ciNos" data-nmopen${nosOpen?' open':''} style="margin-top:8px"><summary class="row">Not on site · <span class="nm-cnt" data-total="${nosList.length}">${nosList.length}</span></summary>
+    <div class="lcard">${nosList.map(nosRow).join('')}</div></details>`:'';
+  const doneSection=doneList.length>0?`<details class="ci-done" data-nmopen${wasOpen?' open':''} style="margin-top:8px"><summary class="row" style="cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px">Done · <span class="nm-cnt" data-total="${doneList.length}">${doneList.length}</span></summary>
+    <div class="lcard">${doneList.map(c=>rowHtml(c)).join('')}</div></details>`:'';
   const html=`<div class="seg" id="dayseg">${dayBtns}</div>
-    ${sessionLocked?`<div class="infobox" style="font-size:.8rem;margin-bottom:8px">${icSm('clock')} ${(ALLOWED_ID&&!off)
+    ${sessionLocked?`<div class="infobox" style="font-size:.8rem;margin-bottom:8px">${icSm('clock')} ${(V.ALLOWED_ID&&!off)
       ?`Viewing ${esc(label)} — only the current session can be checked in. Tap the highlighted session (•) to check people in.`
-      :esc(closedReason||'Check-in is closed right now. You can look through the roster, but nobody can be checked in until a check-in window opens on a camp day.')}</div>`:''}
-    ${(showZone||showChurch)?`<div class="filters">${showZone?`<select onchange="setFilter('zone',this.value)">${zoneSelOpts}</select>`:''}${showChurch?`<select onchange="setFilter('church',this.value)">${churchSelOpts}</select>`:''}</div>`:''}
-    ${off?'':`<div class="filters">
+      :esc(V.closedReason||'Check-in is closed right now. You can look through the roster, but nobody can be checked in until a check-in window opens on a camp day.')}</div>`:''}
+    ${off&&off.savedFrom?`<div class="infobox" style="font-size:.8rem;margin-bottom:8px">${icSm('clock')} Names are from ${esc(off.savedFrom)}, so everyone starts as not checked in.</div>`:''}
+    ${_nameSearchHtml('checkin')}
+    <div class="ci-count"><span>${esc(label)} · ${cntTxt}${list.length!==roster.length?' · filtered':''}${notOnSiteTxt}</span></div>
+    <div class="ci-status" role="status">${esc(stTxt)}</div>
+    ${showChurch?`<div class="filters"><select onchange="setFilter('church',this.value)">${churchSelOpts}</select></div>`:''}
+    <div class="filters">
       <select onchange="setFilter('gender',this.value)"><option value="all" ${FILTER.gender==='all'?'selected':''}>All genders</option><option value="female" ${FILTER.gender==='female'?'selected':''}>Girls</option><option value="male" ${FILTER.gender==='male'?'selected':''}>Guys</option></select>
       <select onchange="setFilter('grade',this.value)">${gradeOpts}</select>
-    </div>`}
-    ${off?`<div class="ci-sync ci-sync-pending" id="ciLastSaved">${icSm('clock')} <span>No signal. This is the last saved list, from ${esc(dtFmt(off.savedAt))}. It may be out of date.${off.savedFrom?` The names are from ${esc(off.savedFrom)}, so everyone starts as not checked in for this session.`:''}${off.readOnly?'':' Your taps will send when you’re back.'}</span></div>`:''}
-    ${oldBanner}${stuckBanner}${syncBanner}
-    ${off?'':_filterBanner('checkin',list.length,roster.length)}
-    <div class="card" style="display:flex;justify-content:space-between;align-items:center">
-      <div><div class="nm">${esc(label)} check-in ${helpTip('Tap a name to mark that person present for this session. Pick a different session with the buttons up top: AM is morning, PM is afternoon, and • marks the session happening now.')}</div><div class="sub">Still need ${dueShown}${list.length!==roster.length?' · filtered':''}${notOnSiteTxt}</div></div>
-      ${dueShown>0?`<div style="text-align:right"><div style="font-weight:800;font-size:var(--t-h1);line-height:1;color:var(--warn)">${dueShown}</div><div class="sub" style="font-size:var(--t-2xs)">not yet in</div></div>`:''}
     </div>
-    ${completionBanner}
-    ${_nameSearchHtml('checkin')}
-    ${_NM_NONE}
-    ${dueList.map(c=>rowHtml(c)).join('')}
-    ${doneSection}
-    <p class="note-hint">Check-in only says who is here for this session. If a child leaves camp, open them on the Students tab and use Sign out of camp. Notes show on the student's profile to your church too, unless marked sensitive.</p>`;
+    ${oldBanner}${failBanner}
+    ${_filterBanner('checkin',list.length,roster.length)}
+    ${nmNone}
+    ${showChurch?grpHtml:dueList.length?`<div class="lcard">${dueList.map(dueRow).join('')}</div>`:''}
+    ${doneSection}${nosSection}
+    <p class="note-hint">Leaving camp? Sign them out on the Students tab.</p>
+    <div class="ci-slot" aria-hidden="true"></div>`;
+  // Keep the search box's focus and caret through a repaint (IA-7); a tap's flip then selects the name.
+  let qf=null;try{const a=document.activeElement;if(a&&a.id==='nmQ_checkin')qf=[a.selectionStart,a.selectionEnd];}catch(_){}
   paint('checkin',html,'Daily Check-in',label);
   _applyNameFilter('checkin',_ciQ); // re-apply the name search after the in-place re-render
-  // Show undo toast if pending
-  if(_undoCamperId)_showUndoToast(_undoType);
-};
+  if(qf)try{const s=document.getElementById('nmQ_checkin');s.focus({preventScroll:true});s.setSelectionRange(qf[0],qf[1]);}catch(_){}
+}
+// "List saved 9:25 am": the time only when saved today.
+function _ciSavedAt(iso){const d=new Date(iso);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}):dtFmt(iso);}
+// "2 not on site ›": open the fold (clearing a search that would hide it) and bring it into view.
+function _ciOpenNos(){
+  try{
+    if(_ciQ){const i=document.getElementById('nmQ_checkin');if(i)i.value='';_applyNameFilter('checkin','');}
+    const d=document.getElementById('ciNos');if(d){d.open=true;d.scrollIntoView({block:'center'});}
+  }catch(_){}
+}
 function selDay(id){SEL_SESSION=id;RENDER.checkin();}
 function setFilter(k,v){if(k==='church'||k==='zone')_ciPulseChurch=null;FILTER[k]=v;if(k==='zone')FILTER.church='all';_saveFilters();RENDER.checkin();}
 
@@ -4267,6 +4408,13 @@ function _rCheckin(){
   const sc=_scroller(el);const y=sc?sc.scrollTop:0;
   return Promise.resolve(RENDER.checkin()).then(()=>{const e2=_scroller(document.getElementById('checkin'));if(e2)e2.scrollTop=y;});
 }
+/* S3 status words, one helper (design-L3.md 3, WORDS.md 6). L4.6 uses it too. Never "Tap to retry". */
+function stHtml(kind){const k={wait:['clock','Waiting to send'],send:['clock','Sending…'],ok:['check','Saved'],bad:['alert','Not sent']}[kind];return '<span class="st st-'+kind+'">'+icSm(k[0])+' '+k[1]+'</span>';}
+/* L3.5: signal lost or back repaints from memory in the same frame. It starts no read and no drain:
+   the existing online listeners do that. _ciQBlurAt: when the search box last lost focus (IA-7). */
+function _ciNet(){try{if(ACTOR&&_ciView&&STACK[STACK.length-1]==='checkin')_ciPaint();}catch(_){}}
+window.addEventListener('offline',_ciNet);window.addEventListener('online',_ciNet);
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='nmQ_checkin')_ciQBlurAt=Date.now();});
 function _performCheck(camperId,type,name){
   if(_ciTapLocked()){_ciTapIgnored(camperId,name);return;}
   _ciTapLockUntil=Date.now()+500;_ciLastTapId=camperId;
@@ -4286,22 +4434,40 @@ function _performCheck(camperId,type,name){
   if(!_ensureInitials())return;
   // Check-out no longer asks for confirmation — reaching this point already required
   // actively opening the "Done" section and tapping the row, which is deliberate enough.
-  // Optimistic flip
+  // The tap is saved first, then the row flips in this same task (no fetch, no await, no timer between).
   _queueEntry(camperId,type);
+  _ciFlip(camperId,type);
   // Start undo window
   clearTimeout(_undoTimer);_undoCamperId=camperId;_undoType=type;_undoSession=SEL_SESSION;_undoName=name||'';
   _undoTimer=setTimeout(()=>{_undoCamperId=null;_hideUndoToast();},4000);
-  // Immediate local re-render (keeps scroll position)
+  _showUndoToast(type);
+  // The network repaint follows (keeps scroll position)
   _rCheckin();
 }
+/* L3.4 Undo on the one bottom toast (S2). Raised once, at the tap. The names stay: the queue calls
+   _hideUndoToast, and it hides only its own toast (another message that replaced it stays). */
+let _ciUndoMsg='';
 function _showUndoToast(type){
-  let el=document.getElementById('undoToast');
-  if(!el){el=document.createElement('div');el.id='undoToast';el.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#1e293b;color:var(--surface);border-radius:10px;padding:10px 18px;display:flex;align-items:center;gap:10px;z-index:9999;font-size:var(--t-body)';document.body.appendChild(el);}
-  // QA item 19: while offline the tap is only on the phone, so don't claim more than that.
-  el.innerHTML=`${icSm('check')} <span>${type==='out'?'Check-in undone':'Checked in'}${_undoName?': '+esc(_undoName):''}${navigator.onLine?'':' (will send when you’re back)'}</span> <button onclick="undoCheck()" style="background:var(--accent);color:var(--surface);border:none;border-radius:8px;padding:5px 11px;cursor:pointer;font-size:.85rem;font-family:inherit;font-weight:700">Undo</button>`;
-  el.style.display='flex';
+  try{
+    const n=_undoName,wait=!navigator.onLine||_bootOffline||_queueWaiting;
+    _ciUndoMsg=type==='out'?'Check-in undone'+(n?': '+n:''):wait?(n||'Check-in')+' · waiting to send':'Checked in'+(n?': '+n:'');
+    const id=_undoCamperId;toast(_ciUndoMsg,{action:{label:'Undo',fn:()=>_ciUndoTap(id)},ms:4000});
+  }catch(_){} // it runs inside the tap: a toast fault must not stop the repaint that follows
 }
-function _hideUndoToast(){const el=document.getElementById('undoToast');if(el)el.style.display='none';}
+function _hideUndoToast(){
+  try{const m=document.querySelector('#toast .toast-msg');if(_ciUndoMsg&&m&&m.textContent===_ciUndoMsg)_toastHide();}catch(_){}
+  _ciUndoMsg='';
+}
+// The toast's Undo: undoCheck (unchanged) does all queue work; the child is back in the list in this task.
+function _ciUndoTap(want){
+  if(want!==_undoCamperId)return; // the toast names another child, or its window closed
+  const id=_undoCamperId,n=_undoName;
+  undoCheck();
+  if(!id)return; // the Undo window had already closed
+  delete _ciFold[id];
+  try{_ciPaint();}catch(_){}
+  toast('Undone'+(n?': '+n:''),{ms:2000});
+}
 function undoCheck(){
   clearTimeout(_undoTimer);
   const id=_undoCamperId,type=_undoType,sess=_undoSession;
@@ -4315,7 +4481,6 @@ function undoCheck(){
   _queueEntry(id,type==='in'?'out':'in',sess);
   _rCheckin();
 }
-async function doCheck(camperId,type){_performCheck(camperId,type,'');}
 /* QA item 16: one send at a time from a sheet, with its buttons disabled while it goes. */
 let _sheetBusy=false;
 function _sheetSending(on){_sheetBusy=on;document.querySelectorAll('#sheet .btn').forEach(b=>{b.disabled=on;});}
@@ -7151,9 +7316,9 @@ function fdDraw(){
     </div>
     ${_nameSearchHtml(_fdScreen)}
     ${_NM_NONE}
-    ${visible.length?visible.map(c=>fdRow(c,false)).join(''):'<p class="note-hint">No students match these filters.</p>'}
+    ${visible.length?`<div class="lcard">${visible.map(c=>fdRow(c,false)).join('')}</div>`:'<p class="note-hint">No students match these filters.</p>'}
     ${notIn.length===0?`<div class="callbox">${icSm('check')} All students in your group are signed in</div>`:''}
-    ${visibleIn.length?`<h3 class="sec" style="margin-top:16px">Already signed in (${visibleIn.length})</h3>`+visibleIn.map(c=>fdRow(c,true)).join(''):''}
+    ${visibleIn.length?`<h3 class="sec" style="margin-top:16px">Already signed in (${visibleIn.length})</h3>`+`<div class="lcard">${visibleIn.map(c=>fdRow(c,true)).join('')}</div>`:''}
     <div id="fdConfirmBar" class="fd-confirm" style="display:${pendingCount>0?'block':'none'}">
       <button class="btn" style="background:#16a34a" onclick="fdConfirmAll()">Confirm ${pendingCount} sign-in${pendingCount===1?'':'s'}</button>
     </div>
@@ -7166,6 +7331,8 @@ function fdDraw(){
   document.getElementById('barS').textContent=_hdrSubText((notIn.length-pendingCount)+' remaining');
 }
 function fdToggle(id,rowEl){
+  // L3.8: in a preview the circles are off; say so instead of ticking one that Confirm would refuse.
+  if(PREVIEW_MODE||ACCOUNT_PREVIEW){toast('This is a preview. Nothing is saved.');return;}
   const pending=window._fdPending||(window._fdPending=new Set());
   if(pending.has(id))pending.delete(id);else pending.add(id);
   fdDraw();
@@ -7322,9 +7489,9 @@ function filterMyYouth(){
   }
   const groupByChurch=ACTOR.role==='zoneLeader';
   function grouped(rows,rowFn){
-    if(!groupByChurch)return rows.map(rowFn).join('');
+    if(!groupByChurch)return `<div class="lcard">${rows.map(rowFn).join('')}</div>`;
     const by={};rows.forEach(c=>{(by[c.churchName]||(by[c.churchName]=[])).push(c);});
-    return Object.keys(by).sort().map(ch=>`<div class="lbl" style="margin:8px 0 2px">${esc(ch)}</div>`+by[ch].map(rowFn).join('')).join('');
+    return Object.keys(by).sort().map(ch=>`<div class="lbl" style="margin:8px 0 2px">${esc(ch)}</div>`+`<div class="lcard">${by[ch].map(rowFn).join('')}</div>`).join('');
   }
   function section(title,rows){
     if(!rows.length)return '';
@@ -7344,7 +7511,7 @@ function filterMyYouth(){
   // so leaders get their own un-grouped block with the signed-in-first ordering intact.
   if(leaders.length){
     const label=ACTOR.role==='church'?'Leaders in your group':'Leaders you can see';
-    html+=`<details data-nmopen style="margin-top:8px"><summary class="row" style="cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px">${label} · <span class="nm-cnt" data-total="${leaders.length}">${leaders.length}</span></summary>${leaders.map(leaderRow).join('')}</details>`;
+    html+=`<details data-nmopen style="margin-top:8px"><summary class="row" style="cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px">${label} · <span class="nm-cnt" data-total="${leaders.length}">${leaders.length}</span></summary><div class="lcard">${leaders.map(leaderRow).join('')}</div></details>`;
   }
   if(!html)html='<p class="note-hint" style="margin-top:24px;text-align:center">No one matches these filters.</p>';
   /* The saved-view strip goes ABOVE the list. `_myYouthAll` is the unfiltered population; the
@@ -7429,7 +7596,7 @@ async function _refreshAfterAttendance(id){
   if(el2)el2.scrollTop=y;
 }
 async function _doSignIn(id,leaderName,name){
-  try{await api('/attendance/sign-in',{method:'POST',body:{camperId:id,leaderName}});toast('Signed in');_refreshAfterAttendance(id);}
+  try{await api('/attendance/sign-in',{method:'POST',body:{camperId:id,leaderName}});toast((name?name+' signed in':'Signed in')+' to camp.');_refreshAfterAttendance(id);}
   catch(e){
     // Gate B UX 1: the screen was stale (cancelled since it loaded). Say why, and refresh it so the
     // row drops out and the profile shows the cancelled status instead of a sign-in button.
@@ -7478,9 +7645,8 @@ function signInPrompt(id,name,isLeader){
 // sits in a scrollable list, so a mis-tap should not silently mark a young person on site. (Sign-in
 // from the camper profile and the first-day arrival flow stay one-tap.)
 function signInConfirmList(id,name,isLeader){
-  const who=isLeader?'leader':'youth';
   const by=_actingName();
-  modal(`<h3>Sign in · ${esc(name)}</h3><p class="sub" style="margin:4px 0 10px">Sign this ${who} IN to camp${by?(' as '+esc(by)):''}?</p>
+  modal(`<h3>Sign in · ${esc(name)}</h3><p class="sub" style="margin:4px 0 10px">Sign in to camp${by?(' as '+esc(by)):''}?</p>
     <button class="btn" onclick="_confirmSignInList('${id}','${esc(jsq(name))}',${!!isLeader})">Yes, sign in</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
 }
