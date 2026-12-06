@@ -6,17 +6,17 @@
      from Connection Made Simple). 'unsafe-inline' is required because the whole app is
      inline <script>/<style> with onclick handlers; the value of CSP here is blocking
      EXTERNAL script/resource loading, base-uri hijacks and form-action exfiltration.
-     style-src/font-src allow Google Fonts (Plus Jakarta Sans, loaded below) — the only
-     external resource this app loads; connect-src 'self' covers all API calls (relative
-     paths, same origin).
+     The font is self-hosted (public/fonts/), so nothing external is loaded; connect-src 'self'
+     covers all API calls (relative paths, same origin).
      img-src MUST keep `data:` — the site map is stored as a data: URI in settings and is
      rendered by <img> in three places (crop probe, settings preview, the Map screen). With
      a bare 'self' the browser blocks every one of them and the upload fails at the probe
      with "Could not read that image file" (2026-07-29). It stays a same-origin policy:
      data: images are inert and can't exfiltrate. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1e1b4b">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,11 +27,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>My Youth Camp</title>
 <style>
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/PlusJakartaSans.woff2) format("woff2");}
+:root{color-scheme:light;}
 :root{
 /* tokens (L1.1, S11): one block, the YS names. Weights are not tokens: 600 labels/buttons, 700 titles, 800 hero number only. */
 /* colour */
@@ -925,6 +924,7 @@ body{font-variant-numeric:tabular-nums;}
   .snap .bignum,.hero .big{font-size:var(--t-h2);}
   .gradebars{height:64px;}
 }
+input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS does not zoom on focus */
 </style>
 </head>
 <body>
