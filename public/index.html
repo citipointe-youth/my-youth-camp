@@ -800,7 +800,6 @@ textarea{min-height:84px;resize:vertical;}
 .empty-line{text-align:center;color:var(--ink-2);font-size:var(--t-sm);padding:24px 0;margin:0;}
 body{font-variant-numeric:tabular-nums;}
 .upd{font-size:var(--t-xs);color:var(--ink-2);margin:0 0 8px;}
-.saved-tick{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--ok);font-size:var(--t-sm);font-weight:600;}
 .cp{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}.cp-num{font-weight:600;}.cp-none{color:var(--ink-2);}
 .cp .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;}
 /* One person screen (L4): name strip, status dot, plain lines. */
@@ -808,7 +807,7 @@ body{font-variant-numeric:tabular-nums;}
 .pstat{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);flex:none;}
 .sdot{width:8px;height:8px;border-radius:50%;background:var(--ink-2);}.sdot.ok{background:var(--ok);}.sdot.warn{background:var(--warn);}.sdot.bad{background:var(--bad);}
 .pline,.pfacts>div{margin:0;padding:6px 0;font-size:var(--t-sm);}.pfacts{margin-bottom:var(--s3);}
-.pb-hint{text-align:left;margin:2px 0 0;display:block;}.pcons{flex-wrap:wrap;}.ptext{white-space:pre-wrap;margin-top:4px;}
+.pb-hint{text-align:left;margin:2px 0 0;display:block;}.pcons{flex-wrap:wrap;}
 .noteitem{scroll-margin-top:calc(var(--hdr-h) + 8px);}
 .pform-strip{margin:0 0 8px;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--accent);text-decoration:underline;cursor:pointer;}
@@ -3506,11 +3505,6 @@ async function busy(btn,label,fn){
   try{return await fn();}
   finally{if(btn.isConnected){btn.innerHTML=html;btn.disabled=false;btn.removeAttribute('aria-busy');}}
 }
-function savedTick(el){
-  let t=el.nextElementSibling;
-  if(!t||!t.classList.contains('saved-tick')){t=document.createElement('span');t.className='saved-tick';t.setAttribute('role','status');el.after(t);}
-  t.innerHTML=ic('check')+' Saved';clearTimeout(t._t);t._t=setTimeout(()=>t.remove(),1600);
-}
 function errLine(el,msg){
   let e=el.nextElementSibling;if(e&&!e.classList.contains('err-line'))e=null;
   if(!msg){if(e)e.remove();return;}
@@ -4104,7 +4098,7 @@ async function _previewSimCampers(){
     return {
     id:r.id,firstName:r.firstName,lastName:r.lastName,fullName:(r.firstName+' '+r.lastName).trim(),
     kind:r.kind==='leader'?'leader':'student',
-    churchId:r.churchId,churchName:r.churchName,zone:r.zone,groupId:null,
+    churchId:r.churchId,churchName:r.churchName,zone:r.zone,
     mobile:r.mobile,gender:r.gender,grade:r.grade,
     accommodationKind:r.accommodationKind,registrationType:r.registrationType,
     registrationCost:r.registrationCost,discountCode:r.discountCode,discountAmount:r.discountAmount,
@@ -7464,13 +7458,13 @@ const PERSON_LEADER_HIDDEN=['medical.alert','contact.parentName','contact.parent
   'consents.medical','consents.painMeds','facts.dietary','facts.stillNeeded','facts.paid'];
 const PERSON_STUDENT_HIDDEN=['facts.blueCard','slot.blueCardExpiry'];
 // Which notes the list may hold. The SERVER decides this (note.service.ts); the screen draws what it is given.
-const PERSON_NOTES={ // role: [endpoint, plain, sensitive, firstaid, prayer]
-  church:    ['/notes/camper/:id',        PV_S,PV_H,PV_H,PV_H],
-  zoneLeader:['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
-  director:  ['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
-  admin:     ['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
-  firstAid:  ['/notes/firstaid?limit=250',PV_H,PV_H,PV_S,PV_H], // filtered to this person on the phone
-  prayer:    ['/notes/camper/:id',        PV_S,PV_S,PV_S,PV_S],
+const PERSON_NOTES={ // role: [plain, sensitive, firstaid, prayer]
+  church:    [PV_S,PV_H,PV_H,PV_H],
+  zoneLeader:[PV_S,PV_S,PV_S,PV_S],
+  director:  [PV_S,PV_S,PV_S,PV_S],
+  admin:     [PV_S,PV_S,PV_S,PV_S],
+  firstAid:  [PV_H,PV_H,PV_S,PV_H], // filtered to this person on the phone (PERSON_CALLS holds the GET)
+  prayer:    [PV_S,PV_S,PV_S,PV_S],
 };
 // GETs fired by opening the screen; every one is a call the same role's old screen made.
 const PERSON_CALLS={
@@ -7671,7 +7665,7 @@ const _scrollToNewNote=()=>{const n=document.querySelector('#pb-notes .noteitem'
 // A note just saved shows at once on this person (a sensitive note stays hidden from a role that may not read it).
 function _personNoteAdded(n){
   const c=_personCur;if(!c||!n||c.id!==n.camperId||!ACTOR)return;
-  const ok=PERSON_NOTES[ACTOR.role];if(!ok||ok[n.category==='firstaid'?3:n.category==='prayer'?4:n.sensitive?2:1]!==PV_S)return;
+  const ok=PERSON_NOTES[ACTOR.role];if(!ok||ok[n.category==='firstaid'?2:n.category==='prayer'?3:n.sensitive?1:0]!==PV_S)return;
   c.added=[n,...(c.added||[])];
   if(c.x){c.x.notes=[n,...(c.x.notes||[])];const el=document.getElementById('pb-notes');if(el&&c.p)el.innerHTML=_pNotes(c.p,c.x,ACTOR.role,c.src);}
 }

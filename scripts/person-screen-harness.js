@@ -96,12 +96,12 @@ const PERSON_LEADER_HIDDEN = ['medical.alert', 'contact.parentName', 'contact.pa
 const PERSON_STUDENT_HIDDEN = ['facts.blueCard', 'slot.blueCardExpiry'];
 const CARE = ['firstAid', 'prayer'];
 const PERSON_NOTES = {
-  church: ['/notes/camper/:id', S, H, H, H],
-  zoneLeader: ['/notes/camper/:id', S, S, S, S],
-  director: ['/notes/camper/:id', S, S, S, S],
-  admin: ['/notes/camper/:id', S, S, S, S],
-  firstAid: ['/notes/firstaid?limit=250', H, H, S, H],
-  prayer: ['/notes/camper/:id', S, S, S, S],
+  church: [S, H, H, H],
+  zoneLeader: [S, S, S, S],
+  director: [S, S, S, S],
+  admin: [S, S, S, S],
+  firstAid: [H, H, S, H],
+  prayer: [S, S, S, S],
 };
 const PERSON_CALLS = {
   church: { registrant: [], camper: ['/campers/:id', '/notes/camper/:id', '/accommodation/church-rooms/:churchId'] },
@@ -144,10 +144,10 @@ const LEADERS = [
   { role: 'leader', type: 'backup', name: 'Victory M2', gender: 'male', phone: '0433555402' },
 ];
 const NOTES = [ // [category flag index in PERSON_NOTES, note]
-  [1, { id: 'n1', camperId: 'p_ava', category: 'note', sensitive: false, body: 'plainMARK', authorName: 'VC', createdAt: '2026-12-01T01:00:00Z' }],
-  [2, { id: 'n2', camperId: 'p_ava', category: 'note', sensitive: true, body: 'sensMARK', authorName: 'VC', createdAt: '2026-12-01T02:00:00Z' }],
-  [3, { id: 'n3', camperId: 'p_ava', category: 'firstaid', sensitive: false, body: 'Problem: faMARK\nTreatment: Ice\nFirst-aider: Sam', authorName: 'FA', createdAt: '2026-12-01T03:00:00Z' }],
-  [4, { id: 'n4', camperId: 'p_ava', category: 'prayer', sensitive: true, body: 'Recorded by: Jo\nprayMARK', authorName: 'PT', createdAt: '2026-12-01T04:00:00Z' }],
+  [0, { id: 'n1', camperId: 'p_ava', category: 'note', sensitive: false, body: 'plainMARK', authorName: 'VC', createdAt: '2026-12-01T01:00:00Z' }],
+  [1, { id: 'n2', camperId: 'p_ava', category: 'note', sensitive: true, body: 'sensMARK', authorName: 'VC', createdAt: '2026-12-01T02:00:00Z' }],
+  [2, { id: 'n3', camperId: 'p_ava', category: 'firstaid', sensitive: false, body: 'Problem: faMARK\nTreatment: Ice\nFirst-aider: Sam', authorName: 'FA', createdAt: '2026-12-01T03:00:00Z' }],
+  [3, { id: 'n4', camperId: 'p_ava', category: 'prayer', sensitive: true, body: 'Recorded by: Jo\nprayMARK', authorName: 'PT', createdAt: '2026-12-01T04:00:00Z' }],
 ];
 const STUB = { slot: 'function _personSlotBlueCard(p){return "STUBEXP 2027-01-01";}function _personSlotPayment(r){return "STUBPAY $123.45";}function _personSlotRegistration(r){return "STUBREG $123.45";}' };
 vm.runInContext(STUB.slot, ctx); // the L5 slots, filled, so the table's gate on them is what is tested

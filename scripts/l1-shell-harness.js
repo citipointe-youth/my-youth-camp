@@ -1,5 +1,5 @@
 /*
- * L1 shell harness (camp round, lane L1). Runs the REAL toast / busy / savedTick / errLine /
+ * L1 shell harness (camp round, lane L1). Runs the REAL toast / busy / errLine /
  * contactPair / _isTabRoot from public/index.html against a tiny DOM stub.   node scripts/l1-shell-harness.js
  */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
