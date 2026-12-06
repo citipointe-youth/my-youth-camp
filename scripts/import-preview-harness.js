@@ -26,20 +26,21 @@ function extract(decl) {
   throw new Error('unbalanced extraction for ' + decl);
 }
 
+const ctxSheets = []; let sheetAnswer = true;
 function sandbox(api, batch) {
   const box = { style: {}, innerHTML: '' };
   const ctx = {
     JSON, Map, String, Promise, api,
     document: { getElementById: (id) => (id === 'impResult' ? box : null) },
     esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
-    icSm: () => '', zoneSel: () => '',
+    icSm: () => '', zoneSel: () => '', toast: () => {}, _loadImportStamps: () => {}, confirmSheet: (o) => { ctxSheets.push(o); return Promise.resolve(sheetAnswer); },
   };
   vm.createContext(ctx);
   for (const decl of ['const IMPORT_TYPES={', 'const IMPORT_WARN_LABELS={', 'const _WARN_SEV_ORDER={', 'const _WARN_SEV_COLOR={',
-    'function _warnMeta(', 'function _warnGroupHtml(', 'function _importExtraLine(', 'async function _renderImportPreview(']) {
+    'function _warnMeta(', 'function _warnGroupHtml(', 'function _importExtraLine(', 'function _nameRow(', 'function _deleteListHtml(', 'async function _renderImportPreview(', 'async function _confirmImport(']) {
     vm.runInContext(extract(decl), ctx);
   }
-  vm.runInContext(SRC.match(/^const WARN_ROW_CAP=.*$/m)[0] + SRC.match(/^const _WARN_OPEN_CODES=.*$/m)[0] + 'let _importBatch=' + JSON.stringify(batch) + ';', ctx);
+  vm.runInContext(SRC.match(/^const WARN_ROW_CAP=.*$/m)[0] + SRC.match(/^const _WARN_OPEN_CODES=.*$/m)[0] + SRC.match(/^const _WARN_HEAD=.*$/m)[0] + 'let _importPreview=null;let _importBatch=' + JSON.stringify(batch) + ';', ctx);
   return { ctx, box };
 }
 
@@ -50,7 +51,7 @@ function sandbox(api, batch) {
       : Promise.reject(new Error('Consent column missing from this file: "A". Import stopped.')));
     const { ctx, box } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'x' }]);
     await ctx._renderImportPreview();
-    assert.ok(!box.innerHTML.includes('Confirm &amp; import'), 'hard stop: Confirm hidden');
+    assert.ok(!box.innerHTML.includes('_confirmImport()'), 'hard stop: Confirm hidden');
     assert.ok(box.innerHTML.includes('Nothing was imported'), 'hard stop: next step shown');
     assert.ok(box.innerHTML.includes('_clearImport()'), 'hard stop: Cancel still there');
   }
@@ -60,7 +61,7 @@ function sandbox(api, batch) {
     const api = (p) => Promise.resolve(p === '/settings' ? {} : { dryRun: true, results: [{ type: 'form', result: ok }] });
     const { ctx, box } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'x' }]);
     await ctx._renderImportPreview();
-    assert.ok(box.innerHTML.includes('Confirm &amp; import'), 'clean: Confirm shown');
+    assert.ok(box.innerHTML.includes('Import: add 1, update 0'), 'clean: button says what it does');
   }
   // I2: the whole batch previews in ONE POST /import/batch, files in order; a per-file error stays
   // on that file; Ticket/Invoice cards show their real counts (no "Matches finalise" suppression).
@@ -80,7 +81,7 @@ function sandbox(api, batch) {
     assert.ok(box.innerHTML.includes('Consent column missing'), 'batch: per-file error shown');
     assert.ok(box.innerHTML.includes('2 to update'), 'batch: ticket counts shown');
     assert.ok(!box.innerHTML.includes('Matches finalise'), 'batch: no suppression line');
-    assert.ok(!box.innerHTML.includes('Confirm &amp; import'), 'batch: a refused file still hides Confirm');
+    assert.ok(!box.innerHTML.includes('_confirmImport()'), 'batch: a refused file still hides Confirm');
   }
   // C11 review 1: the batch body is over Vercel's 4.5 MB cap (413, a non-app answer) -> preview file
   // by file with dryRun as before, same cards, old "Matches finalise" line, Confirm still offered.
@@ -100,7 +101,7 @@ function sandbox(api, batch) {
     assert.ok(!box.innerHTML.includes('too large'), '413: batch error not shown on the cards');
     assert.ok(box.innerHTML.includes('3 to add'), '413: per-file counts shown');
     assert.ok(box.innerHTML.includes('Matches finalise'), '413: fallback keeps the old ticket line');
-    assert.ok(box.innerHTML.includes('Confirm &amp; import'), '413: Confirm still offered');
+    assert.ok(box.innerHTML.includes('Import: add 6, update 0'), '413: Confirm still offered, counts summed');
   }
   // CR-N2: a server without /import/batch (rolled back before C11, newer SPA shell) answers 404 ->
   // fall back to the per-file preview instead of showing "not found" on every card.
@@ -148,10 +149,47 @@ function sandbox(api, batch) {
       { code: 'unknown-grade', row: 3, message: 'grade x' },
     ] });
     const opens = (html.match(/<details[^>]*\bopen\b/g) || []).length;
-    assert.strictEqual(opens, 2, 'needs-review: outer block and its group open');
+    assert.strictEqual(opens, 0, 'W0.3: the kept group is collapsed');
     assert.ok(html.includes('Bobby Builder'), 'needs-review: name listed');
+    assert.strictEqual(html.split('cancel them under Registration cancels').length, 2, 'W0.4: header sentence once');
     const plain = ctx._warnGroupHtml({ warnings: [{ code: 'unknown-grade', row: 3, message: 'grade x' }] });
     assert.ok(!/<details[^>]*\bopen\b/.test(plain), 'review-only block stays collapsed');
+  }
+  // W0.3: deletes on their own red line, open; button names the action; red + sheet at the limit.
+  const names = (n) => Array.from({ length: n }, (_, i) => ({ code: 'absent-will-delete', row: 0, message: 'Mia Lane' + i + ' (Victory Church) is no longer in this file and will be DELETED' }));
+  {
+    const f = { created: 2, updated: 0, skipped: 0, deleted: 2, deleteConfirmRequired: false, campTotal: 59, errors: [], warnings: names(2) };
+    const api = (p) => Promise.resolve(p === '/settings' ? {} : { dryRun: true, results: [{ type: 'form', result: f }] });
+    const { ctx, box } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'F' }]);
+    await ctx._renderImportPreview();
+    assert.ok(box.innerHTML.includes('Import and delete 2 people'), 'delete: button names the count');
+    assert.ok(!box.innerHTML.includes('btn red'), 'delete under limit: not red');
+    assert.ok(box.innerHTML.includes('2 people will be removed'), 'delete: own line');
+    assert.ok(/<details open/.test(box.innerHTML), 'delete: list open');
+    assert.ok(box.innerHTML.includes('Mia Lane0 · Victory Church'), 'delete: short row names');
+  }
+  {
+    const f = { created: 2, updated: 0, skipped: 0, deleted: 33, deleteConfirmRequired: true, campTotal: 59, errors: [], warnings: names(33) };
+    const posts = [];
+    const api = (p, o) => { if (p === '/settings') return Promise.resolve({}); if (p === '/import/batch') return Promise.resolve({ dryRun: true, results: [{ type: 'form', result: f }] }); posts.push(o.body); return Promise.resolve({ created: 2, updated: 0, skipped: 0, deleted: 33, errors: [], warnings: [] }); };
+    const { ctx, box } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'F' }]);
+    await ctx._renderImportPreview();
+    assert.ok(/class="btn red"[^>]*>Delete 33 and import/.test(box.innerHTML), 'over limit: red Delete 33 and import');
+    sheetAnswer = false; await ctx._confirmImport();
+    assert.strictEqual(posts.length, 0, 'sheet cancelled: nothing sent');
+    assert.strictEqual(ctxSheets[0].title, 'Delete 33 people?', 'sheet title');
+    assert.ok(ctxSheets[0].body.includes('This file has 2 people. The camp has 59.'), 'sheet body');
+    sheetAnswer = true; await ctx._renderImportPreview(); await ctx._confirmImport();
+    assert.strictEqual(posts.length, 1, 'sheet confirmed: sent');
+    assert.strictEqual(posts[0].confirmDeletes, 33, 'confirmDeletes = previewed count');
+  }
+  {
+    const f = { created: 1, updated: 0, skipped: 0, deleted: 0, deleteConfirmRequired: false, campTotal: 5, errors: [], warnings: [] };
+    const posts = [];
+    const api = (p, o) => { if (p === '/settings') return Promise.resolve({}); if (p === '/import/batch') return Promise.resolve({ dryRun: true, results: [{ type: 'form', result: f }] }); posts.push(o.body); return Promise.resolve(f); };
+    const { ctx } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'F' }]);
+    await ctx._renderImportPreview(); await ctx._confirmImport();
+    assert.strictEqual(posts[0].confirmDeletes, 0, 'Form commit always sends confirmDeletes, even 0');
   }
   // UX 3: all ticket orphans are near-miss spellings -> no "import the Form first" advice.
   {

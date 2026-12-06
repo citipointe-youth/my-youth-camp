@@ -755,8 +755,10 @@ describe('ImportService.importCsv — protects overridden/cancelled people from 
       expect(res.deleted).toBe(1);
       expect(res.retained).toBe(3);
       const kept = res.warnings.filter((w) => w.code === 'absent-kept-needs-review');
-      expect(kept.map((w) => w.message.split(' (')[0]).sort()).toEqual(['Has Invoice', 'Paid Zero', 'Ticket Orphan']);
-      expect(kept[0]!.message).toContain('find them in the Student data table'); // Gate A UX 2: says where to act
+      expect(kept.map((w) => w.message.split(' · ')[0]).sort()).toEqual(['Has Invoice', 'Paid Zero', 'Ticket Orphan']);
+      // W0.4 (HB-B2): one short row per person; the sentence and the real place (Registration cancels) are the SPA group header.
+      for (const w of kept) expect(w.message).toMatch(/^[^·]+ · .+$/);
+      expect(kept.some((w) => /Student data table/.test(w.message))).toBe(false);
       expect(res.warnings.filter((w) => w.code === 'absent-will-delete').map((w) => w.message)).toEqual([
         expect.stringContaining('Plain Person'),
       ]);

@@ -609,10 +609,8 @@ export function makeImportService(
         warnings.push({
           code: 'absent-kept-needs-review',
           row: 0,
-          message:
-            `${p.firstName} ${p.lastName} (${p.churchName || 'no church'}) is no longer in this file but ` +
-            'was KEPT — they have a ticket, invoice or payment on record. If they have withdrawn, ' +
-            'find them in the Student data table and cancel or remove them there.',
+          // W0.4: one short row; the sentence and where to act are the group header in the SPA.
+          message: `${p.firstName} ${p.lastName} · ${p.churchName || 'no church'}`,
         });
       }
 

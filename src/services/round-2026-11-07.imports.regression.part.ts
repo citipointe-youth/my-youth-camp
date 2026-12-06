@@ -177,7 +177,7 @@ describe('[A-Q12][B-9] ticket/invoice/payment holders survive the Form absent-de
       expect(r).toMatchObject({ deleted: 1, retained: 5, dryRun });
       const kept = r.warnings.filter((x) => x.code === 'absent-kept-needs-review');
       expect(kept.map((x) => x.message.split(' ')[0]).sort()).toEqual(['Disc', 'Inv', 'Invs', 'Paid', 'Tick']);
-      expect(kept[0]!.message).toContain('KEPT');
+      expect(kept[0]!.message).toContain(' · '); // W0.4: short row "Name · Church"
       expect(r.warnings.filter((x) => x.code === 'absent-will-delete').map((x) => x.message)).toEqual([expect.stringContaining('Plain Person')]);
       for (const n of ['Tick', 'Inv', 'Invs', 'Paid', 'Disc']) expect(await w.byName(n)).toBeDefined();
       expect(!!(await w.byName('Plain'))).toBe(dryRun);

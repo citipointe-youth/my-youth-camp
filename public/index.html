@@ -710,7 +710,8 @@ textarea{min-height:84px;resize:vertical;}
 .btn{display:block;width:100%;background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff;border:none;border-radius:14px;padding:14px;font-size:var(--t-body);font-weight:700;text-align:center;cursor:pointer;margin-top:8px;letter-spacing:.01em;}
 .btn:active{transform:scale(.98);opacity:.92;}.btn.alt{background:#fff;color:var(--blue);border:1.5px solid var(--blue);background:none;}
 .btn.sm{width:auto;padding:8px 13px;margin:0;font-size:var(--t-xs);border-radius:10px;}
-.btn.red{background:linear-gradient(135deg,#e11d48,#9f1239);}.btn.ghost{background:#f1f0ff;color:var(--violet-dd);}
+.btn.red{background:linear-gradient(135deg,#e11d48,#9f1239);}
+button,input,select,textarea{font:inherit}.btn.ghost{background:#f1f0ff;color:var(--violet-dd);}
 .detail-hd{background:linear-gradient(135deg,#9333ea,#1e1b4b);color:#fff;border-radius:22px;padding:20px 18px;margin-bottom:14px;text-align:center;}
 .detail-hd .av-lg{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:var(--t-h1);font-weight:800;margin:0 auto 10px;}
 .detail-hd h2{font-size:var(--t-h1);}
@@ -3151,9 +3152,9 @@ async function renderHomeAtCamp(){
   // Item 13: zoneLeader/church get a hero tinted to their zone colour and NO role subtitle
   // (the zone colour already signals identity). admin/director keep the default hero + a subtitle.
   const _zoneClr=(ACTOR.role==='zoneLeader'||ACTOR.role==='church')?ZONE_COLORS[ACTOR.zone]:null;
-  const _heroStyle=_zoneClr?` style="background:linear-gradient(135deg,${_zoneClr} 0%,#1e1b4b 78%)"`:'';
+  const _heroStyle=_zoneClr?' style="background:var(--navy)"':''; // W0.5: navy keeps white text readable on every zone (Yellow was ~2:1); the zone shows as a dot (DS-?4 A)
   const _heroSub=(ACTOR.role==='zoneLeader'||ACTOR.role==='church')
-    ?(ACTOR.zone?`<div style="color:#cfe0ff;font-size:.82rem">${esc(ACTOR.zone)} Zone</div>`:'')
+    ?(ACTOR.zone?`<div style="color:#cfe0ff;font-size:.82rem">${_zoneClr?`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${_zoneClr};margin-right:6px"></span>`:''}${esc(ACTOR.zone)} Zone</div>`:'')
     :`<div style="color:#cfe0ff;font-size:.82rem">${ACTOR.role==='admin'?'Back office':'Director'}</div>`;
   // 2026-07-27: the alert banner is NO LONGER at the head of the screen — it sits immediately
   // above the "Notices" heading near the bottom (owner request; see the block below).
@@ -9159,7 +9160,7 @@ const IMPORT_WARN_LABELS={
   'duplicate-submission':['Duplicate submission — most recent won','review'],
   'duplicate-submission-order-undetermined':['Duplicate submission — most recent COULD NOT be determined','critical'],
   'absent-but-retained':['Absent from file but KEPT (cancellation/refund/override)','info'],
-  'absent-kept-needs-review':['Absent from file — KEPT, needs review (ticket/invoice/payment on record)','review'],
+  'absent-kept-needs-review':['kept (have a ticket or payment)','review'],
   'absent-will-delete':['Absent from file — will be DELETED','critical'],
   'absent-delete-truncated':['More deletions not listed individually','critical'],
   'occurrence-mismatch':['Row occurrence does not match filter — skipped','info'],
@@ -9187,7 +9188,22 @@ const _WARN_SEV_ORDER={critical:0,review:1,info:2,note:3};
 const _WARN_SEV_COLOR={critical:'var(--danger)',review:'var(--warn,#b45309)',info:'var(--muted)',note:'var(--muted)'};
 const WARN_ROW_CAP=25;
 // Gate A UX 2: these groups render expanded, since the names exist nowhere else after the import.
-const _WARN_OPEN_CODES=new Set(['absent-kept-needs-review']);
+// W0.3: kept collapses; people to be deleted open on their own red line (_deleteListHtml). Keep the const on ONE line: the harness reads it.
+const _WARN_OPEN_CODES=new Set([]);
+// W0.4: the sentence once per group, naming the real place to act.
+const _WARN_HEAD={'absent-kept-needs-review':'No longer in this file. Kept because they have a ticket or payment. If any have withdrawn, cancel them under Registration cancels.'};
+// "Mia Lane (Victory Church) is no longer in this file…" -> "Mia Lane · Victory Church"; short server rows pass through.
+function _nameRow(m){const x=/^(.*) \((.*)\) is no longer/.exec(m||'');return x?x[1]+' · '+x[2]:(m||'');}
+function _deleteListHtml(r,past){
+  const d=r&&r.deleted;if(!d)return '';
+  const ws=((r.warnings)||[]).filter(w=>w.code==='absent-will-delete');
+  const row=w=>`<div style="font-size:.76rem;padding:1px 0">${esc(_nameRow(w.message))}</div>`;
+  const rest=ws.slice(WARN_ROW_CAP);
+  const more=rest.length?`<details><summary class="sub" style="cursor:pointer">+${rest.length} more</summary>${rest.map(row).join('')}</details>`:'';
+  const unlisted=d>ws.length?`<div class="sub">…and ${d-ws.length} more not listed</div>`:'';
+  return `<details open style="margin-top:6px"><summary style="cursor:pointer;color:var(--danger);font-size:.8rem">${icSm('alert')} <b>${d} ${d===1?'person':'people'} ${past?'were':'will be'} removed.</b> They are not in this file and have no ticket or payment.</summary>
+    <div style="margin:3px 0 4px 10px">${ws.slice(0,WARN_ROW_CAP).map(row).join('')}${more}${unlisted}</div></details>`;
+}
 function _warnMeta(code){
   const m=IMPORT_WARN_LABELS[code];
   if(m)return{label:m[0],sev:m[1]};
@@ -9196,7 +9212,7 @@ function _warnMeta(code){
 }
 // Grouped, collapsed warnings block for one file's result. Returns '' when there are none.
 function _warnGroupHtml(r,key){
-  const ws=(r&&r.warnings)||[];
+  const ws=((r&&r.warnings)||[]).filter(w=>w.code!=='absent-will-delete'&&w.code!=='absent-delete-truncated'); // listed by _deleteListHtml
   if(!ws.length)return '';
   const groups=new Map();
   for(const w of ws){
@@ -9211,14 +9227,14 @@ function _warnGroupHtml(r,key){
   const inner=ordered.map(([code,list])=>{
     const {label,sev}=_warnMeta(code);
     const rows=list.slice(0,WARN_ROW_CAP).map(w=>
-      `<div style="font-size:.74rem;color:var(--muted);padding:1px 0">${w.row?'Row '+w.row+': ':''}${esc(w.message||'')}</div>`).join('');
+      `<div style="font-size:.74rem;color:var(--muted);padding:1px 0">${w.row?'Row '+w.row+': ':''}${esc(_nameRow(w.message))}</div>`).join('');
     const more=list.length>WARN_ROW_CAP?`<div class="sub" style="font-size:.72rem">+${list.length-WARN_ROW_CAP} more</div>`:'';
     return `<details style="margin:3px 0 3px 8px" ${_WARN_OPEN_CODES.has(code)?'open':''}>
       <summary style="cursor:pointer;font-size:.78rem;color:${_WARN_SEV_COLOR[sev]||'var(--muted)'}"><b>${list.length}</b> · ${esc(label)}</summary>
-      <div style="margin:2px 0 4px 10px">${rows}${more}</div></details>`;
+      <div style="margin:2px 0 4px 10px">${_WARN_HEAD[code]?`<div class="sub" style="font-size:.74rem;margin-bottom:3px">${_WARN_HEAD[code]}</div>`:''}${rows}${more}</div></details>`;
   }).join('');
   const worst=_warnMeta(ordered[0][0]).sev;
-  return `<details style="margin-top:5px" ${worst==='critical'||groups.has('absent-kept-needs-review')?'open':''}>
+  return `<details style="margin-top:5px" ${worst==='critical'?'open':''}>
     <summary style="cursor:pointer;font-size:.78rem;color:${_WARN_SEV_COLOR[worst]||'var(--muted)'}">${icSm('alert')} <b>${ws.length}</b> warning${ws.length===1?'':'s'} in ${ordered.length} categor${ordered.length===1?'y':'ies'}</summary>
     ${inner}</details>`;
 }
@@ -9278,7 +9294,7 @@ function _importUploadCardHtml(){
     <input type="file" id="fileIn" accept="${_importAccept}" multiple class="fld">
     <button class="btn" onclick="adminUpload()">Upload &amp; import</button>
     <button class="btn ghost" onclick="openImportGuide()">${icSm('help')} How do I export these files from Elvanto?</button>
-    <p class="note-hint">Add your <b>Form</b>, <b>Ticket List</b> and/or <b>Invoice</b> export — one or all at once, <b>CSV or Excel</b>. Each file is detected automatically and imported in the right order. You can import just the Form now and add the others later.</p>
+    <p class="note-hint">Add your <b>Form</b>, <b>Ticket List</b> and/or <b>Invoice</b> export — one or all at once, <b>CSV or Excel</b>. Each file is detected automatically and imported in the right order. You can import just the Form now and add the others later. Always export <b>every</b> submission: anyone missing from the Form file is removed.</p>
     <div id="impResult" class="card" style="margin-top:10px;display:none"></div></div>`;
 }
 // Per-source "last imported" lines, loaded after the upload card paints (from /settings stamps).
@@ -10827,6 +10843,7 @@ async function _adminResetLogsConfirmed(){
     else toast(e.message);
   }
 }
+let _importPreview=null;      // W0.3: Form preview {deleted,required,people,campTotal} for the button, sheet and confirmDeletes
 let _importBatch=null;        // [{type,name,csvData}] ordered Form→Ticket→Invoice, awaiting confirm
 let _importPendingParsed=null; // parsed files awaiting manual type resolution (unknowns)
 async function adminUpload(){
@@ -10917,7 +10934,7 @@ async function _renderImportPreview(){
     return `<div style="border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px">
       <div class="rowsb" style="align-items:center"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.name)}</b><span class="pill info" style="flex:none">${IMPORT_TYPES[b.type].label}</span></div>
       <div class="sub" style="margin-top:2px">${r.created} to add \xb7 ${r.updated} to update \xb7 ${r.skipped} to skip${del} \xb7 ${errs.length} error${errs.length===1?'':'s'} \xb7 ${(r.warnings||[]).length} warning${(r.warnings||[]).length===1?'':'s'}</div>
-      ${extra?`<div class="sub" style="margin-top:2px">${extra}</div>`:''}${errList}${_warnGroupHtml(r,b.type)}</div>`;
+      ${extra?`<div class="sub" style="margin-top:2px">${extra}</div>`:''}${errList}${_deleteListHtml(r)}${_warnGroupHtml(r,b.type)}</div>`;
   }).join('');
   // Bug-11 guard: importing Ticket/Invoice with no Form ever imported (and none in this batch) means
   // rows can't match a student and become "Needs review" orphans. Warn loudly.
@@ -10939,9 +10956,14 @@ async function _renderImportPreview(){
       <button class="btn" onclick="_createPhantomChurches(${esc(JSON.stringify(phantoms))})">Create ${phantoms.length} church${phantoms.length===1?'':'es'} ${icSm('arrowr')}</button>`;
   }
   // Gate A UX 1: a refused file (e.g. a consent column missing) would only be refused again, so no Confirm.
+  // W0.3: the button says what it will do; at or over the limit it is red and opens a sheet (_confirmImport).
+  const fr=formRes&&formRes.r,d=(fr&&fr.deleted)||0,req=!!(fr&&fr.deleteConfirmRequired);
+  const sum=k=>results.reduce((a,x)=>a+((x.r&&x.r[k])||0),0);
+  _importPreview=fr?{deleted:d,required:req,people:(fr.created||0)+(fr.updated||0),campTotal:fr.campTotal}:null;
+  const btnLabel=d?(req?`Delete ${d} and import`:`Import and delete ${d} ${d===1?'person':'people'}`):`Import: add ${sum('created')}, update ${sum('updated')}`;
   const stopped=results.some(x=>x.err);
   const confirmHtml=stopped?`<div class="warnbox" style="border-color:var(--danger)">${icSm('alert')} <b>Nothing was imported.</b> Fix the file in Elvanto, export it again, then choose it again.</div>`
-    :phantoms.length?'':`<button class="btn" style="margin-top:8px" onclick="_confirmImport()">Confirm &amp; import ${_importBatch.length>1?'all '+_importBatch.length+' files':''}</button>`;
+    :phantoms.length?'':`<button class="btn${req?' red':''}" style="margin-top:8px" onclick="_confirmImport()">${btnLabel}</button>`;
   box.innerHTML=`<div class="infobox"><b>Preview (nothing saved yet)</b> — ${_importBatch.length} file${_importBatch.length===1?'':'s'}, imported Form → Ticket → Invoice.</div>
     ${cards}${guardHtml}${phantomHtml}${confirmHtml}
     <button class="btn ghost" style="margin-top:8px${confirmHtml||phantomHtml?';margin-left:6px':''}" onclick="_clearImport()">Cancel</button>`;
@@ -10965,22 +10987,24 @@ async function _createPhantomChurches(names){
 }
 async function _confirmImport(){
   if(!_importBatch||!_importBatch.length){toast('No import pending');return;}
+  const pv=_importPreview;
+  if(pv&&pv.required&&!await confirmSheet({title:`Delete ${pv.deleted} people?`,body:`This file has ${pv.people} people. The camp has ${pv.campTotal}. Importing deletes ${pv.deleted} who are not in it and have no ticket or payment. Is this the full Form export?`,confirmLabel:`Delete ${pv.deleted} and import`,danger:true}))return;
   const box=document.getElementById('impResult');
   if(box){box.innerHTML='<div class="loading"><div class="spin"></div><div class="lt">Importing…</div></div>';}
   const done=[];let flagged=0,unmatched=0;
   try{
     // Run for real in dependency order — Form persists first so Ticket/Invoice can match its people.
     for(const b of _importBatch){
-      const r=await api(IMPORT_TYPES[b.type].endpoint,{method:'POST',body:{csvData:b.csvData,updateExisting:true,dryRun:false}});
+      const r=await api(IMPORT_TYPES[b.type].endpoint,{method:'POST',body:{csvData:b.csvData,updateExisting:true,dryRun:false,...(b.type==='form'&&pv?{confirmDeletes:pv.deleted}:{})}});
       done.push({b,r});
       if(b.type==='tickets')flagged+=r.created||0;
       if(b.type==='invoices')unmatched+=(r.unmatchedInvoices&&r.unmatchedInvoices.length)||0;
     }
   }catch(e){toast(e.message);if(box)_renderImportPreview();return;}
-  _importBatch=null;
-  const lines=done.map(({b,r})=>`<div class="sub"><b>${IMPORT_TYPES[b.type].label}:</b> <b style="color:#15803d">${r.created}</b> new · <b>${r.updated}</b> updated · ${r.skipped} skipped${r.deleted?' · '+r.deleted+' removed':''} · ${(r.errors||[]).length} errors</div>${_warnGroupHtml(r,b.type)}`).join('');
+  _importBatch=null;_importPreview=null;
+  const lines=done.map(({b,r})=>`<div class="sub"><b>${IMPORT_TYPES[b.type].label}:</b> <b style="color:#15803d">${r.created}</b> new · <b>${r.updated}</b> updated · ${r.skipped} skipped${r.deleted?' · '+r.deleted+' removed':''} · ${(r.errors||[]).length} errors</div>${_deleteListHtml(r,true)}${_warnGroupHtml(r,b.type)}`).join('');
   const reviewBtn=(flagged||unmatched)?`<button class="btn alt" style="margin-top:8px" onclick="_goReviewData()">${icSm('alert')} Review ${flagged+unmatched} flagged record${flagged+unmatched===1?'':'s'} ${icSm('arrowr')}</button>`:'';
-  if(box){box.style.display='block';box.innerHTML=`<div class="callbox"><b>Import complete</b></div>${lines}${reviewBtn}`;}
+  if(box){box.style.display='block';box.innerHTML=`<div class="callbox"><b>Imported. ${done.reduce((a,x)=>a+(x.r.created||0),0)} added${done.some(x=>x.r.deleted)?', '+done.reduce((a,x)=>a+(x.r.deleted||0),0)+' removed':''}.</b></div>${lines}${reviewBtn}`;}
   _loadImportStamps(); // refresh the per-source "last imported" lines
   toast('Import complete');
 }
