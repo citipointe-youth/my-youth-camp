@@ -8284,8 +8284,8 @@ RENDER.adminAccounts=async function(){
       <div class="warnbox">${icSm('alert')} Church name must match the registration export exactly — registrations are matched by name.</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Church name</label><input class="fld" id="ncName" placeholder="e.g. Northside" style="flex:1"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Zone</label><div style="flex:1">${zoneSel('ncZone')}</div></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Username</label><input class="fld" id="ncUser" placeholder="e.g. northside (letters, numbers, . _ -)" style="flex:1" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
-      <p class="note-hint" style="margin:6px 0 0">Two logins are created — <b>b-username</b> (boys) and <b>g-username</b> (girls). Passwords are auto-generated; use the “All login passwords” card at the top of this screen to retrieve them.</p>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Username base</label><input class="fld" id="ncUser" placeholder="e.g. northside (letters, numbers, . _ -)" style="flex:1" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+      <p class="note-hint" style="margin:6px 0 0">${_NEW_LOGINS_HINT}</p>
       <button class="btn" onclick="addChurch()" style="margin-top:10px;width:100%">Create church + accounts</button></div>`,'Accounts & churches','Admin');
 };
 /* ===== LOGIN ACTIVITY ===== */
@@ -8543,15 +8543,41 @@ async function delChurch(id){
   // A refusal names the church and the count, too long for a toast: keep it up until read.
   try{await api("/accounts/churches/"+id,{method:"DELETE"});toast("Church deleted");await _rAccts();}
   catch(e){modal(`<h3>Not deleted</h3><p class="sub" style="margin:4px 0 10px">${esc(e.message)}</p><button class="btn" onclick="closeModal()">OK</button>`);}}
-async function addChurch(){if(!val('ncName')||!val('ncUser')){toast('Enter church name + login username');return;}
-  const username=val('ncUser');
-  if(!/^[A-Za-z0-9._-]{2,40}$/.test(username)){toast('Username: letters, numbers, . _ - only (min 2 chars)');return;}
-  const name=val('ncName');
-  // Feature 2: the church gets TWO gender-scoped logins (b-/g-) derived from this username; the
-  // typed password is not used — each account is given a memorable password. Use "Randomise &
-  // export passwords" to retrieve them.
-  const body={churchName:name,zone:sel('ncZone'),accountUsername:username};
-  try{await api('/accounts/churches',{method:'POST',body});toast('Church created — boys/girls logins added. Use the “All login passwords” card to get their passwords.');await _rAccts();}catch(e){toast(e.message,{error:1});}}
+async function addChurch(){
+  const name=val('ncName'),username=val('ncUser');
+  if(!name||!username){toast('Enter the church name and username base');return;}
+  if(!/^[A-Za-z0-9._-]{2,40}$/.test(username)){toast('Username base: letters, numbers, . _ - only (min 2 chars)');return;}
+  let res;
+  try{res=await api('/accounts/churches',{method:'POST',body:{churchName:name,zone:sel('ncZone'),accountUsername:username}});}
+  catch(e){toast(e.message,{error:1});return;}
+  // The response is the only copy of the two passwords: show them before anything else can fail.
+  _showNewLogins([res]);
+  try{await _rAccts();}catch(_){}
+}
+const _NEW_LOGINS_HINT='Each church gets two logins: <b>b-base</b> for boys leaders and <b>g-base</b> for girls leaders. Their passwords show once, after Create.';
+/* L6.1 (DR-B2, DR-B3, DR-Q8): the new b-/g- logins, shown once. A password lives only in this
+   sheet's DOM and in its Send button's closure: modal(...,{wipe:1}) empties the sheet on close,
+   so nothing outlives it. Never put one in an attribute, a toast, a log or storage.
+   made: [{church:{name}, credentials:[{username,gender,password}]}] (POST /accounts/churches). */
+function _showNewLogins(made){
+  const one=made.length===1;
+  const rows=[];
+  made.forEach(m=>(m.credentials||[]).forEach(c=>rows.push({church:m.church.name,who:c.gender==='male'?'Boys leaders':'Girls leaders',c})));
+  modal(`<h3>${one?esc(made[0].church.name)+' is ready':made.length+' churches are ready'}</h3>
+    <p class="sub" style="margin:2px 0 10px">Give each leader their login. This is the only time the passwords are shown here.</p>
+    ${rows.map((r,i)=>`<div class="card" style="margin:0 0 8px;padding:10px">
+      <div class="lbl" style="margin-top:0">${esc(r.who)}${one?'':' · '+esc(r.church)}</div>
+      <div>Username <b>${esc(r.c.username)}</b></div><div>Password <b>${esc(r.c.password)}</b></div>
+      <button type="button" class="btn ghost sm" style="margin-top:8px" data-nl="${i}">Send</button></div>`).join('')}
+    <button class="btn" onclick="closeModal()">Done</button>`,{wipe:1});
+  document.querySelectorAll('#sheet [data-nl]').forEach(b=>{const r=rows[+b.dataset.nl];b.onclick=()=>_sendLogin(r);});
+}
+// The phone share sheet (SMS or email in one tap). No Copy (LT-Q3). No share sheet: email.
+function _sendLogin(r){
+  const text=r.church+', '+r.who.toLowerCase()+'.\nUsername: '+r.c.username+'\nPassword: '+r.c.password+'\nSign in at '+location.origin;
+  if(navigator.share)navigator.share({text}).catch(()=>{});
+  else location.href='mailto:?body='+encodeURIComponent(text);
+}
 /* 2026-09-14: the OPTIONAL third per-church login (username "all-<slug>") that sees both
    genders — additive to, and independent of, the church's existing b-/g- logins. This is the
    only place its password is ever shown outright (there is no bulk CSV for a single ad-hoc
@@ -11199,10 +11225,10 @@ async function _renderImportPreview(){
       <div style="font-weight:700;margin-bottom:6px">${esc(n)}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <div style="flex:1;min-width:130px"><label style="font-size:var(--t-micro)">Zone</label>${zoneSel('pzZone_'+i)}</div>
-        <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Username</label><input class="fld" id="pzUser_${i}" value="${esc(autoUser(n))}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
-        <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Password (min 6)</label><input class="fld" id="pzPass_${i}" placeholder="min 6 chars"></div>
+        <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Username base</label><input class="fld" id="pzUser_${i}" value="${esc(autoUser(n))}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
       </div></div>`).join('');
-    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file — set zone, username &amp; password to create them first:</div>
+    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file. Set the zone and username base, then create them.</div>
+      <p class="note-hint" style="margin:0 0 8px">${_NEW_LOGINS_HINT}</p>
       ${rows}
       <button class="btn" onclick="_createPhantomChurches(${esc(JSON.stringify(phantoms))})">Create ${phantoms.length} church${phantoms.length===1?'':'es'} ${icSm('arrowr')}</button>`;
   }
@@ -11221,20 +11247,19 @@ async function _renderImportPreview(){
 }
 async function _createPhantomChurches(names){
   const btn=event&&(event.currentTarget||event.target);
-  if(btn){btn.disabled=true;btn.textContent='Creating…';}
   const autoUser=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'church';
+  const users=names.map((n,i)=>(document.getElementById('pzUser_'+i)?.value||'').trim()||autoUser(n));
+  const bad=users.findIndex(u=>!/^[A-Za-z0-9._-]{2,40}$/.test(u));
+  if(bad>=0){toast('Username base for "'+names[bad]+'": letters, numbers, . _ - only (min 2 chars)');return;}
+  if(btn){btn.disabled=true;btn.textContent='Creating…';}
+  const made=[];let err='';
   for(let i=0;i<names.length;i++){
-    const name=names[i];
-    const zone=sel('pzZone_'+i)||'Yellow';
-    const username=(document.getElementById('pzUser_'+i)?.value||'').trim()||autoUser(name);
-    const pass=(document.getElementById('pzPass_'+i)?.value||'').trim();
-    if(pass.length<6){toast('Password for "'+name+'" must be 6+ chars');if(btn){btn.disabled=false;btn.textContent='Retry';}return;}
-    if(!/^[A-Za-z0-9._-]{2,40}$/.test(username)){toast('Username for "'+name+'" is invalid — use letters, numbers, . _ - only (min 2 chars)');if(btn){btn.disabled=false;btn.textContent='Retry';}return;}
-    try{await api('/accounts/churches',{method:'POST',body:{churchName:name,zone,accountFirstName:name,accountLastName:'Team',accountUsername:username,accountPassword:pass}});}
-    catch(e){toast('Failed to create "'+name+'": '+(e.message||'error'));if(btn){btn.disabled=false;btn.textContent='Retry';}return;}
+    try{made.push(await api('/accounts/churches',{method:'POST',body:{churchName:names[i],zone:sel('pzZone_'+i)||'Yellow',accountUsername:users[i]}}));}
+    catch(e){err='Failed to create "'+names[i]+'": '+(e.message||'error');break;}
   }
-  toast(names.length+' church'+(names.length===1?'':'es')+' created');
-  _renderImportPreview(); // re-dry-run: the Form file no longer reports these as phantom
+  // Each response is the only copy of its passwords: show what was made even if a later one failed.
+  if(made.length){_showNewLogins(made);_renderImportPreview();} // re-dry-run: made churches are no longer phantom
+  if(err){toast(err,{error:1});if(btn&&!made.length){btn.disabled=false;btn.textContent='Retry';}}
 }
 async function _confirmImport(){
   if(!_importBatch||!_importBatch.length){toast('No import pending');return;}
