@@ -944,7 +944,7 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
 <body>
 <div class="app" id="app">
   <div id="previewBanner">
-    <span class="pb-label" id="pbLabel">Preview: camp view is read-only</span>
+    <span class="pb-label" id="pbLabel">This is a preview. Nothing is saved.</span>
     <button class="pb-exit" id="pbPhase" style="display:none" onclick="switchPreviewPhase()"></button>
     <button class="pb-exit" id="pbToggle" style="display:none" onclick="_togglePreviewMode()"></button>
     <button class="pb-exit" id="pbExit" onclick="_exitAnyPreview()">Exit ×</button>
@@ -2110,7 +2110,7 @@ function updateModeUI(){
 }
 /* ===== AT-CAMP PREVIEW ===== */
 function enterPreview(){
-  if(SETTINGS&&SETTINGS.campMode!=='pre-camp'){toast('Already in at-camp mode');return;}
+  if(SETTINGS&&SETTINGS.campMode!=='pre-camp'){toast('Already in camp mode');return;}
   _queueStep('enterPreview'); // B-14: park this login's saved taps; a drain in preview would hit the read-only guard and drop them
   PREVIEW_MODE=true;
   CAMP_MODE='at-camp';
@@ -2194,13 +2194,13 @@ function _updatePreviewBanner(){
   if(ACCOUNT_PREVIEW){
     const who=ACTOR?esc(ACTOR.displayName||''):'';
     const roleTxt=ACTOR?_previewRoleLabel(ACTOR.role):'';
-    const modeTxt=PREVIEW_MODE?'at-camp preview':(CAMP_MODE==='at-camp'?'at-camp':'pre-camp');
+    const modeTxt=PREVIEW_MODE?'camp preview':(CAMP_MODE==='at-camp'?'camp mode':'before camp');
     lbl.innerHTML=ic('preview')+' Previewing: <b>'+who+'</b> ('+roleTxt+'). '+modeTxt+' · read-only';
     if((SETTINGS&&SETTINGS.campMode)==='pre-camp'){
-      tog.style.display='';tog.textContent=PREVIEW_MODE?'Back to pre-camp view':'Switch to at-camp view';
+      tog.style.display='';tog.textContent=PREVIEW_MODE?'Back to before camp':'Preview the camp view';
     }else tog.style.display='none';
   }else{
-    lbl.innerHTML=ic('preview')+' Preview: camp view is read-only';
+    lbl.innerHTML=ic('preview')+' This is a preview. Nothing is saved.';
     tog.style.display='none';
   }
 }
@@ -5103,7 +5103,7 @@ async function runSearch(v){const box=document.getElementById('results');if(!box
       // Colour the church name by the student's gender (blue = guy, pink = girl); leaders/unknown neutral.
       const chClr=c.gender==='male'?'var(--male)':c.gender==='female'?'var(--female)':'';
       return `<div class="findcard"><div style="display:flex;justify-content:space-between"><b>${esc(name)}</b><span class="pill info"${chClr?` style="color:${chClr};font-weight:700"`:''}>${esc(c.churchName||'')}</span></div>
-      <div class="sub" style="margin:3px 0">${esc(c.zone||'')} Zone · ${c.kind==='leader'?'Leader':(c.grade?'Grade '+c.grade:'Not recorded')}</div>
+      <div class="sub" style="margin:3px 0">${esc(c.zone||'')} Zone${c.kind==='leader'?' · Leader':(c.grade?' · Grade '+c.grade:'')}</div>
       ${med.map(m=>`<span class="med">${esc(m)}</span> `).join('')}
       ${prim?`<div class="kv"><span class="k">Primary leader</span><span class="v">${esc(prim.name)} · ${_maskedOrTel(prim.phone)}</span></div>`:''}
       ${back?`<div class="kv"><span class="k">Backup leader</span><span class="v">${esc(back.name)} · ${_maskedOrTel(back.phone)}</span></div>`:''}
@@ -6072,7 +6072,7 @@ function drawBudget(){
   const discRow=(r)=>`<div style="padding:5px 0">
    <div class="rowsb" style="flex-wrap:wrap;gap:6px">
     <div style="min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="budcat-l">${esc(r.code)}</span><span class="budchip">×${r.count}</span>${r.purpose?`<span class="gradepill" title="Measured from the invoices of the people who used this code">${esc(r.purpose)} on invoices</span>`:''}</div>
-    <span class="sub" style="white-space:nowrap">${r.count} of ${disc.totalInScope} registrants</span>
+    <span class="sub" style="white-space:nowrap">${r.count} of ${disc.totalInScope} people</span>
     ${_canBudget?`<div class="dc-ovr" style="flex:0 0 100%">
       <select style="width:100%" onchange="_saveDiscountTag('${esc(jsq(r.code))}',this.value)">
         <option value=""${r.tag?'':' selected'}>Plain ticket (no adjustment)</option>
@@ -6729,7 +6729,7 @@ const _ACCOM_HEAL_WHY={'group re-split':'that group was re-grouped by year level
 async function setAccomPerReg(churchId,on,sel){
   if(!on){
     let placed=0;Object.values(window._accomAlloc||{}).forEach(arr=>(arr||[]).forEach(e=>{if(e.key.split('|')[0]===churchId)placed+=e.n;}));
-    if(placed>0&&!await confirmSheet({title:'Move them back to tents?',body:placed+' from this ministry '+(placed===1?'is':'are')+' placed in classrooms. Switching back removes them from those rooms.',confirmLabel:'Move to tents',danger:true})){if(sel)sel.value='1';return;}
+    if(placed>0&&!await confirmSheet({title:'Move them back to Tent City?',body:placed+' from this ministry '+(placed===1?'is':'are')+' placed in classrooms. Switching back removes them from those rooms.',confirmLabel:'Move to tents',danger:true})){if(sel)sel.value='1';return;}
   }
   if(sel)sel.disabled=true;
   try{await api('/accommodation/per-registration/'+churchId,{method:'PATCH',body:{perRegistration:on}});
@@ -7013,7 +7013,7 @@ function drawAccom(){
     if(!rows)return '';
     const numTh='text-align:center;padding:7px 6px';
     const midTh='text-align:center;padding:7px 6px;border-left:1px solid var(--line);border-right:1px solid var(--line)';
-    return `<h3 style="text-align:center;font-size:var(--t-h2);font-weight:700;color:#000;margin:0 0 4px">Tents: ${label}</h3>`
+    return `<h3 style="text-align:center;font-size:var(--t-h2);font-weight:700;color:#000;margin:0 0 4px">Tent City: ${label}</h3>`
       +`<div style="text-align:center;font-size:var(--t-sm);color:#000;margin-bottom:12px;line-height:1.55">`
         +`<div>Students: ${totStu} ${totStu===1?'person':'people'} in ${totStuTents} ${totStuTents===1?'tent':'tents'}</div>`
         +`<div>Leaders: ${totLd} ${totLd===1?'person':'people'} in ${totLdTents} ${totLdTents===1?'tent':'tents'}</div>`
@@ -7024,7 +7024,7 @@ function drawAccom(){
   // Bug-11: a help icon on the FIRST Tent City heading explains the automatic tent logic to a
   // leader who didn't build the app.
   const tentHelp=helpTip('People booked into tents, and anyone from a ministry under 75% who chose a classroom, are grouped by church and gender into tents of up to 7, students and leaders apart.',{left:true});
-  const tentBlocks=[tentTable('m','Male'),tentTable('f','Female')].filter(Boolean);
+  const tentBlocks=[tentTable('m','Guys'),tentTable('f','Girls')].filter(Boolean);
   if(tentBlocks.length)tentBlocks[0]=tentBlocks[0].replace('</h3>',' '+tentHelp+'</h3>');
   const tentHtml=tentBlocks.map((b,i)=>`<div style="margin-top:${i===0?18:40}px">${b}</div>`).join('');
   const box=document.getElementById('accomBody');if(!box)return;
@@ -7045,7 +7045,7 @@ function drawAccom(){
   box.innerHTML=`${freezeHtml}${healHtml}<h3 class="sec" style="margin-top:14px">Classrooms ${helpTip('Sleeping rooms with a capacity, single-gender and filled automatically for ministries where 75% or more chose classroom.',{left:true})}</h3>${roomGrid}
     <h3 class="sec">Classrooms (pending allocation) ${helpTip('Groups that qualified for a classroom but are not in a room yet, plus anyone with no accommodation type.',{left:true})}</h3>${table}
     <h3 class="sec" style="margin-top:20px">Ministries under 75% ${helpTip('Fewer than 75% of this ministry chose classroom, so everyone from it goes in tents unless you choose \'As each person booked\'.',{left:true})}</h3>${tentedTable}
-    ${tentHtml||'<p class="note-hint" style="margin-top:14px">Tents appear here once people are booked into tents.</p>'}`;
+    ${tentHtml||'<p class="note-hint" style="margin-top:14px">Tent City appears here once people are booked into tents.</p>'}`;
 }
 RENDER.compose=function(){
   const isDir=['director','admin'].includes(ACTOR.role);
@@ -7178,13 +7178,13 @@ function fdDraw(){
     // AC-4: initials bubble is gender-coloured via .av.male/.av.female (blue/pink).
     const av=`<div class="av ${esc(c.gender)}">${initials(c.firstName+' '+c.lastName)}</div>`;
     // Leaders have no grade — badge them "Leader" rather than showing "Yr —".
-    const gradeLabel=c.kind==='leader'?'Leader':(c.grade?'Grade '+c.grade:'Not recorded');
+    const gradeLabel=c.kind==='leader'?'Leader':(c.grade?'Grade '+c.grade:'');
     // 2026-09-28: small pink fork & knife beside the badge when the person (student or leader) has
     // any dietary requirement; tooltip lists them. Nil/None answers are already stripped on import.
     const diet=(c.dietaryRequirements||[]).filter(Boolean);
     const dietIc=diet.length?`<span class="dietic" title="Dietary: ${esc(diet.join(', '))}" aria-label="Dietary requirement">${icSm('diet')}</span>`:'';
     const nmAttr=`data-nm="${esc(_nmKey(c.firstName+' '+c.lastName))}"`;
-    const info=`<div style="flex:1;min-width:0"><div class="nm">${esc(c.firstName+' '+c.lastName)}<span class="gradepill">${gradeLabel}</span>${dietIc}</div><div class="sub">${esc(c.churchName)}</div></div>`;
+    const info=`<div style="flex:1;min-width:0"><div class="nm">${esc(c.firstName+' '+c.lastName)}${gradeLabel?`<span class="gradepill">${gradeLabel}</span>`:''}${dietIc}</div><div class="sub">${esc(c.churchName)}</div></div>`;
     if(done){
       // AC-2: an already-signed-in student can be signed OUT here to correct a mistake.
       const nm=(c.firstName+' '+c.lastName).replace(/'/g,"\\'");
@@ -7199,7 +7199,7 @@ function fdDraw(){
   }
   const pendingCount=pending.size;
   let html=`
-    <div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">First-day arrivals</span>${helpTip('Tick each person as they arrive on day one, then confirm to sign them in to camp.')}</div>
+    <div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">First day sign-in</span>${helpTip('Tick each person as they arrive on day one, then confirm to sign them in to camp.')}</div>
     <div class="filters" style="margin-bottom:10px">
       <select onchange="window._fdGender=this.value;fdDraw()">
         <option value="all" ${gen==='all'?'selected':''}>All genders</option>
@@ -7521,7 +7521,7 @@ const _pLastOut=(p,x)=>_pAtCamp(p,x)?null:(p.signOutHistory||[]).filter(e=>e.typ
 const _MEDS_NAMED='Panadol, Ibuprofen or Antihistamine';
 function _pStrip(p,x,role,src){
   const on=f=>pv(f,role,p,src)!==PV_H,dot=c=>'<span class="sdot'+(c?' '+c:'')+'"></span>';
-  const bits=[on('strip.grade')&&'<span data-pf="strip.grade">'+(p.kind==='leader'?'Leader (18+)':(p.grade?'Grade '+esc(p.grade):'Not recorded'))+'</span>',
+  const bits=[on('strip.grade')&&(p.kind==='leader'||p.grade)&&'<span data-pf="strip.grade">'+(p.kind==='leader'?'Leader (18+)':'Grade '+esc(p.grade))+'</span>',
     on('strip.zone')&&'<span data-pf="strip.zone">'+esc(p.zone||'')+' Zone</span>',
     on('strip.church')&&'<span data-pf="strip.church">'+esc(p.churchName||'')+'</span>'].filter(Boolean).join(' · ');
   let st='';
@@ -7980,7 +7980,7 @@ RENDER.testimonies=async function(){
     <label>Testimony</label><textarea id="tmBody" maxlength="1900" placeholder="What happened? Whose story is it? What did God do?" style="min-height:120px"></textarea>
     <div class="tglrow" style="margin-top:10px"><div><div class="tgl-l">Mark as sensitive</div><div class="sub">Hides this testimony from church logins. Zone leaders, directors and admins still read it, and so does the prayer team if it names a student. Saving it does not alert anyone.</div></div>
     <label class="tgl"><input type="checkbox" id="tmSensitive"><span class="track"></span></label></div>
-    <button class="btn" style="margin-top:10px" onclick="submitTestimony()">Share testimony</button></div>`,'Share a testimony','');
+    <button class="btn" style="margin-top:10px" onclick="submitTestimony()">Share a testimony</button></div>`,'Share a testimony','');
 };
 async function submitTestimony(){const camperId=sel('tmCamper'),body=val('tmBody');
   const leader=_actingName(); // item 2: account name (church initials / account display name)
@@ -8285,7 +8285,7 @@ RENDER.admin=function(){
       ${wizardTile}
       ${_adminTile('gear','Camp settings',"go('adminSettings')")}
       ${_adminTile('tent','Accommodation',"go('adminAccom')")}
-      ${_adminTile('calendar','Camp info',"go('atCampInfo')")}
+      ${_adminTile('calendar','At-camp info',"go('atCampInfo')")}
       ${noticesTile}
       ${modeTile}
     </div>
@@ -8399,7 +8399,7 @@ RENDER.adminAccounts=async function(){
     if(!accts.length)return `<div class="ch-pair">${head}<p class="note-hint" style="margin:8px 0 0">No login accounts for this church yet.</p></div>`;
     const half=cu=>{const male=cu.genderScope==='male',female=cu.genderScope==='female';
       return `<div class="ch-half ${male?'ch-m':female?'ch-f':''}">
-        <div class="ch-g">${male?'Boys':female?'Girls':'Both'}${cu.status==='inactive'?' · inactive':''}</div>
+        <div class="ch-g">${male?'Guys':female?'Girls':'Both'}${cu.status==='inactive'?' · inactive':''}</div>
         <div class="ch-u">${cu.username?'@'+esc(cu.username):'Not recorded'}</div>
         <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
           <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="changePassword('${cu.id}')">${ic('key')}<span>Password</span></button>
@@ -8418,7 +8418,7 @@ RENDER.adminAccounts=async function(){
             ${dual.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${dual.id}')">${ic('preview')}<span>Preview</span></button>`:''}
             <button class="iconbtn lab danger" style="flex:1 1 auto" title="Remove dual-gender login" aria-label="Remove dual-gender login" onclick="delAcct('${dual.id}')">${ic('trash')}<span>Delete</span></button>
           </div></div>`
-      :`<div class="ch-dual"><button class="btn ghost sm" style="width:100%;margin-top:0" onclick="addDualLogin('${c.id}')">${icSm('users')} Add dual-gender login (sees both boys &amp; girls)</button></div>`;
+      :`<div class="ch-dual"><button class="btn ghost sm" style="width:100%;margin-top:0" onclick="addDualLogin('${c.id}')">${icSm('users')} Add dual-gender login (sees both guys &amp; girls)</button></div>`;
     return `<div class="ch-pair">${head}<div class="ch-halves">${accts.map(half).join('')}</div>${dualBlock}</div>`;
   });
   const cr=churches.length?`<div class="ch-grid">${churchCards.join('')}</div>`:'<p class="note-hint">None yet.</p>';
@@ -8690,7 +8690,7 @@ const _NEW_LOGINS_HINT='Each church gets two logins, <b>b-base</b> for guys lead
 function _showNewLogins(made){
   const one=made.length===1;
   const rows=[];
-  made.forEach(m=>(m.credentials||[]).forEach(c=>rows.push({church:m.church.name,who:c.gender==='male'?'Boys leaders':'Girls leaders',c})));
+  made.forEach(m=>(m.credentials||[]).forEach(c=>rows.push({church:m.church.name,who:c.gender==='male'?'Guys leaders':'Girls leaders',c})));
   modal(`<h3>${one?esc(made[0].church.name)+' is ready':made.length+' churches are ready'}</h3>
     <p class="sub" style="margin:2px 0 10px">Give each leader their login. This is the only time the passwords are shown here.</p>
     ${rows.map((r,i)=>`<div class="card" style="margin:0 0 8px;padding:10px">
@@ -8716,7 +8716,7 @@ async function addDualLogin(churchId){
   catch(e){toast(e.message||'Could not create dual-gender login');return;}
   await _rAccts();
   modal(`<h3>Dual-gender login created</h3>
-    <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now. The “Start of season: new passwords for everyone” card will regenerate it later, but this is the only time it's shown here.</p>
+    <p class="sub" style="margin:2px 0 10px">Sees both guys and girls for this church. The existing logins are untouched. Write this down now. The “Start of season: new passwords for everyone” card will regenerate it later, but this is the only time it's shown here.</p>
     <div>Username <b>${esc(res.credential.username)}</b></div><div>Password <b>${esc(res.credential.password)}</b></div>
     <button class="btn" style="margin-top:10px" onclick="closeModal()">Done</button>`,{wipe:1});
 }
@@ -8760,7 +8760,7 @@ async function randomizeChurchPasswords(){
 /* Church accounts ONLY — leadership logins (director/zone leader/first aid/any extra admin) are
    left completely alone. Same confirm-then-download-first shape as the all-accounts version. */
 async function randomizeChurchOnlyPasswords(){
-  if(!await confirmSheet({title:'Issue new passwords for church logins only and download the list?',body:'Every church login (boys/girls, every ministry) gets a new password. Leadership passwords, director, zone leader, first aid, any extra admin, are not changed and keep working. Every current church password stops working immediately, so hand out the new CSV.',confirmLabel:'Re-randomise & download',danger:true}))return;
+  if(!await confirmSheet({title:'Issue new passwords for church logins only and download the list?',body:'Every church login (guys/girls, every ministry) gets a new password. Leadership passwords, director, zone leader, first aid, any extra admin, are not changed and keep working. Every current church password stops working immediately, so hand out the new CSV.',confirmLabel:'Re-randomise & download',danger:true}))return;
   await _pwRandomiseExport('/accounts/churches/randomize-church-passwords','church-passwords','No church accounts to export','New church passwords issued and downloaded');
 }
 
@@ -8875,7 +8875,7 @@ function bulkChurchUpdate(){
     const accts=_churchAccts(c.id);
     if(!accts.length)return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="font-weight:700;font-size:.82rem;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="sub" style="color:var(--bad)">No login account. Add one first.</div></div>`;
     const base=_churchUserBase(accts[0].username);
-    const pw=cu=>`<input class="fld ${cu.genderScope==='male'?'ch-m':'ch-f'}" data-bcp="${cu.id}" type="text" placeholder="${cu.genderScope==='male'?'boys':'girls'} password (blank = keep)" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" style="flex:1;margin:0">`;
+    const pw=cu=>`<input class="fld ${cu.genderScope==='male'?'ch-m':'ch-f'}" data-bcp="${cu.id}" type="text" placeholder="${cu.genderScope==='male'?'guys':'girls'} password (blank = keep)" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" style="flex:1;margin:0">`;
     return `<div style="padding:8px 0;border-top:1px solid var(--line)">
       <div style="font-weight:700;font-size:.82rem;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div>
       <div style="display:flex;gap:6px;margin-bottom:5px">
@@ -8957,7 +8957,7 @@ RENDER.adminAccom=async function(){
   // Item 23 (2026-07-28): a direct route from setup to the allocations map. Setting up rooms and
   // then placing groups in them is one continuous task, but the two screens had no link.
   paint('adminAccom',`<button class="btn" onclick="go('accom')">${icSm('classroom')} Go to accommodation allocations ${icSm('arrowr')}</button>
-    <div class="infobox">Classrooms have a name &amp; capacity and tents fill automatically at 7 per tent. Name rooms <b>Building - Room</b> (e.g. <i>CHC - E1</i>) to group and colour them by building.</div>
+    <div class="infobox">Classrooms have a name &amp; capacity and Tent City fills automatically at 7 per tent. Name rooms <b>Building - Room</b> (e.g. <i>CHC - E1</i>) to group and colour them by building.</div>
     <div class="card"><h3 class="sec" style="margin-top:0">Classrooms</h3>${tileGrid}</div>
     <div class="card"><div class="lbl" style="margin-top:0">Add a room</div>
       <div style="display:flex;gap:6px;align-items:flex-end">
@@ -9086,7 +9086,7 @@ async function doNewYear(){
         '<p class="note-hint" style="color:#166534">Copy these now and share them securely, because they appear only once more, in your next audit workbook.</p></div>';
     }
     modal(`<h3>Year ${esc(String(s.year||year))} rolled over</h3>
-      <p>Camp data purged. Baseline restored. Mode set to pre-camp.</p>
+      <p>Camp data purged. Baseline restored. Mode set to before camp.</p>
       ${pwHtml}
       <button class="btn" style="margin-top:12px" onclick="closeModal();RENDER.admin()">Done</button>`,{wipe:1});
   }catch(e){
@@ -10507,7 +10507,7 @@ function _renderAllocCards(){
         <select class="fld" id="alloc_${esc(p.id)}" style="flex:1">${_churchOpts('')}</select>
         <button class="btn" style="width:auto;flex:0 0 auto;margin-top:0" onclick="allocatePerson('${esc(p.id)}')">Confirm</button>
       </div>
-    </div>`).join(''):'<p class="note-hint">No unallocated registrants.</p>';
+    </div>`).join(''):'<p class="note-hint">No unallocated people.</p>';
   /* Item 8 (2026-07-31): both people lists on this screen scroll INTERNALLY at four rows.
      Before this, 40 unallocated registrants pushed the overrides card and the rest of the Data
      Import screen entirely below the fold — the admin had to scroll past the whole list to get
@@ -10519,7 +10519,7 @@ function _renderAllocCards(){
      it off the fold. `<summary>` carries the count, so "is there anything to do here?" is still
      answerable without opening anything. Do not add `open` to any of them. */
   const cardA=`<div class="card"><details data-ac="unallocated">
-    <summary style="cursor:pointer;font-weight:700">Unallocated registrants (${un.length})</summary>
+    <summary style="cursor:pointer;font-weight:700">Unallocated people (${un.length})</summary>
     <p class="note-hint" style="text-align:left">These people chose “OTHER – please specify below” and need a church allocated.</p>${scroller(unRows,un.length)}
   </details></div>`;
 
@@ -10565,7 +10565,7 @@ function _renderAllocCards(){
     <p class="note-hint" style="text-align:left">People you moved to a different church than their form said, kept across re-imports.</p>
     <div class="card" style="padding:10px;background:var(--page)">
       <div class="lbl" style="margin-top:0">Override a church allocation</div>
-      <input class="fld" id="ovSearch" placeholder="Search a registrant by name…" oninput="_renderOvSearch()">
+      <input class="fld" id="ovSearch" placeholder="Search a person by name…" oninput="_renderOvSearch()">
       <div id="ovSearchResults"></div>
     </div>
     ${manualRows}
@@ -10835,7 +10835,7 @@ RENDER.data=async function(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <select class="fld" id="dfCh" style="flex:1;min-width:140px" onchange="dataApply()">${chOpts}</select>
       <select class="fld" id="dfGen" style="flex:1;min-width:110px" onchange="dataApply()">
-        <option value="">All genders</option><option value="male">Male</option><option value="female">Female</option></select>
+        <option value="">All genders</option><option value="male">Guys</option><option value="female">Girls</option></select>
       <select class="fld" id="dfGr" style="flex:1;min-width:120px" onchange="dataApply()">${gradeOpts}</select>
       <select class="fld" id="dfReview" style="flex:1;min-width:140px" onchange="dataApply()">
         <option value="">All records</option><option value="1">Needs review only</option><option value="owing">Payment owing</option><option value="cancelled">Cancelled</option></select>
@@ -10896,7 +10896,7 @@ function _dataQInput(){clearTimeout(_dataQT);_dataQT=setTimeout(dataApply,120);}
 function dataClearQ(){const el=document.getElementById('dfQ');if(el){el.value='';el.focus();}dataApply();}
 const DATA_COLS=[['Name','name'],['Church','church'],['Gender','gender'],['Grade','grade'],['Reg type','regType'],['Cost','cost'],['Discount code','discount'],['Mobile','mobile'],['Medical','medical'],['Dietary','dietary'],['Other','other'],['Panadol/Ibuprofen/Antihistamine','medsConsent'],['Blue card','blueCard'],['Accommodation','accommodation'],['Review','review']];
 // 'yes'|'no'|null -> display label, shared by the Data table cell + its sort key.
-function _medsConsentLabel(v){return v==='yes'?'Yes':v==='no'?'No':'Not specified';}
+function _medsConsentLabel(v){return v==='yes'?'Yes':v==='no'?'No':'Not answered';}
 function _dataSortVal(r,key){
   switch(key){
     case 'name':return (r.lastName+', '+r.firstName).toLowerCase();
@@ -10956,11 +10956,11 @@ function dataApply(){
     const arrow=_dataSortKey===key?(_dataSortDir===1?' ▲':' ▼'):'';
     return `<th style="position:sticky;top:0;z-index:1;background:var(--surface);text-align:left;border-bottom:2px solid var(--line);padding:6px 8px;color:var(--ink-2);cursor:pointer;user-select:none;white-space:nowrap" onclick="dataSort('${key}')">${label}${arrow}</th>`;
   }).join('');
-  if(t)t.innerHTML=`<thead><tr>${thead}</tr></thead><tbody>${body||'<tr><td colspan="15" style="padding:10px;color:var(--ink-2)">No matching registrants</td></tr>'}</tbody>`;
+  if(t)t.innerHTML=`<thead><tr>${thead}</tr></thead><tbody>${body||'<tr><td colspan="15" style="padding:10px;color:var(--ink-2)">No matching people</td></tr>'}</tbody>`;
   const c=document.getElementById('dataCount');
   window._dataRevIds=rows.filter(r=>r.needsReview).map(r=>r.id);
   const nr=window._dataRevIds.length;
-  if(c)c.innerHTML=esc(`${rows.length} of ${(_dataCache||[]).filter(r=>r.status!=='cancelled').length} registrants`)+(nr?` · <button type="button" class="linkbtn" onclick="dataClearReviews()">Mark ${nr===1?'1 record':nr+' records'} reviewed</button>`:'');
+  if(c)c.innerHTML=esc(`${rows.length} of ${(_dataCache||[]).filter(r=>r.status!=='cancelled').length} people`)+(nr?` · <button type="button" class="linkbtn" onclick="dataClearReviews()">Mark ${nr===1?'1 record':nr+' records'} reviewed</button>`:'');
 }
 function accomCell(r){
   const kind=r.accommodationKind==='tent'?'Tent':r.accommodationKind==='classroom'?'Classroom':'Not recorded';
@@ -11063,7 +11063,7 @@ RENDER.adminStudents=async function(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <select class="fld" id="sfCh" style="flex:1;min-width:140px" onchange="stuApply()">${chOpts}</select>
       <select class="fld" id="sfGen" style="flex:1;min-width:110px" onchange="stuApply()">
-        <option value="">All genders</option><option value="male">Male</option><option value="female">Female</option></select>
+        <option value="">All genders</option><option value="male">Guys</option><option value="female">Girls</option></select>
       <select class="fld" id="sfGr" style="flex:1;min-width:120px" onchange="stuApply()">${gradeOpts}</select>
     </div>
     <div class="search"><span>${ic('search')}</span><input id="sfQ" placeholder="Search by name…" oninput="stuApply()"></div>
@@ -11113,8 +11113,8 @@ function _stuFormFields(s){
   const _gKnown=s&&(s.gender==='male'||s.gender==='female');
   const genSel=`<select id="seGen">`
     +(_gKnown?'':`<option value="" selected>Select</option>`)
-    +`<option value="male"${s&&s.gender==='male'?' selected':''}>Male</option>`
-    +`<option value="female"${s&&s.gender==='female'?' selected':''}>Female</option></select>`;
+    +`<option value="male"${s&&s.gender==='male'?' selected':''}>Guys</option>`
+    +`<option value="female"${s&&s.gender==='female'?' selected':''}>Girls</option></select>`;
   const grSel=`<select id="seGr"><option value="">Not recorded</option>${GRADES.map(g=>`<option value="${g}"${s&&s.grade===g?' selected':''}>Grade ${g}</option>`).join('')}</select>`;
   /* camp-v142: on EDIT this is the individual accommodation override (same record as Data Import's
      "Individual accommodation override" card, survives re-imports). It used to PATCH
@@ -11182,7 +11182,7 @@ async function stuSave(id){
   await _rStu();}
 function stuAdd(){
   modal(`<h3>Add student</h3>
-    <p class="sub" style="margin:2px 0 6px">Created as <b>registered</b>. Sign them in on the First-day arrivals screen when they arrive on site.</p>
+    <p class="sub" style="margin:2px 0 6px">Created as <b>registered</b>. Sign them in on the First day sign-in screen when they arrive on site.</p>
     ${_stuFormFields(null)}
     <button class="btn" style="margin-top:10px" onclick="stuCreate()">Add student</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);}
@@ -11451,7 +11451,7 @@ const WIZARD_STEPS=[
   {key:'accomAlloc',label:'Allocate rooms',icon:'home',screen:'accom',summary:'Assign churches to rooms, filled to capacity.',check:async()=>{try{const a=await api('/accommodation/allocations');return Object.values(a||{}).some(arr=>Array.isArray(arr)&&arr.some(e=>e&&Number(e.n)>0));}catch(e){return false;}}},
   // Feature 7 (2026-07-17): Schedule/FAQ/Devotionals merged into ONE step routing to the
   // already-merged RENDER.atCampInfo screen; done-check = ANY of the three has content.
-  {key:'atCampInfo',label:'Camp info',icon:'clock',screen:'atCampInfo',summary:'Schedule, devotionals and FAQ for families and students.',check:async()=>{
+  {key:'atCampInfo',label:'At-camp info',icon:'clock',screen:'atCampInfo',summary:'Schedule, devotionals and FAQ for families and students.',check:async()=>{
     try{
       const days=SETTINGS?.checkInDays||[];
       const [sched,faq,devos]=await Promise.all([
@@ -11630,7 +11630,7 @@ RENDER.atCampInfo=async function(sub){
     `<button class="${_acInfoSub===id?'on':''}" onclick="RENDER.atCampInfo('${id}')">${label}</button>`).join('')}</div>`;
   const body=_acInfoSub==='faq'?await _acFaqBody():_acInfoSub==='devos'?await _acDevosBody():await _acScheduleBody();
   const subtitle=_acInfoSub==='faq'?'Edit answers':_acInfoSub==='devos'?'Edit each camp day':'Fill a day, then Save';
-  paint('atCampInfo',seg+body,'Camp info',subtitle);
+  paint('atCampInfo',seg+body,'At-camp info',subtitle);
 };
 
 /* ===== ADMIN CONTACTS ===== */
@@ -11903,7 +11903,7 @@ async function _renderPushCard(){
 
     if(_isIOS()&&!_isStandalone()){
       // No prompt is even possible here. Give the actual remedy, not a dead button.
-      body=`<p class="note-hint" style="margin:0">To get camp alerts on this iPhone, tap Share, then <b>Add to Home Screen</b>, and open the app from there.</p>
+      body=`<p class="note-hint" style="margin:0">To get camp alerts on this device, tap Share, then <b>Add to Home Screen</b>, and open the app from there.</p>
         <a class="btn ghost sm" style="margin-top:8px;display:inline-block" href="/install.html">How to install</a>`;
     }else if(perm==='denied'){
       // The app cannot re-prompt once denied; only OS/browser settings can undo it.
@@ -12149,7 +12149,7 @@ async function _pushTest(){
   _pushBusy=true;
   try{
     const r=await api('/push/test',{method:'POST',body:{kind:'checkin'}});
-    if(!r||!r.configured){toast('Alerts are not configured on the server');}
+    if(!r||!r.configured){toast('Alerts are not set up yet.');}
     else if(r.sent>0){toast('Test alert sent. Check this device'+(r.sent>1?' (and your other devices)':''));}
     // sent:0 with a subscription present means every endpoint failed or was dead. Say which
     // rather than a bare "sent" the user then waits on for a notification that never comes.

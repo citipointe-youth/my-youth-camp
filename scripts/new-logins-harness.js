@@ -85,7 +85,7 @@ function noLeak(w, label) {
     ok(h.includes('Northside Church is ready'), 'title names the church');
     ok(h.includes('Give each leader their login. This is the only time the passwords are shown here.'), 'once text');
     ok(h.includes('b-northside') && h.includes('g-northside') && h.includes(PWS[0]) && h.includes(PWS[1]), 'both logins and passwords shown');
-    ok(h.includes('Boys leaders') && h.includes('Girls leaders'), 'blocks named for boys and girls leaders');
+    ok(h.includes('Guys leaders') && h.includes('Girls leaders'), 'blocks named for guys and girls leaders');
     ok(w.buttons.length === 2 && (h.match(/>Send</g) || []).length === 2, 'one Send button per login');
     ok(!/copy/i.test(h) && !h.includes('All login passwords'), 'no Copy, no All login passwords card');
     ok(!/data-[a-z]+="[^"]*(Maple|River)/.test(h) && !/onclick="[^"]*(Maple|River)/.test(h), 'password not in an attribute');
