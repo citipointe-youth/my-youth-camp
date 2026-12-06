@@ -248,6 +248,23 @@ export function makeAuditExportService(
         ]);
       }
 
+      // IA-26: excluded rows are not in the log above, but a wipe deletes them, so the workbook keeps
+      // them on their own sheet (only when one exists, so a normal year's workbook is unchanged).
+      const excludedEntries = people.flatMap((p) => p.checkInHistory.filter((ci) => ci.excluded).map((ci) => ({ p, ci })));
+      if (excludedEntries.length) {
+        const exSheet = wb.addWorksheet('Excluded check-in events');
+        exSheet.addRow(['Student', 'Church', 'Zone', 'Session', 'Type', 'Timestamp (local)', 'Leader (Initials)', 'Excluded reason']);
+        exSheet.getRow(1).font = { bold: true };
+        excludedEntries.sort((a, b) => b.ci.timestamp.localeCompare(a.ci.timestamp));
+        for (const { p, ci } of excludedEntries) {
+          exSheet.addRow([
+            `${p.firstName} ${p.lastName}`, p.churchName, p.zone,
+            ci.sessionLabel, ci.type === 'in' ? 'Check-in' : 'Check-out',
+            toLocalTs(ci.timestamp, tz), ci.leaderId, ci.excludedReason ?? '',
+          ]);
+        }
+      }
+
       const personMap = new Map(people.map((p) => [p.id, p]));
 
       // ----- Notes & Testimonies (first-aid records get their own sheet below) -----
