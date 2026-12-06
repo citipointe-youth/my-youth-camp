@@ -63,8 +63,11 @@ function box(opt = {}) {
       if (p === '/checkin/sessions/s1/status') {
         srv.reads++;
         const said = srv.override || srv.in;
-        return { session: { id: 's1', label: 'Sun AM' }, notOnSiteCount: 0, roster: ROSTER.map(([id, f, l, g]) => ({ camperId: id, firstName: f, lastName: l, gender: g, grade: 9, checkedIn: !!said[id] })) };
+        return { session: { id: 's1', label: 'Sun AM' }, notOnSiteCount: (opt.regs || []).length, roster: ROSTER.map(([id, f, l, g]) => ({ camperId: id, firstName: f, lastName: l, gender: g, grade: 9, church: (opt.churches || {})[id], checkedIn: !!said[id] })) };
       }
+      if (p === '/registrants' && opt.regs) { srv.regReads = (srv.regReads || 0) + 1; return opt.regs; }
+      const cm = /^\/search\/contacts\/(.+)$/.exec(p);
+      if (cm && opt.contacts) { srv.contactReads = (srv.contactReads || 0) + 1; return opt.contacts[cm[1]] || []; }
       throw new Error('unexpected ' + p);
     },
   };
@@ -75,7 +78,7 @@ var SETTINGS={},STACK=['checkin'],SESSIONS=[],SEL_SESSION=null,LEADER_INITIALS='
 var FILTER={gender:'all',grade:'all',zone:'all',church:'all'},GRADES=[7,8,9,10,11,12],_ciPulseChurch=null,_ciQ='';
 var _offlineBootRecover=()=>{},_rosterSynced=()=>{},_rosterView=()=>null,_saveFilters=()=>{},_ciFilter=()=>FILTER;
 var _previewSimActive=()=>false,_ensureInitials=()=>true,_ciLabel=s=>s.label||s.id||'',dtFmt=s=>s;
-var gbadge=()=>'',_medPill=()=>'',ic=()=>'',icSm=()=>'',helpTip=()=>'',_filterBanner=()=>'',_NM_NONE='',_applyNameFilter=()=>{};
+var contactPair=(ph)=>ph?'<span class="cp">CALL '+ph+'</span>':'<span class="cp cp-none">No number on file</span>',_filterActive=f=>Object.keys(f).some(k=>f[k]!=='all'),_filterBits=f=>[f.church!=='all'?f.church:'',f.gender!=='all'?(f.gender==='male'?'Guys':'Girls'):''].filter(Boolean).join(' · '),_scoped=p=>p,gbadge=()=>'',_medPill=()=>'',ic=()=>'',icSm=()=>'',helpTip=()=>'',_filterBanner=()=>'',_NM_NONE='',_applyNameFilter=()=>{};
 var _nameSearchHtml=()=>'<input id="nmQ_checkin">',_nmKey=s=>String(s).toLowerCase();
 var RENDER={};`, c);
   vm.runInContext(line('const esc=s=>') + '\n' + line('const jsq=s=>'), c);
@@ -316,6 +319,55 @@ await T('14 source pins', async () => {
   assert.strictEqual(lockWrites.length, 2, 'declaration + one write'); assert.ok(/_ciTapLockUntil=Date\.now\(\)\+500;/.test(SRC));
   assert.ok(/min-height:44px/.test(between('function _ciPaint(){', '// "List saved 9:25 am"')), 'Check in button 44 px');
   assert.ok(/\.notebtn\{[^}]*min-height:44px/.test(SRC), 'note button 44 px');
+});
+
+await T('15 L3.6 Not on site fold: Sign in per person, hidden offline, the count opens it', async () => {
+  const regs = [{ id: 'z1', firstName: 'Isla', lastName: 'Nakamura', kind: 'camper', status: 'registered', gender: 'female', grade: 8, churchName: 'Grace' },
+    { id: 'z2', firstName: 'Old', lastName: 'Gone', kind: 'camper', status: 'cancelled', gender: 'male', grade: 8 },
+    { id: 'z3', firstName: 'Lee', lastName: 'Leader', kind: 'leader', status: 'registered' },
+    { id: 'a1', firstName: 'Ava', lastName: 'Hartley', kind: 'camper', status: 'registered', gender: 'female', grade: 9 }];
+  const m = box({ regs, actor: { id: 'u2', username: 'church1', role: 'church' } });
+  await m.open(); await flush();
+  assert.strictEqual(m.srv.regReads, 1, 'one registrants read');
+  const h = m.out.html;
+  assert.ok(h.includes('id="ciNos"') && h.includes('Not on site · <span class="nm-cnt" data-total="1">1</span>'), 'fold lists one person (not cancelled, not a leader, not on the roster)');
+  assert.ok(h.includes('Isla Nakamura') && !h.includes('Old Gone') && !h.includes('Lee Leader'));
+  assert.ok(h.includes("signInConfirmList('z1','Isla Nakamura',false)"), 'Sign in opens the sign-in sheet');
+  assert.ok(/<button type="button" class="ci-nos-lnk" onclick="_ciOpenNos\(\)">\d+ not on site ›<\/button>/.test(h), 'the count opens it');
+  m.c.navigator.onLine = false; m.r('_ciNet()');
+  assert.ok(!m.out.html.includes('id="ciNos"') && !m.out.html.includes('ci-nos-lnk'), 'offline: no fold, no link');
+  assert.ok(/No match\. New arrivals can be signed in once you have signal\./.test(m.out.html), 'offline miss text');
+});
+
+await T('16 L3.6 an empty search names the filter that hides people', async () => {
+  const m = box(); await m.open();
+  assert.ok(!/is hiding/.test(m.out.html), 'no filter, nothing hidden: no filter sentence');
+  m.r("FILTER.gender='female'"); await m.r('_rCheckin()'); await flush();
+  assert.ok(/No names match your search\. Your filter \(Girls\) is hiding 2 people\./.test(m.out.html), m.out.html.match(/nm-none[^<]*/)[0]);
+});
+
+await T('17 L3.7 grouped by church: order fixed, a finished church stays, Call and Msg per leader, one church on a Home tap', async () => {
+  const churches = { a1: 'Grace', b1: 'Riverbend', c1: 'Riverbend' };
+  const contacts = { a1: [{ role: 'leader', type: 'primary', name: 'Pat', phone: '0411000111' }], b1: [{ role: 'leader', type: 'primary', name: 'Sam' }] };
+  const m = box({ churches, contacts }); await m.open(); await flush();
+  const heads = () => [...m.out.html.matchAll(/<span class="ci-gn"><b>([^<]*)<\/b> · ([^<]*)<\/span>/g)].map((x) => x[1] + '|' + x[2]);
+  assert.deepStrictEqual(heads(), ['Riverbend|2 to go', 'Grace|1 to go'], 'most to go first');
+  assert.ok(/to go across 2 churches/.test(m.out.html), 'count says how many churches');
+  assert.ok(m.out.html.includes('CALL 0411000111'), 'a leader with a number gets the pair');
+  assert.ok(m.out.html.includes('cp cp-none'), 'no number: "No number on file"');
+  assert.strictEqual(m.srv.contactReads, 2, 'one contact read per church');
+  m.tapRow('b1'); m.clock.t += 600; m.tapRow('c1'); m.clock.t += 600; await flush();
+  assert.deepStrictEqual(heads(), ['Riverbend|all in ✓', 'Grace|1 to go'], 'a finished church stays in place');
+  m.r("_ciFilter=()=>({...FILTER,church:'Grace'})"); m.r('_ciNet()');
+  assert.deepStrictEqual(heads(), ['Grace|1 to go'], 'a Home tap on one church shows that group');
+});
+
+await T('18 L3.8 a first-day circle in a preview says taps are off and ticks nothing', async () => {
+  const msgs = [], c = { PREVIEW_MODE: true, ACCOUNT_PREVIEW: false, toast: (m) => msgs.push(m), window: { _fdPending: new Set() }, fdDraw() { msgs.push('drew'); } };
+  vm.createContext(c); vm.runInContext(extract('function fdToggle('), c);
+  c.fdToggle('x1'); assert.deepStrictEqual(msgs, ['This is a preview. Nothing is saved.']); assert.strictEqual(c.window._fdPending.size, 0);
+  c.PREVIEW_MODE = false; c.window._fdPending = new Set(); vm.runInContext('window=window', c); msgs.length = 0; c.fdToggle('x1');
+  assert.deepStrictEqual(msgs, ['drew'], 'live: it ticks as before');
 });
 
 console.log(results.join('\n'));

@@ -50,8 +50,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   w.ctx.toast('Plain after'); ok(t.children.length === 1 && !t.classList.contains('has-act'), 'latest wins, action dropped');
   w.ctx.toast('Bad', { error: 1 }); ok(t.classList.contains('error') && t.attrs['aria-live'] === 'assertive' && w.timers.length === 0, 'error stays, assertive');
   w.els.modal.classList.add('show'); w.ctx.toast('x'); ok(t.classList.contains('over-sheet'), 'over a sheet');
-  w.els.modal.classList.remove('show'); w.els.undoToast = { style: { display: 'flex' } }; w.ctx.toast('x'); ok(t.classList.contains('above-undo'), 'above the undo bar');
-  w.els.undoToast = null; w.els.saveBar = {}; w.ctx.toast('x'); ok(t.classList.contains('above-undo'), 'above a sticky save bar');
+  w.els.modal.classList.remove('show'); w.els.saveBar = {}; w.ctx.toast('x'); ok(t.classList.contains('above-undo'), 'above a sticky save bar');
   w.els.saveBar = null; w.ctx.toast('x'); ok(!t.classList.contains('above-undo'), 'no offset without a bar');
 }
 // ---- sheets
