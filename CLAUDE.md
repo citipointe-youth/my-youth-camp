@@ -17,8 +17,9 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
 - Never run `newYear` / `reset` / Reset logs against prod without Tom. Since 2026-11-07 each needs an audit
   workbook export after the last wipe, even with `force`, and each nulls `lastExportedAt`. Reset logs deletes
   ~8,300 history rows: fresh export first. Admin UI sends `force` + `confirmWipe`; `newYear` needs a saved defaults snapshot.
-- Verify with `npm run typecheck` + `npm test` + `npm run harness` (16 SPA harnesses, after SPA edits). Do not start a
-  dev server or drive a browser; flag CSS/layout for Tom to eyeball on a phone. No need to poll Vercel after a push,
+- Verify with `npm run typecheck` + `npm test` + `npm run harness` (16 SPA harnesses, after SPA edits). Build lanes still do not start a
+  dev server or drive a browser (flag CSS/layout for Tom to eyeball on a phone); only `node scripts/screenshot-run.js` drives a
+  browser, on its own memory-mode instances (ports 4293/4294), never prod or the shared demo ports. No need to poll Vercel after a push,
   but confirm `/sw.js` shows the new `CACHE` label before asking Tom to test on a device.
 - Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v159 (Ship A, round 2026-12-06)**; rollback: revert commit + new label).
   Round spec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md`.
