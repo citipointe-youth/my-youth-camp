@@ -147,7 +147,7 @@ function noLeak(w, label) {
   {
     const calls = [], gos = []; let act = null;
     const w = world(async p => { calls.push(p); return { updatedAt: 'NEW' }; }, {
-      toast: (m, o) => { act = o && o.action; }, go: id => gos.push(id),
+      toast: (m, o) => { act = o && o.action; }, go: id => gos.push('go:' + id), _navTo: id => gos.push(id), // R18 S3: no second Settings on the stack
     });
     w.ctx.window._stUpdatedAt = 'OLD';
     w.ctx._settingsFail(Object.assign(new Error('stale'), { code: 'SETTINGS_STALE' }));

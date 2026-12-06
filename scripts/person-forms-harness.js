@@ -29,7 +29,7 @@ function world(over) {
   const c = {
     document: { createElement: () => ({ setAttribute() {}, classList: { add() {} } }), getElementById: (i) => els[i] || null, querySelectorAll: () => [] },
     localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } },
-    ACTOR: { role: 'firstAid', username: 'fa1' }, CAMP_MODE: 'at-camp', LAST_LEADER: '', _personCur: null, STACK: ['search', 'person', 'personform'],
+    ACTOR: { role: 'firstAid', username: 'fa1' }, PREVIEW_MODE: false, ACCOUNT_PREVIEW: false, CAMP_MODE: 'at-camp', LAST_LEADER: '', _personCur: null, STACK: ['search', 'person', 'personform'],
     icSm: () => '', ic: () => '', toast: (m) => toasts.push(m), _personNoteAdded() {}, _formDone: async () => {}, _scrollToNewNote() {},
     helpTip: () => '', dtFmt: (s) => s, confirmNote: (id) => { c.confirmed = id; }, _actingName: () => '', _ndPut() {},
     api: async (u, o) => { calls.push([u, o && o.method]); if (c.fail) throw new Error('No signal'); return { id: 'n9' }; },
@@ -90,6 +90,15 @@ function world(over) {
     assert.ok(kept && kept.problem === 'knee' && kept.who === 'Sam', 'kept log survives expiry under the right login');
     c.ACTOR = null; c._faKeepPut('p2', { problem: 'x' });
     assert.ok(!('ycp_fa_unsent_' in w.mem), 'no login: nothing written');
+  }
+  // R18 S2: in an account preview the refused send is not kept (it would sit under the previewed login's key).
+  {
+    const w = world({ ACCOUNT_PREVIEW: true, PREVIEW_MODE: false }), { c } = w;
+    ['faProblem', 'faTreatment', 'faWho', 'faBrought', 'faSave', 'faKept'].forEach((i) => w.el(i));
+    w.els.faProblem.value = 'knee'; w.els.faWho.value = 'Sam'; c.fail = true;
+    await c.saveFirstAidLog('p1');
+    assert.deepStrictEqual(c._faKeepAll(), {}, 'preview: nothing kept');
+    assert.strictEqual(w.els.faKept.innerHTML, '', 'preview: no Not sent strip');
   }
   // A second tap (or Ctrl/Cmd+Enter) while sending does nothing: no second post, no "Not sent".
   {

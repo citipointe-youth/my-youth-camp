@@ -79,7 +79,7 @@ var FILTER={gender:'all',grade:'all',zone:'all',church:'all'},GRADES=[7,8,9,10,1
 var _offlineBootRecover=()=>{},_rosterSynced=()=>{},_rosterView=()=>null,_saveFilters=()=>{},_ciFilter=()=>FILTER;
 var _previewSimActive=()=>false,_ensureInitials=()=>true,_ciLabel=s=>s.label||s.id||'',dtFmt=s=>s;
 var contactPair=(ph)=>ph?'<span class="cp">CALL '+ph+'</span>':'<span class="cp cp-none">No number on file</span>',_filterActive=f=>Object.keys(f).some(k=>f[k]!=='all'),_filterBits=f=>[f.church!=='all'?f.church:'',f.gender!=='all'?(f.gender==='male'?'Guys':'Girls'):''].filter(Boolean).join(' · '),_scoped=p=>p,gbadge=()=>'',_medPill=()=>'',ic=()=>'',icSm=()=>'',helpTip=()=>'',_filterBanner=()=>'',_NM_NONE='',_applyNameFilter=()=>{};
-var _nameSearchHtml=()=>'<input id="nmQ_checkin">',_nmKey=s=>String(s).toLowerCase(),_setTabDue=()=>{};
+var _nameSearchHtml=()=>'<input id="nmQ_checkin">',_nmKey=s=>String(s).toLowerCase(),_tabDueSet=null,_setTabDue=n=>{_tabDueSet=n;};
 var RENDER={};`, c);
   vm.runInContext(line('const esc=s=>') + '\n' + line('const jsq=s=>'), c);
   vm.runInContext(between('async function api(', '/* After login, warm'), c);
@@ -131,6 +131,7 @@ await T('1 tap with the network down: flips at once and queues one entry', async
   assert.deepStrictEqual(b.out.flipCalls.slice(fetchesBefore), ['/checkin'], 'before the flip only the queue drain (unchanged) tried the network');
   assert.deepStrictEqual(b.due(), ['a1(ci-in)', 'b1', 'c1'], 'Ava folds in place');
   assert.ok(/2 to go/.test(b.out.html), 'count one lower');
+  assert.strictEqual(b.r('_tabDueSet'), 2, 'R18 S1: the tap-time paint sets the tab mark through _setTabDue');
   assert.deepStrictEqual(b.done(), ['a1'], 'Ava in Done at once');
   const doneHtml = b.out.html.slice(b.out.html.indexOf('<details class="ci-done"'));
   assert.ok(doneHtml.includes('Waiting to send'), 'Done row says Waiting to send');

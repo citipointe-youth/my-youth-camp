@@ -4262,7 +4262,6 @@ async function _renderDailyCheckin(){
     // QA items 9/13: "all" means everyone on site. Who isn't on site is a separate, stated number.
     notOnSite:(st&&st.notOnSiteCount)||0,isPast:_selIx>=0&&_curIx>=0&&_selIx<_curIx};
   if(!off&&!previewSim&&SEL_SESSION===CUR_ID)_rosterSave(st);
-  _setTabDue(roster.filter(c=>!c.present).length);
   _ciPaint();
   _ciLoadExtra();
 }
@@ -4300,7 +4299,7 @@ function _ciPaint(){
   const still=!_reducedMotion()&&roster.length<=200;
   for(const id in _ciFold){const r=roster.find(x=>x.id===id);if(!still||now-_ciFold[id].t>=430||!r||!r.present)delete _ciFold[id];}
   const DUE=roster.filter(c=>!c.present).length;
-  const tb=document.getElementById('tabDue');if(tb){if(DUE>0){tb.style.display='grid';tb.textContent=DUE;}else tb.style.display='none';}
+  _setTabDue(DUE);
   const showChurch=['zoneLeader','director','admin'].includes(ACTOR.role);
   const churchesOpt=['all',...[...new Set(roster.map(c=>c.church))].sort((a,b)=>String(a).localeCompare(String(b)))];
   const F=_ciFilter();
@@ -4835,12 +4834,13 @@ async function saveFirstAidLog(id){
   LAST_LEADER=who;
   const body=`Problem: ${problem}\nTreatment: ${treatment}\nFirst-aider: ${who}`+(brought?`\nBrought by: ${brought}`:'');
   // Before the await: a 401 runs leave('expired') first, which empties the form and drops ACTOR (IA-15 keeps the log).
-  const key=_faKeepKey(),form=_faKeepForm(id);let saved=null,why='';
+  const key=_faKeepKey(),form=_faKeepForm(id),pv=PREVIEW_MODE||ACCOUNT_PREVIEW;let saved=null,why='';
   await busy(btn,'Sending…',async()=>{
     try{saved=await api('/notes',{method:'POST',body:{camperId:id,category:'firstaid',body}});_faKeepPut(id,null,key);}
-    catch(e){why=e.message||'';_faKeepPut(id,form,key);}
+    catch(e){why=e.message||'';if(!pv)_faKeepPut(id,form,key);}
   });
   if(saved){toast('Saved');_personNoteAdded(saved);await _formDone();_scrollToNewNote();return;}
+  if(pv)return; // a preview refuses the send (api() toasts it); nothing is kept under the previewed login
   if(!btn.isConnected)return; // the session ended: kept for this login, nothing left to draw on
   // Not sent: the form stays as typed, the text is kept, and the button now says Send (a tap, never a retry timer).
   document.querySelectorAll('#faProblem,#faTreatment').forEach(t=>t.setAttribute('data-kept','1'));
@@ -9452,7 +9452,7 @@ async function saveSettings(){
 }
 // L6.6: a stale-tab 409 gets a Reload button (refetch + new version + re-render); typing is dropped only by that choice.
 function _settingsFail(e){
-  if(e&&e.code==='SETTINGS_STALE')toast(e.message,{error:1,action:{label:'Reload',fn:async()=>{try{const s=await api('/settings',{noCache:true});window._stUpdatedAt=s&&s.updatedAt;go('adminSettings');}catch(x){toast(x.message,{error:1});}}}});
+  if(e&&e.code==='SETTINGS_STALE')toast(e.message,{error:1,action:{label:'Reload',fn:async()=>{try{const s=await api('/settings',{noCache:true});window._stUpdatedAt=s&&s.updatedAt;_navTo('adminSettings');}catch(x){toast(x.message,{error:1});}}}});
   else toast(e.message,{error:1});
 }
 
