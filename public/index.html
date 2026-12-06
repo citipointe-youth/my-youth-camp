@@ -13,7 +13,7 @@
      a bare 'self' the browser blocks every one of them and the upload fails at the probe
      with "Could not read that image file" (2026-07-29). It stays a same-origin policy:
      data: images are inert and can't exfiltrate. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
@@ -791,6 +791,7 @@ textarea{min-height:84px;resize:vertical;}
 .tgl input:checked+.track{background:var(--accent);}
 .tgl input:checked+.track::before{transform:translateX(20px);}
 .selrow{display:flex;gap:8px;margin-bottom:12px;}.selrow>div{flex:1;}.selrow label{margin-top:0;}
+.needs{font-size:var(--t-xs);color:var(--alert-ink);margin-top:4px;}.snapline{margin-bottom:10px;gap:8px;flex-wrap:wrap;}
 .lead-tag{font-size:var(--t-micro);font-weight:700;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .gradepill{font-size:var(--t-micro);font-weight:700;background:#eef2f8;color:#475569;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
@@ -1248,7 +1249,7 @@ function _prefetch(){
   const byMode=CAMP_MODE==='at-camp'?['/checkin/sessions']:[_scoped('/registrants')];
   // Admin/director land on account & setup screens first; warming these two makes the
   // Accounts, Ministry-contacts and Setup-wizard screens open instantly (no cold round-trip).
-  const byRole=(ACTOR&&(ACTOR.role==='admin'||ACTOR.role==='director'))?['/accounts/churches','/accounts/users']:[];
+  const byRole=ACTOR&&ACTOR.role==='admin'?['/accounts/churches','/accounts/users']:ACTOR&&ACTOR.role==='director'?['/accounts/churches']:[]; // L6.7: /accounts/users is admin-only (a director got a 403 on every load)
   [...common,...byMode,...byRole].forEach(p=>api(p).catch(()=>{}));
 }
 /* ===== STATE ===== */
@@ -3549,22 +3550,32 @@ RENDER.people=async function renderPeople(){
   const isDir=_isWideRole();
   const genderSel=`<div><label>Gender</label><select id="myGender" onchange="drawPeople()"><option value="all">All</option><option value="male">Guys</option><option value="female">Girls</option></select></div>`;
   const gradeSel=`<div><label>Grade</label><select id="myGrade" onchange="drawPeople()"><option value="all">All grades</option>${GRADES.map(g=>`<option value="${g}">Grade ${g}</option>`).join('')}</select></div>`;
+  const needSel=`<div><label>Still needed</label><select id="myNeed" onchange="drawPeople()">${[['all','All'],['any','Anything missing'],['blue','Blue card'],['pay','Payment'],['consent','Medical consent'],['other','Other details']].map(o=>`<option value="${o[0]}"${o[0]===(_pendingNeed||'all')?' selected':''}>${o[1]}</option>`).join('')}</select></div>`;
+  _pendingNeed=null;
   const churchSel=isDir?`<div><label>Church</label><select id="myChurch" onchange="drawPeople()"><option value="all">All churches</option>${CHURCHES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>`:'';
   const snapHtml=buildPeopleSnap(ALLREG);
   paint('people',`<div id="psnap">${snapHtml}</div>
-    ${isDir?`<div class="selrow">${churchSel}</div>`:''}<div class="selrow">${genderSel}${gradeSel}</div>
+    ${isDir?`<div class="selrow">${churchSel}</div>`:''}<div class="selrow">${genderSel}${gradeSel}${needSel}</div><div id="pcount"></div>
     <div class="search"><span>${ic('search')}</span><input id="pq" placeholder="Search students &amp; leaders…" oninput="drawPeople()"></div>
     <div id="plist" class="wide-cards"></div>`,'My Youth',(ACTOR.role==='zoneLeader'?(ACTOR.zone+' Zone'):isDir?'All churches':'Your church')+' · '+ALLREG.length+' people');
   drawPeople();
 };
+/* L5.2: the stats card folds to one line; Stats opens the split card in a sheet. */
 function buildPeopleSnap(regs){
+  const nS=regs.filter(r=>r.kind==='camper').length,nL=regs.filter(r=>r.kind==='leader').length,bad=regs.filter(r=>r.kind==='leader'&&_blueCardState(r)!=='ok').length;
+  return `<div class="rowsb snapline"><span>${nS} ${nS===1?'student':'students'} · ${nL} ${nL===1?'leader':'leaders'} · <button type="button" class="linkbtn" onclick="openPeopleStats()">Stats ›</button></span>
+    <button type="button" class="btn ghost sm" id="contactExportBtn" onclick="exportStudentContacts()">${icSm('download')} Export student contact</button></div>
+    ${!nL?'<div class="needs">No leaders registered yet</div>':bad?`<div class="needs">${bad} ${bad===1?'leader needs':'leaders need'} a blue card</div>`:''}`;
+}
+function openPeopleStats(){modal(_statsCardHtml(scopeRegs())+'<button class="btn ghost" onclick="closeModal()">Close</button>');}
+function _statsCardHtml(regs){
   const campers=regs.filter(r=>r.kind==='camper'),leaders=regs.filter(r=>r.kind==='leader');
   const g={male:campers.filter(c=>c.gender==='male').length,female:campers.filter(c=>c.gender==='female').length};
   const gtot=(g.male+g.female)||1;
   const lg={male:leaders.filter(l=>l.gender==='male').length,female:leaders.filter(l=>l.gender==='female').length};const lgtot=(lg.male+lg.female)||1;
   const grades=GRADES.map(gr=>({gr,n:campers.filter(c=>c.grade===gr).length})),maxG=Math.max(1,...grades.map(x=>x.n));
   const tent=regs.filter(r=>r.accommodationKind==='tent').length,cls=regs.filter(r=>r.accommodationKind==='classroom').length;
-  const al=accLabelOf(tent,cls);const wwc=leaders.filter(l=>!l.blueCardCollected).length;
+  const al=accLabelOf(tent,cls);const wwc=leaders.filter(l=>_blueCardState(l)!=='ok').length;
   const cols=grades.map(x=>`<div class="gcol${x.n?'':' empty'}"><div class="gbar-col" style="height:${x.n?Math.round(x.n/maxG*64)+4:4}px"></div><span class="n">${x.n||''}</span><span class="g">${x.gr}</span></div>`).join('');
   // The Student split / Leader split gender bars are hidden for a gender-scoped church login
   // (b-/g- accounts): every person they can see is the same gender, so the bar is always 100%
@@ -3574,7 +3585,6 @@ function buildPeopleSnap(regs){
   const genderScoped=!!(ACTOR&&(ACTOR.genderScope==='male'||ACTOR.genderScope==='female'));
   return `<div class="card snap">
     <div class="rowsb snaphead"><div><div class="lbl" style="margin:0">Students</div><div class="bignum">${campers.length}</div></div>
-    <div class="snapx"><button type="button" class="btn ghost sm" id="contactExportBtn" onclick="exportStudentContacts()">${icSm('download')} Export student contact</button></div>
     ${al.primary!=='none'?`<span class="accbadge ${al.primary}">${ACC_LABEL[al.primary]||al.primary}</span>`:'<span></span>'}
     </div>
     ${genderScoped?'':`<div class="lbl" style="margin-top:12px">Student split</div>
@@ -3584,17 +3594,20 @@ function buildPeopleSnap(regs){
     <div class="gbar"><i class="m" style="width:${lg.male/lgtot*100}%"></i><i class="f" style="width:${lg.female/lgtot*100}%"></i></div>
     <div class="glabels"><span>Guys <b style="color:var(--male)">${lg.male}</b></span><span>Girls <b style="color:var(--female)">${lg.female}</b></span></div>`}
     <div class="lbl" style="margin-top:14px">By grade</div><div class="gradebars">${cols}</div>
-    <div class="rowsb" style="margin-top:12px;font-size:.8rem"><span style="font-weight:700">${leaders.length} leaders</span>${wwc?`<span class="pill warn">${wwc} need blue card</span>`:`<span class="pill ok">${icSm('check')} Blue cards</span>`}</div></div>`;
+    <div class="rowsb" style="margin-top:12px;font-size:.8rem"><span style="font-weight:700">${leaders.length} leaders</span>${leaders.length?(wwc?`<span class="pill warn">${wwc} need blue card</span>`:`<span class="pill ok">${icSm('check')} Blue cards</span>`):'<span class="pill warn">No leaders registered yet</span>'}</div></div>`;
 }
 function scopeRegs(){const c=sel('myChurch')||'all';let base=ALLREG;if(ACTOR&&ACTOR.role==='zoneLeader')base=ALLREG.filter(r=>r.zone===ACTOR.zone);return c==='all'?base:base.filter(r=>r.churchId===c);}
 function drawPeople(){
   const snap=document.getElementById('psnap');if(snap)snap.innerHTML=buildPeopleSnap(scopeRegs());
-  const gen=sel('myGender')||'all',gr=sel('myGrade')||'all',q=(val('pq')||'').toLowerCase();
+  const gen=sel('myGender')||'all',gr=sel('myGrade')||'all',need=sel('myNeed')||'all',q=(val('pq')||'').toLowerCase();
   const list=scopeRegs().filter(s=>(gen==='all'||s.gender===gen)&&(gr==='all'||String(s.grade)===gr)&&
-    (s.firstName+' '+s.lastName).toLowerCase().includes(q))
+    (s.firstName+' '+s.lastName).toLowerCase().includes(q)&&(need==='all'||_needItems(s).some(i=>need==='any'||i[0]===need)))
     .sort((a,b)=>a.lastName.localeCompare(b.lastName)||a.firstName.localeCompare(b.firstName));
   const el=document.getElementById('plist');
-  if(el)el.innerHTML=list.length?list.map(personRow).join(''):`<p class="note-hint">No one matches these filters.</p>`;
+  const NW={any:'Anything missing',blue:'Blue card',pay:'Payment',consent:'Medical consent',other:'Other details'},pc=document.getElementById('pcount');
+  if(pc)pc.innerHTML=need==='all'?'':`<div class="rowsb" style="margin:6px 0"><span>${list.length} ${list.length===1?'person':'people'} · ${NW[need]}</span><button type="button" class="linkbtn" onclick="document.getElementById('myNeed').value='all';drawPeople()">Clear</button></div>`;
+  const none=need==='pay'?'Everyone has paid.':need==='blue'?'Every leader has a blue card.':need!=='all'?'Nothing outstanding.':'No one matches these filters.';
+  if(el)el.innerHTML=list.length?list.map(personRow).join(''):`<p class="note-hint">${none}</p>`;
 }
 function accDisplay(s){
   if(['director','admin'].includes(ACTOR.role))return s.accommodationLabel||(s.accommodationKind==='tent'?'Tent':s.accommodationKind==='classroom'?'Classroom':'—');
@@ -3602,18 +3615,18 @@ function accDisplay(s){
 }
 function personRow(s){
   const isL=s.kind==='leader';
-  const flag=(isL&&!s.blueCardCollected);
+  const bc=isL?_blueCardState(s):'ok',flag=bc!=='ok',need=_needItems(s).map(i=>i[1]);
   const dot=flag?`<span style="width:8px;height:8px;border-radius:50%;background:var(--bad);display:inline-block;margin-left:6px"></span>`:'';
   const tags=[];
-  if(isL)tags.push(s.blueCardCollected?'<span class="pill ok">'+icSm('check')+' Blue card</span>':'<span class="pill warn">No blue card</span>');
+  if(isL&&bc==='ok')tags.push('<span class="pill ok">'+icSm('check')+' Blue card'+(s.blueCardExpiry?' · expires '+esc(_dmy(s.blueCardExpiry)):'')+'</span>');
+  if(bc==='expiring')tags.push('<span class="pill warn">Expires before camp</span>');
   if(_medAlertRows(s).length)tags.push(`<span class="pill" style="background:var(--alert-bg);color:var(--alert-ink);border:1px solid var(--alert-bd)">${icSm('medical')} ${esc(_medAlertRows(s).map(r=>r.b).join(', '))}</span>`);
-  if(!isL&&_missingItems(s).length)tags.push(`<span class="pill warn">${_missingItems(s).length} still needed</span>`);
-  if(!tags.length)tags.push('<span class="pill ok">All good</span>');
+  if(!tags.length&&!need.length)tags.push('<span class="pill ok">All good</span>');
   const tag=isL?'<span class="lead-tag">LEADER</span>':`<span class="gradepill">Grade ${s.grade}</span>`;
   return `<div class="row" role="button" tabindex="0" onclick="openPerson('${s.id}',{src:'registrant'})"><div class="av ${esc(s.gender)}">${initials(s.firstName+' '+s.lastName)}</div>
     <div style="flex:1;min-width:0"><div class="nm">${esc(s.firstName+' '+s.lastName)}${tag}${dot}</div>
     <div class="sub">${esc(accDisplay(s))}${_isWideRole()?' · '+esc(s.churchName):''}</div>
-    <div class="pills" style="margin-top:5px">${tags.join('')}</div></div><span class="chev">›</span></div>`;
+    ${tags.length?'<div class="pills" style="margin-top:5px">'+tags.join('')+'</div>':''}${need.length?'<div class="needs">Needs: '+esc(need.join(', '))+'</div>':''}</div><span class="chev">›</span></div>`;
 }
 const _BLUE_CARD_HELP='A Blue Card (Working With Children Check) is the clearance every adult leader must hold. "Outstanding" means it isn\'t recorded yet — collect it before camp.';
 /* The exact wording a parent/guardian agrees to at registration. ONE copy, read by the first-aid
@@ -7527,11 +7540,16 @@ async function _personFill(id,src,role,tok){
   }
   const jobs=[];
   if(has('/search/contacts/:id'))jobs.push(api('/search/contacts/'+id).catch(()=>[]).then(cs=>{x.leaders=(cs||[]).filter(c=>c.role!=='parent');show();}));
-  if(has('/notes/camper/:id'))jobs.push(api('/notes/camper/'+id).then(ns=>{x.notes=withAdded(ns);show();},()=>{})); // 404 before arrival: no list, as before
+  // L6.7: /notes/camper/:id answers 404 for a person who has not arrived (care roles excepted), so
+  // the call is not made for them. Seed known: decide now. Unknown: decide once /campers/:id lands.
+  const notesOk=q=>['firstAid','prayer'].includes(role)||['arrived','checked_out','departed'].includes(q&&q.lifecycle);
+  const notesJob=()=>api('/notes/camper/'+id).then(ns=>{x.notes=withAdded(ns);show();},()=>{});
+  if(has('/notes/camper/:id')&&seed&&notesOk(seed))jobs.push(notesJob());
   if(has('/notes/firstaid?limit=250'))jobs.push(api('/notes/firstaid?limit=250').then(ns=>{x.notes=withAdded((ns||[]).filter(n=>n.camperId===id));show();},()=>{}));
   try{p=await api('/campers/'+id);}catch(e){p=seed;fail(e);await Promise.all(jobs);return;}
   if(!live())return;
   _personCur.p=p;x.fresh=true;
+  if(has('/notes/camper/:id')&&!(seed&&notesOk(seed))&&notesOk(p))jobs.push(notesJob());
   // Preview at camp from a pre-camp backend: presence as the roster shows it, for display only.
   if(_previewSimActive()&&!['firstAid','prayer'].includes(role)){try{const regList=await api(_scoped('/registrants')).catch(()=>[]);
     x.atCamp=_previewIsPresent(id,_previewNotCheckedInIds(_previewCanonicalPeople(regList)));}catch(e){}}
