@@ -3195,7 +3195,7 @@ async function renderHomeAtCamp(){
   const swLabel=_ampm((SETTINGS&&SETTINGS.checkinSwitchoverTime)||'14:00');
   const dailyDisabled=phase==='signin';
   // Greyed-tap copy differs in preview: there is no clock to wait for, you just flip the badge.
-  const dailyBlockedMsg=PREVIEW_MODE?'Tap Sign-in in the preview bar to switch to the check-in view':`Daily check-in opens at ${swLabel}`;
+  const dailyBlockedMsg=PREVIEW_MODE?'Tap the “Sign-in” badge up top to switch to the through-camp view':`Daily check-in opens at ${swLabel}`;
   tiles.push(`<div class="tile${dailyDisabled?' tdis':''}" onclick="${dailyDisabled?`toast('${dailyBlockedMsg}')`:"openCheckinFace('checkin')"}"><div class="ic">${ic('check')}</div><div class="l">Daily Check-in</div></div>`);
   tiles.push(`<div class="tile" onclick="go('testimonies')"><div class="ic">${ic('star')}</div><div class="l">Submit Testimonies</div></div>`);
   tiles.push(`<div class="tile" onclick="go('schedule')"><div class="ic">${ic('calendar')}</div><div class="l">Schedule</div></div>`);
@@ -3252,7 +3252,7 @@ async function renderHomeAtCamp(){
     // once the switchover passes. Sits between the hero card and the tile grid.
     if(!isDay1)return '';
     const disabled=phase!=='signin';
-    const blockedMsg=PREVIEW_MODE?'Tap Through camp in the preview bar to switch to the sign-in view':'Sign-in closed. Sign late arrivals in on the Students screen';
+    const blockedMsg=PREVIEW_MODE?'Tap the “Through camp” badge up top to switch to the sign-in view':'Sign-in closed. Sign late arrivals in on the Students screen';
     return `<button class="btn wide-signin${disabled?' bdis':''}" onclick="${disabled?`toast('${blockedMsg}')`:"openCheckinFace('signin')"}">${icSm('check')} First Day Sign In</button>`;
   })()}
   ${urgentTopHtml}
