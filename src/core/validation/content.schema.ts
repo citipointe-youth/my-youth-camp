@@ -20,7 +20,7 @@ export type UpdateFaqInput = z.infer<typeof UpdateFaqSchema>;
 
 export const SetDevotionalSchema = z.object({
   day: z.string().min(1),
-  verse: requiredText(2000),
+  verse: requiredText(5000),
   reference: requiredText(200),
   reflection: requiredText(10000),
   prayer: requiredText(5000),
