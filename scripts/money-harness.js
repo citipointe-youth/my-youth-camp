@@ -88,4 +88,28 @@ for (const bad of ['', ' ', '-5', 'abc']) assert.strictEqual(w(bad, 200).ok, fal
 // IA-28 Q1: the refund sheet loads the Budget's own list first, so the over-refund flag has a figure.
 assert.ok(extract('async function _refundSheet(').includes('await _budLoadRegs()'), '_refundSheet loads the Budget list');
 
-console.log('money-harness: OK');
+// R25 S1: the first refund waits for the Budget list. A second tap, a closed sheet or a sheet for
+// someone else while it loads must not open a late refund sheet on top.
+(async () => {
+  const shown = [];let open = false, html = '', release;
+  const c2 = { window: {}, Number, String, document: { getElementById: (id) => id === 'modal' ? { classList: { contains: () => open } } : id === 'refLoad' ? (html.includes('id="refLoad"') ? {} : null) : { value: '', textContent: '', className: '' } },
+    modal: (h) => { open = true; html = h; shown.push(h); }, closeModal: () => { open = false; },
+    _budLoadRegs: () => new Promise((r) => { release = r; }), _paidOnRecord: () => null, _regName: (p) => p.n, esc: (x) => x, _money: (n) => '$' + n, _refundWords: ctx._refundWords };
+  vm.createContext(c2);
+  vm.runInContext(line('let _refundPrev=') + '\n' + extract('async function _refundSheet(') + '\nfunction _refundCheck(){}', c2);
+  const sheets = () => shown.filter((h) => h.includes('refAmt')).map((h) => h.match(/class="sub">(\w+)/)[1]);
+  // Closed while loading: nothing opens.
+  let a = c2._refundSheet({ n: 'Ava' }, '', () => {});c2.closeModal();release();await a;
+  assert.deepStrictEqual(sheets(), [], 'closed while loading: no late sheet');
+  // Second person picked while the first loads: only the second opens.
+  a = c2._refundSheet({ n: 'Ava' }, '', () => {});const r1 = release;
+  const b = c2._refundSheet({ n: 'Ben' }, '', () => {});const r2 = release;r1();await a;r2();await b;
+  assert.deepStrictEqual(sheets(), ['Ben'], 'superseded: only the latest person opens');
+  // Another sheet replaced the loading one: nothing opens over it.
+  shown.length = 0;a = c2._refundSheet({ n: 'Ava' }, '', () => {});c2.modal('<h3>Cancel?</h3>');release();await a;
+  assert.deepStrictEqual(sheets(), [], 'replaced while loading: no late sheet');
+  // Already loaded: opens straight away, no loading step.
+  shown.length = 0;c2.window._budgetRegs = [];await c2._refundSheet({ n: 'Cy' }, '', () => {});
+  assert.deepStrictEqual(sheets(), ['Cy']);assert.strictEqual(shown.length, 1);
+  console.log('money-harness: OK');
+})().catch((e) => { console.error(e);process.exit(1); });

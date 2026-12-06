@@ -796,7 +796,9 @@ textarea{min-height:84px;resize:vertical;}
 .needs{font-size:var(--t-xs);color:var(--alert-ink);margin-top:4px;}.snapline{margin-bottom:10px;gap:8px;flex-wrap:wrap;}
 .lead-tag{font-size:var(--t-micro);font-weight:700;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .med-txt{color:var(--bad);font-weight:700;white-space:nowrap;}
-.gradepill{font-size:var(--t-micro);font-weight:700;background:var(--surface-2);color:var(--ink-2);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
+.gradepill{font-size:var(--t-micro);font-weight:700;background:var(--surface-2);color:var(--ink-2);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap;}
+/* LS3: "Already signed in" rows at phone width: the section heading already says In, so the pill gives its room to the name. */
+@media(max-width:480px){.fd-in{display:none;}}
 .dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
 .err{background:var(--surface);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r-1);padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
 .err.err-line{display:block;}
@@ -2161,7 +2163,7 @@ async function enterAccountPreview(id){
   TOKEN=d.token;
   ACTOR={...d.user,displayName:((d.user.firstName||'')+' '+(d.user.lastName||'')).trim()};
   localStorage.setItem('ycp_token',TOKEN);localStorage.setItem('ycp_actor',JSON.stringify(ACTOR));
-  Cache.clear(); // never let admin-scoped cached reads leak into the scoped preview
+  Cache.clear();window._budgetRegs=null; // never let admin-scoped cached reads (or the Budget's money list) leak into the scoped preview
   // Filters are keyed per account, so swap to the previewed account's saved set — otherwise
   // the admin's own year-level filter silently narrows the roster they are inspecting.
   _restoreFilters();
@@ -2177,7 +2179,7 @@ function exitAccountPreview(){
   _previewStash=null;localStorage.removeItem('ycp_preview_stash');
   ACCOUNT_PREVIEW=false;PREVIEW_MODE=false;
   _queueStep('exitPreview'); // B-14: the admin's parked taps, nothing judged (Q9)
-  Cache.clear();
+  Cache.clear();window._budgetRegs=null;
   _restoreFilters();   // back to the admin's own saved filters
   CAMP_MODE=(SETTINGS&&SETTINGS.campMode)||'pre-camp';
   document.getElementById('previewBanner').classList.remove('show');
@@ -3770,9 +3772,13 @@ function _paidOnRecord(p){
   const regs=window._budgetRegs,tags=_budTags();if(!regs&&p.amountPaidOverride==null)return undefined;
   return _personValueBase(p,_classifyTicket(p,tags),_budPrices(),_resolveTicketPrice(p,_budTicketPrices(regs||[])),_discountTagFor(p,tags));
 }
-let _refundPrev=null;
+let _refundPrev=null,_refundTok=0;
 async function _refundSheet(p,prefill,onSave){
-  if(!window._budgetRegs)await _budLoadRegs().catch(()=>{});
+  const t=++_refundTok;
+  // The first refund waits for the Budget list: a loading sheet covers the button (no double tap),
+  // and a late result is dropped if the sheet was closed, replaced or another refund was opened.
+  if(!window._budgetRegs){modal('<h3>Record a refund</h3><p class="sub" id="refLoad">Loading…</p>');await _budLoadRegs().catch(()=>{});
+    if(t!==_refundTok||!document.getElementById('modal').classList.contains('show')||!document.getElementById('refLoad'))return;}
   const paid=_paidOnRecord(p);_refundSave=onSave;_refundPaid=paid;_refundPrev=p.refundAmount!=null?Number(p.refundAmount):null;
   // refundAmount is a total on the server: a new amount replaces the one recorded before.
   modal('<h3>Record a refund</h3><p class="sub">'+esc(_regName(p))+' · Paid on record: '+(paid===undefined?'open the Budget for the figure':paid==null?'none':_money(paid))
@@ -7196,7 +7202,7 @@ function fdDraw(){
     if(done){
       // AC-2: an already-signed-in student can be signed OUT here to correct a mistake.
       const nm=(c.firstName+' '+c.lastName).replace(/'/g,"\\'");
-      return `<div class="row" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="signOutPrompt('${c.id}','${esc(jsq(nm))}')">${av}${info}<span class="pill ok">${icSm('check')} In</span><button class="btn ghost sm" style="flex:none" onclick="event.stopPropagation();signOutPrompt('${c.id}','${esc(jsq(nm))}')">Sign out of camp</button></div>`;
+      return `<div class="row" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="signOutPrompt('${c.id}','${esc(jsq(nm))}')">${av}${info}<span class="pill ok fd-in">${icSm('check')} In</span><button class="btn ghost sm" style="flex:none" onclick="event.stopPropagation();signOutPrompt('${c.id}','${esc(jsq(nm))}')">Sign out of camp</button></div>`;
     }
     const sel=pending.has(c.id);
     return `<div class="row ${sel?'checked':''}" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="fdToggle('${c.id}',this)" data-id="${c.id}">
