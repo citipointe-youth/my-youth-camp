@@ -163,5 +163,14 @@ function noLeak(w, label) {
     w.ctx.modal('<h3>Plain</h3>'); w.ctx.closeModal();
     ok(w.sheet.innerHTML.startsWith('<h3>Plain</h3>'), 'plain sheet keeps its content on close');
   }
+  // ---- R22 N1: admin-set password sheets are wiped too (change password, bulk church)
+  {
+    const w = world(async () => null);
+    w.ctx._findUser = () => ({ username: 'x' });
+    vm.runInContext(extract('function changePassword('), w.ctx);
+    w.ctx.changePassword('u1'); w.sheet.innerHTML += 'Typed.Pass1'; w.ctx.closeModal();
+    ok(!w.sheet.innerHTML.includes('Typed.Pass1'), 'change-password sheet wiped on close');
+    ok(/\{wipe:1\}\); \/\/ R22 N1\s*\}\s*async function saveBulkChurch/.test(SRC), 'bulk church sheet opens with {wipe:1}');
+  }
   console.log('new-logins-harness: ' + pass + ' checks passed');
 })().catch(e => { console.error('FAIL', e.message); process.exit(1); });

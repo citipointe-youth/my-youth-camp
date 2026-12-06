@@ -8655,7 +8655,7 @@ function changePassword(id){const u=_findUser(id);
     <div class="sub" style="margin-bottom:8px">${esc(u.firstName?u.firstName+' '+u.lastName:u.username||'Account')}</div>
     <label>New password</label><input class="fld" id="cpP" type="password" placeholder="min 6 characters" autocomplete="new-password">
     <button class="btn" style="margin-top:10px" onclick="savePassword('${id}')">Set password</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);}
+    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`,{wipe:1});} // R22 N1: a typed password leaves with the sheet
 async function savePassword(id){const password=document.getElementById('cpP').value;if((password||'').length<6){toast('Password 6+ chars');return;}
   try{await api('/accounts/users/password',{method:'POST',body:{userId:id,password}});closeModal();toast('Password updated');}catch(e){toast(e.message,{error:1});}}
 async function delAcct(id){if(!await confirmSheet({title:'Delete this account?',confirmLabel:'Delete',danger:true}))return;
@@ -8882,7 +8882,7 @@ function bulkChurchUpdate(){
     <p class="sub" style="margin:2px 0 6px">Update usernames and passwords for several churches at once. The username is shared. Saving it updates <b>b-name</b> and <b>g-name</b> together. Leave a password blank to keep the current one.</p>
     <div style="max-height:54vh;overflow:auto;margin:4px 0 10px">${rows||'<p class="note-hint">No churches yet.</p>'}</div>
     <button class="btn" onclick="saveBulkChurch()">Save all</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
+    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`,{wipe:1}); // R22 N1
 }
 async function saveBulkChurch(){
   const baseInputs=[...document.querySelectorAll('#sheet [data-bcbase]')];
