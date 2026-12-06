@@ -3769,7 +3769,8 @@ function _paidOnRecord(p){
   return _personValueBase(p,_classifyTicket(p,tags),_budPrices(),_resolveTicketPrice(p,_budTicketPrices(regs||[])),_discountTagFor(p,tags));
 }
 let _refundPrev=null;
-function _refundSheet(p,prefill,onSave){
+async function _refundSheet(p,prefill,onSave){
+  if(!window._budgetRegs)await _budLoadRegs().catch(()=>{});
   const paid=_paidOnRecord(p);_refundSave=onSave;_refundPaid=paid;_refundPrev=p.refundAmount!=null?Number(p.refundAmount):null;
   // refundAmount is a total on the server: a new amount replaces the one recorded before.
   modal('<h3>Record a refund</h3><p class="sub">'+esc(_regName(p))+' · Paid on record: '+(paid===undefined?'open the Budget for the figure':paid==null?'none':_money(paid))
@@ -3802,7 +3803,7 @@ RENDER.help=async function(){
     faqs.map(f=>`<div class="faq-item"><div class="q" onclick="this.parentElement.classList.toggle('open')">${esc(f.question)}<span class="pm">+</span></div><div class="a">${esc(f.answer)}</div></div>`).join('')+
     `<h3 class="sec"${faqs.length?'':' style="margin-top:2px"'}>Words used in this app</h3><div class="card">
       ${[['Check-in','Who is here for this session, twice a day. AM is morning, PM is afternoon.'],
-        ['Sign in / sign out of camp','Arriving at or leaving the campsite. Use Sign out when a parent collects a student.'],
+        ['Sign in / sign out of camp','Arriving at or leaving the campsite. Use Sign out of camp when a parent collects a student.'],
         ['Sign out (top of screen)','Leaves this app. It does not change anyone’s attendance.'],
         ['Ministry','A church group.'],
         ['Zone','A set of churches with one zone leader. Your zone is on your Home screen.'],
@@ -5867,8 +5868,7 @@ function computeDiscountSummaryClient(regs,filterId){
     .sort((a,b)=>b.count-a.count||a.code.localeCompare(b.code));
   return {totalInScope:people.length,rows};
 }
-RENDER.budget=async function(){
-  if(!['director','admin'].includes(ACTOR.role)){paint('budget','<p class="note-hint" style="margin-top:24px;text-align:center">Budget is available to directors only.</p>','Budget','');return;}
+async function _budLoadRegs(){
   /* ⚠️ This used to be `.catch(()=>[])` — a failure silently dropped every already-arrived
      person (all leaders, and every student who has signed in) from the budget, with no error,
      no toast and nothing on screen. That is indistinguishable from "the camp is smaller than
@@ -5888,6 +5888,11 @@ RENDER.budget=async function(){
   const regIds=new Set((regs||[]).map(r=>r.id));
   window._budgetRegs=[...(regs||[]),...campers.filter(c=>!regIds.has(c.id))];
   window._budgetFetch={count:window._budgetRegs.length,error:fetchErr};
+  return regs;
+}
+RENDER.budget=async function(){
+  if(!['director','admin'].includes(ACTOR.role)){paint('budget','<p class="note-hint" style="margin-top:24px;text-align:center">Budget is available to directors only.</p>','Budget','');return;}
+  const regs=await _budLoadRegs();
   const churches=[...new Map((regs||[]).map(r=>[r.churchId,r.churchName])).entries()].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
   const selHtml=`<div class="rowsb" style="gap:8px;margin-bottom:12px">
     <select id="budChurch" onchange="drawBudget()" style="flex:1"><option value="all">All ministries</option>${churches.map(c=>`<option value="${esc(c.id)}">${esc(c.name||'No church')}</option>`).join('')}</select>
@@ -7189,7 +7194,7 @@ function fdDraw(){
     if(done){
       // AC-2: an already-signed-in student can be signed OUT here to correct a mistake.
       const nm=(c.firstName+' '+c.lastName).replace(/'/g,"\\'");
-      return `<div class="row" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="signOutPrompt('${c.id}','${esc(jsq(nm))}')">${av}${info}<span class="pill ok">${icSm('check')} In</span><button class="btn ghost sm" style="flex:none" onclick="event.stopPropagation();signOutPrompt('${c.id}','${esc(jsq(nm))}')">Sign out</button></div>`;
+      return `<div class="row" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="signOutPrompt('${c.id}','${esc(jsq(nm))}')">${av}${info}<span class="pill ok">${icSm('check')} In</span><button class="btn ghost sm" style="flex:none" onclick="event.stopPropagation();signOutPrompt('${c.id}','${esc(jsq(nm))}')">Sign out of camp</button></div>`;
     }
     const sel=pending.has(c.id);
     return `<div class="row ${sel?'checked':''}" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="fdToggle('${c.id}',this)" data-id="${c.id}">

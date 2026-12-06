@@ -85,4 +85,7 @@ assert.strictEqual(ctx._refundWords('80', 200, 50).label, 'Change refund to $80 
 assert.strictEqual(ctx._refundWords('80', 200, null).label, 'Record $80 refund');
 for (const bad of ['', ' ', '-5', 'abc']) assert.strictEqual(w(bad, 200).ok, false, 'invalid: ' + JSON.stringify(bad));
 
+// IA-28 Q1: the refund sheet loads the Budget's own list first, so the over-refund flag has a figure.
+assert.ok(extract('async function _refundSheet(').includes('await _budLoadRegs()'), '_refundSheet loads the Budget list');
+
 console.log('money-harness: OK');
