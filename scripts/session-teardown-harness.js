@@ -42,7 +42,7 @@ function sandbox(store, extra) {
     JSON, Error, Promise, setTimeout, clearTimeout, window: {},
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
     document: { getElementById: el },
-    Cache: { clear: noop }, _rosterClear: noop, _queueStop: noop, _queueStep: (k) => { ctx.__stepActor = ctx.ACTOR; ctx.__step = k; }, /* C15 review nit: parks while ACTOR is set */ _hideUndoToast: noop, _netStrip: noop, closeModal: noop, toast: noop,
+    Cache: { clear: noop }, _rosterClear: noop, _queueStop: noop, _queueStep: (k) => { ctx.__stepActor = ctx.ACTOR; ctx.__step = k; }, /* C15 review nit: parks while ACTOR is set */ _hideUndoToast: noop, _netStrip: noop, closeModal: noop, _toastHide: () => { ctx.__toastHidden = true; }, toast: noop,
     _undoTimer: null, _undoCamperId: 'c9', _bootOffline: false, MUST_CHANGE_PASSWORD_ENFORCED: false,
     TOKEN: 'preview-token', ACTOR: { id: 'u1' }, SESSIONS: [1], SEL_SESSION: 's1', SETTINGS: {}, STACK: ['x'],
     PREVIEW_MODE: true, ACCOUNT_PREVIEW: true, _previewStash: JSON.parse(ADMIN_STASH), _previewLocalFlips: { c1: true },
@@ -62,6 +62,7 @@ function sandbox(store, extra) {
     ctx.leave('expired');
     assert.ok(ctx.__step === 'leave' && ctx.__stepActor, 'leave(expired): _queueStep(leave) runs before ACTOR is nulled');
     assert.ok(ctx.window._allStu === null && ctx.ALLREG.length === 0, 'leave(expired): no list from this login under the next one');
+    assert.ok(ctx.__toastHidden, 'R18 N4: leave(expired) hides a sticky toast');
     assert.strictEqual(ctx.PREVIEW_MODE, false, 'sessionExpired: PREVIEW_MODE');
     assert.strictEqual(ctx.ACCOUNT_PREVIEW, false, 'sessionExpired: ACCOUNT_PREVIEW');
     assert.strictEqual(ctx._previewStash, null, 'sessionExpired: _previewStash');

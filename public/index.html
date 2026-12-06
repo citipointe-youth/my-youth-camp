@@ -1818,7 +1818,7 @@ function leave(reason){
   document.getElementById('bar').style.display='none';
   document.getElementById('stage').style.display='none';
   document.getElementById('tabs').style.display='none';
-  closeModal();
+  closeModal();_toastHide(); // R18 N4: a sticky error toast does not stay over the login screen
   const lg=document.getElementById('login');lg.style.display='flex';
   const err=document.getElementById('loginErr');if(err){err.textContent='Session expired. Please sign in again.';err.style.display='block';}
 }
@@ -3724,7 +3724,7 @@ function _missingCardHtml(s){
 }
 // _personCur.p too: openPerson seeds from it, so without this the screen repainted the old record.
 async function markReg(id,patch,msg,action){try{const u=await api('/registrants/'+id,{method:'PATCH',body:patch});toast(msg||'Updated',action?{action}:undefined);_invalidate('/registrants');
-  if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}if(_personCur&&_personCur.id===id)_personCur.p=u;openPerson(u.id,{src:'registrant'});}catch(e){toast(e.message,{error:1});}}
+  if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}if(_personCur&&_personCur.id===id)_personCur.p=u;if(STACK[STACK.length-1]==='person')openPerson(u.id,{src:'registrant'});}catch(e){toast(e.message,{error:1});}}
 /* L5.5 Registration card actions (director/admin; the server gates every PATCH). Same PATCH bodies as
    the Data Import cards (crCancelConfirm, crUndoCancel, crRefund, indivSave), which stay for bulk. */
 const _regOf=id=>(_personCur&&_personCur.id===id&&_personCur.p)||(ALLREG||[]).find(r=>r.id===id)||{id};

@@ -77,7 +77,7 @@ let TOKEN=null,ACTOR=null,SETTINGS=null,CAMP_MODE='pre-camp',STACK=['home'],PREV
 let ACCOUNT_PREVIEW=false,_previewStash=null,SESSIONS=[],SEL_SESSION=null;
 let LAST_LEADER='',LEADER_INITIALS='',_rosterInUse=false,_previewLocalFlips={};
 var __out=null;
-const _npStart=()=>{},_npDone=()=>{},_invalidate=()=>{},_rosterClear=()=>{},closeModal=()=>{},_hideUndoToast=()=>{};
+const _npStart=()=>{},_npDone=()=>{},_invalidate=()=>{},_rosterClear=()=>{},closeModal=()=>{},_toastHide=()=>{},_hideUndoToast=()=>{};
 const updateModeUI=()=>{},buildTabs=()=>{},_prefetch=()=>{},_restoreFilters=()=>{},_renderWideNav=()=>{},_pushNavTo=()=>{};
 const _consumePushNav=()=>null,_offerAlertsAfterLogin=()=>{};var _offerNoteDraft=()=>{},_ndKey=()=>'nd';
 const _loadLeaderInitials=()=>{LEADER_INITIALS=ACTOR&&ACTOR.role!=='church'?'XX':'';};
