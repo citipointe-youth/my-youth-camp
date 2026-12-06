@@ -11,7 +11,7 @@ function extract(decl) {
   throw new Error('unbalanced ' + decl);
 }
 const line = (decl) => { const i = SRC.indexOf(decl); if (i < 0) throw new Error(decl); return SRC.slice(i, SRC.indexOf('\n', i)); };
-const ctx = { String, Number, Math, Set, Date, SETTINGS: { endDate: '2027-07-04' }, ACTOR: { role: 'church' }, go() {}, icSm: () => '' };
+const ctx = { String, Number, Math, Set, Date, SETTINGS: { endDate: '2027-07-04' }, ACTOR: { role: 'church' }, CAMP_MODE: 'pre-camp', go() {}, icSm: () => '' };
 vm.createContext(ctx);
 vm.runInContext([line('const esc='), line('const jsq='), line('const _dmy='), line('const _NEED='), line('const _NEED_RANK='), 'let _pendingNeed=null;',
   ...['_paymentMissing', '_blueCardState', '_missingItems', '_needItems', '_needsCounts', '_stillNeededHtml', '_contactsLine', 'stillNeededGo', 'buildPeopleSnap']
@@ -54,6 +54,7 @@ assert.ok(snap.includes('0 leaders') && snap.includes('No leaders registered yet
 // Blue card boundary: expiring means the card lapses before camp ends.
 assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-07-04' })), 'ok', 'expires on the last day: ok');
 assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-07-03' })), 'expiring', 'a day before the end: expiring');
+ctx.CAMP_MODE = 'at-camp'; assert.strictEqual(ctx._stillNeededHtml(regs, {}), '', 'no Home line at camp'); ctx.CAMP_MODE = 'pre-camp';
 ctx.ACTOR = { role: 'prayer' }; assert.strictEqual(ctx._stillNeededHtml(regs, {}), '');
 
 // Blue card Undo (R14-5): a real number on file is confirmed first; the 'collected' placeholder is not.
@@ -64,7 +65,7 @@ ctx.ACTOR = { role: 'prayer' }; assert.strictEqual(ctx._stillNeededHtml(regs, {}
   ctx._regName = () => 'Demo'; ctx._regOf = (id) => ({ id, blueCardNumber: id === 'real' ? '1234567/1' : 'collected' });
   await ctx.blueCardUndo('real'); await ctx.blueCardUndo('placeholder');
   assert.strictEqual(asked, 1, 'confirm only for a real number');
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)), [{ blueCardCollected: false }, { blueCardCollected: false }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)), [{ blueCardCollected: false, blueCardExpiry: null }, { blueCardCollected: false }]);
 })().catch((e) => { console.error(e); process.exit(1); });
 
 // Leader contacts card says what is set (HB-B7, HB-Q13).

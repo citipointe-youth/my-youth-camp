@@ -3226,7 +3226,7 @@ async function _renderNowNext(){
 }
 // S6 slot: L5.2 replaces this body only. It gets the one /registrants result and the /home DTO and must not fetch.
 function _stillNeededHtml(regs,h){
-  if(!ACTOR||['firstAid','prayer'].includes(ACTOR.role)||!regs||!regs.length)return '';
+  if(!ACTOR||['firstAid','prayer'].includes(ACTOR.role)||!regs||!regs.length||CAMP_MODE==='at-camp')return '';
   const c=_needsCounts(regs),n=(k,one,many)=>c[k]+' '+(c[k]===1?one:many);
   const link=(k,t)=>'<button type="button" class="linkbtn" onclick="stillNeededGo(&#39;'+esc(jsq(k))+'&#39;)">'+t+'</button>';
   const parts=[];
@@ -3740,11 +3740,11 @@ async function regCancel(id){
     confirmLabel:'Cancel registration',cancelLabel:'Keep',danger:1}))return;
   await markReg(id,{status:'cancelled'},'Registration cancelled',{label:'Undo',fn:()=>regUndoCancel(id)});
 }
-/* L5.6: Undo for the blue card. The server clears the stored number, so a real imported number is confirmed first. */
+/* L5.6: Undo for the blue card. A real imported number and its expiry are cleared, so that path is confirmed first (IA-27). */
 async function blueCardUndo(id){
-  const n=_regOf(id).blueCardNumber;
-  if(n&&n!=='collected'&&!await confirmSheet({title:'Undo blue card?',body:'The blue card number on file for '+_regName(_regOf(id))+' is removed.',confirmLabel:'Undo'}))return;
-  await markReg(id,{blueCardCollected:false},'Blue card undone');
+  const n=_regOf(id).blueCardNumber,real=n&&n!=='collected'; // a real number brings its expiry (one form row); the placeholder never set one
+  if(real&&!await confirmSheet({title:'Undo blue card?',body:'The blue card number and expiry date on file for '+_regName(_regOf(id))+' are removed.',confirmLabel:'Undo'}))return;
+  await markReg(id,real?{blueCardCollected:false,blueCardExpiry:null}:{blueCardCollected:false},'Blue card undone');
 }
 function regReviewed(id){return markReg(id,{needsReview:false,needsReviewReason:null},'Marked reviewed');}
 function regUndoCancel(id){return markReg(id,{status:'registered'},'Cancel undone. Sign them in again if they were at camp.');}
