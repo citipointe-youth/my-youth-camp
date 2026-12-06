@@ -8077,7 +8077,7 @@ RENDER.admin=function(){
   const dataTile=isAdminOrDirector?_adminTile('download',isAdmin?'Data Export/Reset':'Records &amp; Export',"go('adminData')"):'';
   const importTile=isAdmin?_adminTile('upload','Data Import',"go('import')"):'';
   // At camp, the setup wizard gives way to per-student data edits (no more CSV uploads mid-camp).
-  const wizardTile=isAdmin&&CAMP_MODE==='pre-camp'?_adminTile('check','Setup Wizard',"go('adminWizard')"):'';
+  const wizardTile=isAdmin&&CAMP_MODE==='pre-camp'?_adminTile('check','Setup wizard',"go('adminWizard')"):'';
   const studentsTile=isAdmin&&CAMP_MODE==='at-camp'?_adminTile('users','Individual Student Data Edit',"go('adminStudents')"):'';
   // Item B (2026-07-28): Budget & Costings had no entry point from the admin console — it was
   // only reachable from the pre-camp desktop sidebar. Admin + director both hold `budget:manage`.
@@ -11288,17 +11288,17 @@ function _clearImport(){_importBatch=null;_importPendingParsed=null;const fi=doc
 // then family-facing info (FAQ/contacts). Each step auto-detects "done" for the green tick,
 // and carries a short plain-language tip (rendered as a helpTip bubble in the checklist).
 const WIZARD_STEPS=[
-  {key:'settings',label:'Camp settings',icon:'gear',screen:'adminSettings',summary:'Camp settings — dates, name and check-in switchover.',check:()=>!!(SETTINGS&&SETTINGS.campName&&SETTINGS.startDate)},
-  {key:'churches',label:'Churches',icon:'users',screen:'adminAccounts',summary:'Churches — added automatically from your registration upload, or add one by hand.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).length>0;}catch(e){return false;}}},
-  {key:'accounts',label:'Accounts',icon:'users',screen:'adminAccounts',summary:'Accounts — login accounts for church leaders, zone leaders and directors.',check:async()=>{try{const u=await api('/accounts/users');return(u||[]).filter(x=>x.role!=='admin').length>0;}catch(e){return false;}}},
+  {key:'settings',label:'Camp settings',icon:'gear',screen:'adminSettings',summary:'Name, dates and the check-in switchover.',check:()=>!!(SETTINGS&&SETTINGS.campName&&SETTINGS.startDate)},
+  {key:'churches',label:'Churches',icon:'users',screen:'adminAccounts',summary:'Add each church, or let the registration import add them.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).length>0;}catch(e){return false;}}},
+  {key:'accounts',label:'Accounts',icon:'users',screen:'adminAccounts',summary:'Logins for zone leaders, directors and the rest.',check:async()=>{try{const u=await api('/accounts/users');return(u||[]).filter(x=>x.role!=='admin').length>0;}catch(e){return false;}}},
   // Item 5a: sits between Accounts and Accommodation rooms — a camp usually imports its
   // registration export right after accounts exist, before setting up rooms/allocation.
-  {key:'import',label:'Import registrations',icon:'upload',screen:'import',summary:'Import registrations — upload your Form, Ticket List and Invoice exports.',check:async()=>{if(SETTINGS&&SETTINGS.formImportedAt)return true;try{const r=await api(_scoped('/registrants'));return(r||[]).length>0;}catch(e){return false;}}},
-  {key:'accom',label:'Accommodation rooms',icon:'classroom',screen:'adminAccom',summary:'Accommodation rooms — your sleeping rooms and their capacities.',check:async()=>{try{const b=await api('/accommodation/classrooms');return(b||[]).length>0;}catch(e){return false;}}},
-  {key:'accomAlloc',label:'Accommodation allocation',icon:'home',screen:'accom',summary:'Accommodation allocation — assign churches to rooms, auto-filled to capacity.',check:async()=>{try{const a=await api('/accommodation/allocations');return Object.values(a||{}).some(arr=>Array.isArray(arr)&&arr.some(e=>e&&Number(e.n)>0));}catch(e){return false;}}},
+  {key:'import',label:'Import registrations',icon:'upload',screen:'import',summary:'Upload your Form, Ticket List and Invoice exports.',check:async()=>{if(SETTINGS&&SETTINGS.formImportedAt)return true;try{const r=await api(_scoped('/registrants'));return(r||[]).length>0;}catch(e){return false;}}},
+  {key:'accom',label:'Rooms',icon:'classroom',screen:'adminAccom',summary:'Your sleeping rooms and their capacities.',check:async()=>{try{const b=await api('/accommodation/classrooms');return(b||[]).length>0;}catch(e){return false;}}},
+  {key:'accomAlloc',label:'Allocate rooms',icon:'home',screen:'accom',summary:'Assign churches to rooms, filled to capacity.',check:async()=>{try{const a=await api('/accommodation/allocations');return Object.values(a||{}).some(arr=>Array.isArray(arr)&&arr.some(e=>e&&Number(e.n)>0));}catch(e){return false;}}},
   // Feature 7 (2026-07-17): Schedule/FAQ/Devotionals merged into ONE step routing to the
   // already-merged RENDER.atCampInfo screen; done-check = ANY of the three has content.
-  {key:'atCampInfo',label:'At Camp Info',icon:'clock',screen:'atCampInfo',summary:'At Camp Info — schedule, devotionals and FAQ for families and students.',check:async()=>{
+  {key:'atCampInfo',label:'At-camp info',icon:'clock',screen:'atCampInfo',summary:'Schedule, devotionals and FAQ for families and students.',check:async()=>{
     try{
       const days=SETTINGS?.checkInDays||[];
       const [sched,faq,devos]=await Promise.all([
@@ -11312,11 +11312,15 @@ const WIZARD_STEPS=[
       return schedHas||faqHas||devoHas;
     }catch(e){return false;}
   }},
-  {key:'contacts',label:'Ministry contacts',icon:'phone',screen:'adminContacts',summary:'Ministry contacts — each church’s leader phone numbers for first-aid and emergencies.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).some(ch=>{const t=ch.contacts||{};return['male','female'].some(g=>['primary','backup'].some(k=>t[g]&&t[g][k]&&t[g][k].name&&String(t[g][k].name).trim()));});}catch(e){return false;}}},
+  {key:'contacts',label:'Ministry contacts',icon:'phone',screen:'adminContacts',summary:'Each church’s leader phone numbers for first aid and emergencies.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).some(ch=>{const t=ch.contacts||{};return['male','female'].some(g=>['primary','backup'].some(k=>t[g]&&t[g][k]&&t[g][k].name&&String(t[g][k].name).trim()));});}catch(e){return false;}}},
+  // L6.4: steps 9 to 11 are the start-of-season and close-out steps (DR-Q6). Done = the state they leave behind.
+  {key:'passwords',label:'Hand out passwords',icon:'key',screen:'adminAccounts',summary:'Send each church its logins. Done once every church login has signed in.',check:async()=>{try{const u=await api('/accounts/users');const c=(u||[]).filter(x=>x.role==='church');return c.length>0&&c.every(x=>x.loginHistory&&x.loginHistory.length);}catch(e){return false;}}},
+  {key:'defaults',label:'Save as next year’s starting point',icon:'download',screen:'adminData',summary:'Save defaults, once camp is set up.',check:async()=>{try{const s=await api('/settings');return !!(s&&s.defaultsSavedAt);}catch(e){return false;}}},
+  {key:'switch',label:'Switch to At-Camp on day 1',icon:'swap',screen:'admin',summary:'Use Switch to At-Camp on the Admin screen.',check:()=>CAMP_MODE==='at-camp'},
 ];
 // Item 5b: tapping a step remembers it (1-based) so _wizardChipHtml can show "Back to
-// setup (step N of 8)" on wherever that step sends the admin (8 steps since the At-Camp-Info
-// merge folded Schedule/Devotionals/FAQ into one step — was 10).
+// setup (step N of 11)" on wherever that step sends the admin (11 steps: the At-Camp-Info merge
+// made it 8; L6.4 added the three start-of-season and close-out steps).
 function _wizardGo(i){
   const s=WIZARD_STEPS[i];if(!s)return;
   sessionStorage.setItem('ycp_wizardReturn',String(i+1));
@@ -11333,8 +11337,8 @@ RENDER.adminWizard=async function(){
   const allDone=checks.every(Boolean);
   paint('adminWizard',`<div class="card"><div class="lbl" style="margin-top:0">Setup checklist</div>
     ${steps}
-    ${allDone?'<div class="callbox" style="margin-top:12px">'+icSm('check')+' All steps complete — camp is ready to go.</div>':'<p class="note-hint">Complete each step in order.</p>'}
-    </div>`,'Setup Wizard','Pre-camp checklist');
+    ${allDone?'<div class="callbox" style="margin-top:12px">'+icSm('check')+' All steps complete — camp is ready to go.</div>':'<p class="note-hint">Work down the list. Steps 9 to 11 are for the start of the season and camp day 1.</p>'}
+    </div>`,'Setup wizard','Before camp');
 };
 
 /* ===== ADMIN DEVOTIONALS (content builder — merged into RENDER.atCampInfo, item 8) ===== */
