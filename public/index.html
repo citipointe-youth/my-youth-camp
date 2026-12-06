@@ -1617,7 +1617,9 @@ function toast(m,o){
 }
 let _modalReturnFocus=null;      // element focused before the modal opened (restored on close)
 let _confirmResolver=null;       // pending confirmSheet() Promise resolver (see confirmSheet)
-function modal(html){
+let _modalWipe=false;            // o.wipe: empty the sheet on close (a one-time password must not stay in the DOM)
+function modal(html,o){
+  _modalWipe=!!(o&&o.wipe);
   const m=document.getElementById('modal');
   // Only capture the return-focus target on the FIRST open — multi-step modals (note→review→note,
   // sign-out prompt→review→prompt) re-call modal() while already shown; keep the original opener.
@@ -1672,6 +1674,7 @@ function closeModal(){
   // If a confirmSheet() is awaiting a decision and the modal was dismissed some other way
   // (Escape, backdrop click, a plain closeModal in a button handler), treat it as "cancel".
   if(_confirmResolver){const r=_confirmResolver;_confirmResolver=null;r(false);}
+  if(_modalWipe){_modalWipe=false;document.getElementById('sheet').innerHTML='';}
   if(_modalReturnFocus&&typeof _modalReturnFocus.focus==='function'){try{_modalReturnFocus.focus();}catch(_){}}
   _modalReturnFocus=null;
 }
