@@ -4367,21 +4367,23 @@ async function renderCareStudents(){
   const had=window._allStu;
   if(had)_paintCareStudents();
   try{window._allStu=((await api('/campers?scope=all'))||[]).filter(_stuListed);}
-  catch(e){if(!had)paint('search','<p class="err err-line" role="alert">'+esc(e.message)+'</p>','Students',_teamLabel());return;}
+  catch(e){if(!had)paint('search','<p class="err err-line" role="alert">'+esc(e.message)+'</p>','Students',_teamLabel());else toast(e.message,{error:1});return;}
   _paintCareStudents();
 }
 function _paintCareStudents(){
   if(!document.getElementById('asList')||!document.getElementById('search').querySelector('#asQ')){
-    const all=window._allStu||[],cmap={};all.forEach(c=>{if(c.churchId)cmap[c.churchId]=c.churchName;});
-    const churches=Object.entries(cmap).map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
     _asGender='all';_asQ='';_stuShowOff=false;
     paint('search',`<div class="search" style="margin-bottom:8px;padding:5px 11px;border-width:1.5px"><span>${ic('search')}</span><input id="asQ" type="text" enterkeyhint="search" placeholder="Search by name…" aria-label="Search by name" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="_asQ=this.value;_stuShowOff=false;drawAllStudents()"></div>
     ${_faSignedInToggleHtml('_faSetSignedIn(this,drawAllStudents)')}
-    <div class="selrow"><div><label>Church</label><select id="asChurch" onchange="_stuShowOff=false;drawAllStudents()"><option value="">All churches</option>${churches.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="selrow"><div><label>Church</label><select id="asChurch" onchange="_stuShowOff=false;drawAllStudents()"></select></div>
     <div><label>Zone</label><select id="asZone" onchange="_stuShowOff=false;drawAllStudents()"><option value="all">All zones</option>${ZONE_OPTS.map(z=>`<option value="${z}">${z}</option>`).join('')}</select></div></div>
     <div class="fa-seg" id="asGender"><button class="on" data-g="all" onclick="_asSetGender('all')">All</button><button data-g="male" onclick="_asSetGender('male')">Guys</button><button data-g="female" onclick="_asSetGender('female')">Girls</button></div>
     <div id="asKept"></div><div id="asList"></div>`,'Students',_teamLabel());
   }
+  const cmap={};(window._allStu||[]).forEach(c=>{if(c.churchId)cmap[c.churchId]=c.churchName;});
+  const cs=document.getElementById('asChurch'),cv=cs.value; // rebuilt on every paint: a church new in the refresh shows up
+  cs.innerHTML='<option value="">All churches</option>'+Object.entries(cmap).sort((a,b)=>a[1].localeCompare(b[1])).map(([id,n])=>'<option value="'+esc(id)+'">'+esc(n)+'</option>').join('');
+  cs.value=cmap[cv]?cv:'';
   drawAllStudents();
 }
 function _asSetGender(g){_asGender=g;_stuShowOff=false;document.querySelectorAll('#asGender button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));drawAllStudents();}
@@ -4497,10 +4499,11 @@ async function saveFaAmend(origId){
    ponytail: a resend can duplicate when the first post arrived and only the reply was lost (IA-19);
    a client id on the note would fix it and needs a server change (docs/PLANNED-IMPROVEMENTS.md). */
 function _faKeepKey(){return 'ycp_fa_unsent_'+((ACTOR&&(ACTOR.username||ACTOR.id))||'');}
-function _faKeepAll(){try{return JSON.parse(localStorage.getItem(_faKeepKey())||'{}')||{};}catch(_){return {};}}
-function _faKeepPut(id,d){
-  const a=_faKeepAll();if(d)a[id]=d;else delete a[id];
-  try{if(Object.keys(a).length)localStorage.setItem(_faKeepKey(),JSON.stringify(a));else localStorage.removeItem(_faKeepKey());}catch(_){}
+function _faKeepAll(key=_faKeepKey()){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(_){return {};}}
+function _faKeepPut(id,d,key=_faKeepKey()){ // key: taken before a send, so leave('expired') cannot move it
+  if(key==='ycp_fa_unsent_')return; // no login: never write a key nobody reads or removes
+  const a=_faKeepAll(key);if(d)a[id]=d;else delete a[id];
+  try{if(Object.keys(a).length)localStorage.setItem(key,JSON.stringify(a));else localStorage.removeItem(key);}catch(_){}
 }
 const _faKeepGet=id=>ACTOR&&ACTOR.role==='firstAid'?_faKeepAll()[id]||null:null;
 function _faKeepRowsHtml(){ // the Students list: one line per kept log, drawn from storage with no call
@@ -4538,18 +4541,21 @@ function openFirstAidLog(id){
     <div id="faKept">${_faKeptHtml(id)}</div>`,'Log first-aid action','');
 }
 async function saveFirstAidLog(id){
+  const btn=document.getElementById('faSave');if(!btn||btn.disabled)return; // a second tap or Ctrl/Cmd+Enter while sending
   const problem=val('faProblem'),treatment=val('faTreatment'),who=val('faWho'),brought=val('faBrought');
   const eP=document.getElementById('faProblem'),eW=document.getElementById('faWho');errLine(eP,'');errLine(eW,'');
   if(!problem&&!treatment){errLine(eP,'Describe what happened or the treatment given.');eP.focus();return;}
   if(!who){errLine(eW,"Add the first-aider's name.");eW.focus();return;}
   LAST_LEADER=who;
   const body=`Problem: ${problem}\nTreatment: ${treatment}\nFirst-aider: ${who}`+(brought?`\nBrought by: ${brought}`:'');
-  const btn=document.getElementById('faSave');let saved=null,why='';
-  await busy(btn,'Saving…',async()=>{
-    try{saved=await api('/notes',{method:'POST',body:{camperId:id,category:'firstaid',body}});_faKeepPut(id,null);}
-    catch(e){why=e.message||'';_faKeepPut(id,_faKeepForm(id));}
+  // Before the await: a 401 runs leave('expired') first, which empties the form and drops ACTOR (IA-15 keeps the log).
+  const key=_faKeepKey(),form=_faKeepForm(id);let saved=null,why='';
+  await busy(btn,'Sending…',async()=>{
+    try{saved=await api('/notes',{method:'POST',body:{camperId:id,category:'firstaid',body}});_faKeepPut(id,null,key);}
+    catch(e){why=e.message||'';_faKeepPut(id,form,key);}
   });
   if(saved){toast('Saved');_personNoteAdded(saved);await _formDone();_scrollToNewNote();return;}
+  if(!btn.isConnected)return; // the session ended: kept for this login, nothing left to draw on
   // Not sent: the form stays as typed, the text is kept, and the button now says Send (a tap, never a retry timer).
   document.querySelectorAll('#faProblem,#faTreatment').forEach(t=>t.setAttribute('data-kept','1'));
   btn.innerHTML=icSm('check')+' Send';document.getElementById('faKept').innerHTML=_faKeptHtml(id,why);
@@ -7312,7 +7318,7 @@ function _personForm(open){
   _navId='personform';return 'personform';
 }
 // A good save: back to whatever opened the form (the person, Records or the Notes feed). Header Back is the only Back.
-async function _formDone(){_pform=null;if(STACK[STACK.length-1]==='personform')await _stepBack();}
+async function _formDone(){_pform=null;document.getElementById('personform').innerHTML='';if(STACK[STACK.length-1]==='personform')await _stepBack();}
 const _scrollToNewNote=()=>{const n=document.querySelector('#pb-notes .noteitem');if(n)n.scrollIntoView({block:'start'});};
 // A note just saved shows at once on this person (a sensitive note stays hidden from a role that may not read it).
 function _personNoteAdded(n){
@@ -7359,7 +7365,7 @@ async function _personFill(id,src,role,tok){
   if(!live())return;
   _personCur.p=p;x.fresh=true;
   // Preview at camp from a pre-camp backend: presence as the roster shows it, for display only.
-  if(_previewSimActive()){try{const regList=await api(_scoped('/registrants')).catch(()=>[]);
+  if(_previewSimActive()&&!['firstAid','prayer'].includes(role)){try{const regList=await api(_scoped('/registrants')).catch(()=>[]);
     x.atCamp=_previewIsPresent(id,_previewNotCheckedInIds(_previewCanonicalPeople(regList)));}catch(e){}}
   show();
   if(has('/accommodation/church-rooms/:churchId')&&CAMP_MODE==='at-camp'&&!PREVIEW_MODE&&p.accommodationKind==='classroom'&&p.churchId)
@@ -7374,7 +7380,7 @@ function _personPatch(p,x,role,src,seed){
   const html=_personHtml(p,x,role,src);
   if(!el.querySelector('#pb-strip')){paint('person',html,_pName(p),'');return;}
   const t=document.createElement('div');t.innerHTML=html;
-  const same=seed&&['parentPhone','parentGuardianName','parentRelation','mobile','email'].every(k=>seed[k]===p[k]);
+  const same=seed&&['parentPhone','parentGuardianName','parentRelation','mobile',...(src==='camper'?[]:['email'])].every(k=>seed[k]===p[k]);
   t.querySelectorAll('[data-pb]').forEach(n=>{const o=el.querySelector('#'+n.id);if(!o)return;
     if(n.id==='pb-contact'&&same&&o.innerHTML){const ol=o.querySelector('#pf-leaders'),nl=n.querySelector('#pf-leaders');
       if(ol&&nl)ol.innerHTML=nl.innerHTML;return;}

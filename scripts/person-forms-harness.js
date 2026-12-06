@@ -69,6 +69,36 @@ function world(over) {
     assert.strictEqual(vm.runInContext("_faKeepGet('p1')", c), null);
     assert.strictEqual(c._faKeepRowsHtml(), '');
   }
+  // IA-15: a 401 runs leave('expired') before the send rejects (ACTOR null, form emptied). The log is still
+  // kept, under the login that typed it, and no orphan 'ycp_fa_unsent_' key is written.
+  {
+    const w = world(), { c } = w;
+    ['faProblem', 'faTreatment', 'faWho', 'faBrought', 'faSave', 'faKept'].forEach((i) => w.el(i));
+    w.els.faProblem.value = 'knee'; w.els.faWho.value = 'Sam';
+    let label = '';
+    c.api = async () => {
+      label = w.els.faSave.innerHTML;
+      c.ACTOR = null; c._personCur = null;
+      ['faProblem', 'faTreatment', 'faWho', 'faBrought', 'faKept'].forEach((i) => delete w.els[i]);
+      w.els.faSave.isConnected = false; delete w.els.faSave;
+      throw new Error('Session expired');
+    };
+    await c.saveFirstAidLog('p1');
+    assert.strictEqual(label, 'Sending…', 'S3 status word while a try runs');
+    assert.ok(!('ycp_fa_unsent_' in w.mem), 'no orphan key');
+    const kept = JSON.parse(w.mem.ycp_fa_unsent_fa1 || '{}').p1;
+    assert.ok(kept && kept.problem === 'knee' && kept.who === 'Sam', 'kept log survives expiry under the right login');
+    c.ACTOR = null; c._faKeepPut('p2', { problem: 'x' });
+    assert.ok(!('ycp_fa_unsent_' in w.mem), 'no login: nothing written');
+  }
+  // A second tap (or Ctrl/Cmd+Enter) while sending does nothing: no second post, no "Not sent".
+  {
+    const w = world(), { c } = w;
+    ['faProblem', 'faTreatment', 'faWho', 'faBrought', 'faSave', 'faKept'].forEach((i) => w.el(i));
+    w.els.faProblem.value = 'knee'; w.els.faWho.value = 'Sam'; w.els.faSave.disabled = true;
+    await c.saveFirstAidLog('p1');
+    assert.strictEqual(w.calls.length, 0); assert.strictEqual(w.els.faKept.innerHTML, '');
+  }
   // No sender but the tap: the kept store is read only by the places that draw or send it.
   for (const m of SRC.matchAll(/_faKeepAll\(\)/g)) {
     const before = SRC.slice(0, m.index), f = before.lastIndexOf('\nfunction '), g = before.lastIndexOf('\nconst ');

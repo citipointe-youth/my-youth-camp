@@ -92,6 +92,7 @@ const PERSON_WHEN = {
 const PERSON_LEADER_HIDDEN = ['medical.alert', 'contact.parentName', 'contact.parentPhone',
   'consents.medical', 'consents.painMeds', 'facts.dietary', 'facts.stillNeeded', 'facts.paid'];
 const PERSON_STUDENT_HIDDEN = ['facts.blueCard', 'slot.blueCardExpiry'];
+const CARE = ['firstAid', 'prayer'];
 const PERSON_NOTES = {
   church: ['/notes/camper/:id', S, H, H, H],
   zoneLeader: ['/notes/camper/:id', S, S, S, S],
@@ -111,6 +112,18 @@ const PERSON_CALLS = {
 const spa = JSON.parse(vm.runInContext('JSON.stringify({PERSON_ROLES,PERSON_VIEW,PERSON_WHEN,PERSON_LEADER_HIDDEN,PERSON_STUDENT_HIDDEN,PERSON_NOTES,PERSON_CALLS})', ctx));
 assert.deepStrictEqual(spa, { PERSON_ROLES, PERSON_VIEW, PERSON_WHEN, PERSON_LEADER_HIDDEN, PERSON_STUDENT_HIDDEN, PERSON_NOTES, PERSON_CALLS }, 'the SPA table is the pasted table');
 
+// The harness's own reading of the table (not the SPA's pv()), so a bug in pv() cannot agree with itself.
+function pvExpected(f, role, p, src) {
+  const v = (PERSON_VIEW[f] || [])[PERSON_ROLES.indexOf(role)] || H;
+  if (v === H || (PERSON_WHEN[f] && PERSON_WHEN[f] !== src)) return H;
+  if (p.kind === 'leader') return !CARE.includes(role) && PERSON_LEADER_HIDDEN.includes(f) ? H : v;
+  return PERSON_STUDENT_HIDDEN.includes(f) ? H : v;
+}
+// Design 2.2 "never drawn for any role" (and Reg type, ruled out in IA-14): each a value found nowhere else.
+const NEVER = { dateOfBirth: 'dobNEVER', blueCardNumber: 'bcnNEVER', consentMedia: 'cmediaNEVER', consentSupervision: 'csupNEVER',
+  suburb: 'suburbNEVER', postcode: 'pcNEVER', state: 'stateNEVER', discountCode: 'discNEVER', invoiceNumber: 'invNEVER', registrationType: 'regtypeNEVER' };
+const never = (html, label) => { for (const [k, m] of Object.entries(NEVER)) assert.ok(!html.includes(m), `${label}: never-drawn ${k} drawn`); };
+
 // 2. One demo person, every field filled with a value found nowhere else. Fictional.
 const FULL = {
   id: 'p_ava', firstName: 'Ava', lastName: 'Hartley', fullName: 'Ava Hartley', kind: 'student', grade: 7, gender: 'female',
@@ -119,7 +132,7 @@ const FULL = {
   consentMedical: false, medicationConsent: null,
   dietaryRequirements: ['Peanut allergy', 'Vegetarian'], medicalConditions: ['Asthma'], otherMedications: 'Ventolin',
   hasMedicare: true, accommodationKind: 'classroom', accommodationLabel: 'Classroom Block Q',
-  blueCardCollected: false, blueCardNumber: null, blueCardExpiry: '2027-01-01',
+  ...NEVER, blueCardCollected: false, blueCardExpiry: '2027-01-01',
   amountPaid: 77, registrationCost: 180, paymentStatus: 'unpaid', ticketNumber: 'T1', paymentStanding: { state: 'owing', owing: 123.45 },
   lifecycle: 'checked_out', atCamp: false, checkInHistory: [{ sessionId: 's1' }],
   signOutHistory: [{ type: 'out', reason: 'Picked up by parent (dentist)', leaderName: 'Rhea Okafor' }],
@@ -170,7 +183,6 @@ const MARK = {
   'attendance.detail': ['dentist', 'Rhea Okafor'], 'attendance.button': ['signInPrompt(', 'signOutPrompt('],
   'slot.registration': ['STUBREG'], 'notes.unsent': ['not sent'],
 };
-const CARE = ['firstAid', 'prayer'];
 const runs = (role) => (CARE.includes(role) ? ['camper'] : ['camper', 'registrant']);
 let cells = 0;
 function money(html, role, src, label) {
@@ -191,7 +203,7 @@ for (const role of PERSON_ROLES) {
       const x = { mode: 'at-camp', fresh: true, leaders: LEADERS, notes, rooms: ['C4', 'C5'], reg: p, kept: KEPT };
       const html = render(p, x, role, src), label = `A ${role}/${src}/${kind}`;
       for (const f of Object.keys(PERSON_VIEW)) {
-        const want = ctx.pv(f, role, p, src), got = field(html, f);
+        const want = pvExpected(f, role, p, src), got = field(html, f);
         cells++;
         if (want === H) { assert.ok(!got, `${label}: ${f} hidden`); continue; }
         assert.ok(got, `${label}: ${f} shown`);
@@ -201,7 +213,7 @@ for (const role of PERSON_ROLES) {
           assert.ok(!html.includes('0411 222 301') && !html.includes('0411222301'), `${label}: no cleartext parent number`);
         }
       }
-      money(html, role, src, label);
+      money(html, role, src, label); never(html, label);
     }
   }
 }
@@ -225,10 +237,10 @@ for (const role of PERSON_ROLES) {
       const x = { mode: 'at-camp', fresh: true, leaders: LEADERS, notes: NOTES.map(([, n]) => n), rooms: ['C4', 'C5'], reg: p, kept: KEPT };
       const html = render(p, x, role, src), label = `B ${role}/${src}/${kind}`;
       for (const f of Object.keys(PERSON_VIEW)) {
-        if (ctx.pv(f, role, p, src) !== H) continue;
+        if (pvExpected(f, role, p, src) !== H) continue;
         for (const m of MARK[f] || []) assert.ok(!html.includes(m), `${label}: hidden ${f} leaks "${m}"`);
       }
-      money(html, role, src, label);
+      money(html, role, src, label); never(html, label);
     }
   }
 }
