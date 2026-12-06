@@ -659,3 +659,7 @@ Cross-checked PROGRAM-LOG + CHANGELOG against the actual tree:
 7 phases complete. The upgraded app is deploy-ready pending the §0 toolchain run. The owner follows
 `docs/DEPLOY-CHECKLIST.md` to redeploy into `citipointe-youth/my-youth-camp` `master`;
 `docs/PROGRAM-SUMMARY.md` keeps the repo history coherent. **Improvement Initiative: COMPLETE.**
+
+## My Youth Camp round 2026-12-06, Ship A (W0), `camp-v159`
+
+Harm fixes. Form import delete guard (limit 20 or a quarter of non-cancelled people, `confirmDeletes`, 409 `import-delete-confirm-required`); import preview shows a red delete line, kept people collapsed as "Name, Church", button names the action, confirm sheet; notice Delete per card (INC-1, INC-2 kept); incident alert id `notif_<incidentId>` deleted with the incident (INC-3); leadersOnly alert edit oversight-only (INC-4); zone hero and button font fixes. Docs: imports.md, auth-and-accounts.md, notifications-push.md, DEBUG.md. Spec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md`.

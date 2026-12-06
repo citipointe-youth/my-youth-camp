@@ -20,7 +20,8 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
 - Verify with `npm run typecheck` + `npm test` + `npm run harness` (16 SPA harnesses, after SPA edits). Do not start a
   dev server or drive a browser; flag CSS/layout for Tom to eyeball on a phone. No need to poll Vercel after a push,
   but confirm `/sw.js` shows the new `CACHE` label before asking Tom to test on a device.
-- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v158**, final patch `be3e29c`, rollback `937738b`).
+- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v159 (Ship A, round 2026-12-06)**; rollback: revert commit + new label).
+  Round spec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md`.
   Find a label with `git log -S"camp-vNNN" -- public/sw.js`, not commit messages.
 - Apply a migration to prod **before** pushing code that needs it; reconcile its history label to `'00NN'`.
   `supabase/migrations/` is truth (0001-0033 in repo; check `supabase_migrations.schema_migrations` for what is applied).

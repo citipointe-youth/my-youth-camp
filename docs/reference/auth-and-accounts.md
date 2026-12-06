@@ -569,3 +569,9 @@ Not a bug, worth knowing: sessions are **stateless HMAC, 48h TTL, no sliding ref
 - **Migration history drift on `0009`–`0012`** (recorded under generated timestamp versions), so a
   `supabase db push` would try to re-run them. Unchanged.
 
+## Incident and notice delete rights (round 2026-12-06, W0.6, INC-1..INC-4)
+
+- **INC-1:** the Notices screen shows Delete on each card when `canDel(n)` (same rule as the server `remove`): oversight (admin + director), the creator, and a zone leader for a notice in their own zone.
+- **INC-2 (kept):** a zone leader may delete any notice for their own zone, a director's included. Pinned per role in `scripts/qa-batch2-harness.js`.
+- **INC-3:** a high-severity incident's alert has the derived id `notif_<incidentId>` and is deleted with the incident (see notifications-push.md).
+- **INC-4:** a `leadersOnly` alert can be edited by oversight only (`isOversight` = admin + director). A zone leader who logged the incident can no longer edit its alert (they can still delete it). Intended tightening.

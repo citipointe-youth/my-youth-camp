@@ -963,3 +963,6 @@ sits **after** `.sched-row .fld` (~line 383 in `public/index.html`) with a comme
   SPA calls a `/push` endpoint yet (later phase), and the cron tick is server-to-server — it never
   passes through a service worker.
 
+## Incident alert id and delete (W0.6, round 2026-12-06)
+
+A high-severity incident's `leadersOnly` alert now has the id `notif_<incidentId>` (was random; older alerts keep random ids and expire after 12 h). `incident.service.remove` deletes `notif_<id>` with the incident, so the summary leaves the feed too (a failed delete is swallowed: the alert self-expires). `notification.service.update` refuses a non-oversight actor on any `leadersOnly` alert (INC-4).
