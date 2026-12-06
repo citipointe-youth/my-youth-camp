@@ -82,5 +82,15 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   const p = w2.ctx.busy(b, '', async () => { n++; during = b.disabled; await w2.ctx.busy(b, '', async () => { n++; }); return 7; });
   p.then(v => { ok(v === 7 && n === 1 && during === true && b.disabled === false && b.innerHTML === 'Save', 'busy: one run, second tap ignored, restored'); console.log('l1 busy ok'); });
 }
+// ---- tab roots, ago
+{
+  let wide = false;
+  const w = world({ ACTOR: { role: 'church' }, CAMP_MODE: 'at-camp', _isWide: () => wide, campPhase: () => 'checkin' });
+  w.load(['function navModel', 'function _isTabRoot', 'function _agoText']);
+  const r = w.ctx._isTabRoot;
+  ok(r('home') && r('checkin') && r('students') && r('notifs') && !r('camper') && !r('budget'), 'tab roots for church at camp');
+  w.ctx.ACTOR = { role: 'director' }; ok(!r('budget'), 'extras are not roots on a phone'); wide = true; ok(r('budget'), 'sidebar extras are roots when wide');
+  ok(w.ctx._agoText(20000) === 'just now' && w.ctx._agoText(5 * 60000) === '5 min ago' && w.ctx._agoText(3 * 3600000) === '3 h ago', 'ago text');
+}
 // ---- END
 console.log("l1-shell-harness: "+pass+" checks passed");

@@ -791,6 +791,7 @@ textarea{min-height:84px;resize:vertical;}
 .dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
 .err{background:var(--surface);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r-1);padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
 .err.err-line{display:block;}
+.upd{font-size:var(--t-xs);color:var(--ink-2);margin:0 0 8px;}
 .saved-tick{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--ok);font-size:var(--t-sm);font-weight:600;}
 .cp{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}.cp-num{font-weight:600;}.cp-none{color:var(--ink-2);}
 .cp .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;}
@@ -2237,7 +2238,7 @@ const TAB_OF={home:'home',people:'people',student:'people',help:'help',
 function _showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   const el=document.getElementById(id);if(el)el.classList.add('active');
-  document.getElementById('bar').classList.toggle('canback',STACK.length>1);
+  document.getElementById('bar').classList.toggle('canback',STACK.length>1&&!_isTabRoot(id));
   // Prefer a live bottom-tab matching the screen itself — some screens (e.g. notifs) ARE a
   // real bottom tab for most roles but sidebar-only (no data-tab button) for others, so only
   // fall back to TAB_OF's owner when this role/mode has no bottom-tab button for the screen.
@@ -2245,6 +2246,11 @@ function _showScreen(id){
   const tab=hasOwnTab?id:TAB_OF[id];
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',!!(tab&&t.dataset.tab===tab)));
 }
+document.addEventListener('keydown',e=>{
+  if((e.key!=='Enter'&&e.key!==' ')||e.target.matches('button,a,input,textarea,select')||!e.target.matches('[role=button]'))return;
+  if(e.target.closest('#checkin'))return; // the check-in tap stays as it is
+  e.preventDefault();e.target.click();
+});
 function _paint(id,html,t,s){
   document.getElementById('barT').textContent=t;
   document.getElementById('barS').textContent=_hdrSubText(s);}
@@ -2735,8 +2741,11 @@ async function _popBack(){
 // In-content Back arrows on the first-aid and prayer forms leave by repainting, with no STACK step.
 async function _leaveForm(go){if(_typed('#stage .screen.active textarea')&&!await _confirmDiscard())return;go();}
 const _confirmDiscard=()=>confirmSheet({title:'Discard what you typed?',confirmLabel:'Discard',danger:true});
-async function _stepBack(){STACK.pop();await _navTo(STACK[STACK.length-1]);}
-async function _navTo(id,arg){
+async function _stepBack(){STACK.pop();const id=STACK[STACK.length-1];await _navTo(id,undefined,_scrollAt[id]);}
+const _scrollAt={}; // screen id -> scroll position when we left it by go(); Back restores it
+const _paintedAt={}; // screen id -> when it was last painted from data
+function _agoText(ms){const m=Math.round(ms/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago';}
+async function _navTo(id,arg,keepY){
   _armBack();
   if(id!==_navId)_ciQ=''; // name search resets on a real navigation (see _applyNameFilter)
   if(id!=='checkin')_ciPulseChurch=null; // S4: a pulse tap's church lasts only while on Check-in
@@ -2745,17 +2754,24 @@ async function _navTo(id,arg){
   // reset it to the top (each screen no longer keeps its own scrollTop). In-place refreshes don't
   // go through _navTo (they call paint()/RENDER directly), so their scroll is preserved by paint().
   // _refreshAfterAttendance, which DOES reuse _navTo, captures/restores around this on its own.
-  if(!_isWide()){const sc=document.scrollingElement||document.documentElement;if(sc)sc.scrollTop=0;}
+  if(!_isWide()){const sc=document.scrollingElement||document.documentElement;if(sc)sc.scrollTop=keepY||0;}
   // Stale-while-revalidate: if this screen already holds its previous render, show it
   // instantly and let RENDER repaint when (cached, usually instant) data arrives —
   // no spinner flash on revisits. Only first visits (empty screen) get a spinner.
   const el=document.getElementById(id);
   const hasContent=el&&el.innerHTML.trim()!==''&&!el.querySelector('.loading');
-  if(hasContent)_showScreen(id);else _spinner(id);
-  try{ if(RENDER[id]) await RENDER[id](arg,tok); }
+  if(hasContent){_showScreen(id);
+    // Screen first: the old paint shows at once; say how old it is when it is old (the refresh repaints and drops the line).
+    const age=Date.now()-(_paintedAt[id]||Date.now());
+    if(age>120000&&!el.querySelector('.upd'))el.insertAdjacentHTML('afterbegin','<p class="upd" role="status">Updated '+_agoText(age)+'</p>');
+  }else _spinner(id);
+  if(keepY!=null){const sc0=_scroller(el);if(sc0)sc0.scrollTop=keepY;}
+  try{ if(RENDER[id]) await RENDER[id](arg,tok); if(keepY!=null&&!_stale(tok)){const sc1=_scroller(el);if(sc1)sc1.scrollTop=keepY;} }
   catch(e){ if(!_stale(tok)) { const el2=document.getElementById(id); if(el2)el2.innerHTML='<p class="err" style="display:block">'+esc(e.message||'Something went wrong')+'</p>'; } }
 }
-async function go(id,arg){STACK.push(id);await _navTo(id,arg);}
+async function go(id,arg){
+  if(_navId){const cur=document.getElementById(_navId);if(cur){const sc=_scroller(cur);if(sc)_scrollAt[_navId]=sc.scrollTop;}}
+  STACK.push(id);await _navTo(id,arg);}
 async function gotoTab(id,arg){
   // Phase 4: firstAid has no 'home' tab — its landing is Search. Redirect any home navigation
   // (incl. the post-login gotoTab('home')) so the role lands on its real first screen.
@@ -2798,6 +2814,9 @@ function paint(id,html,t,s){
     const sc=_scroller(el);
     const keepY=samePaint&&sc?sc.scrollTop:0;
     el.innerHTML=_wizardChipHtml(id)+html;
+    _paintedAt[id]=Date.now();
+    // Tappable tiles/rows are real buttons to a keyboard and a screen reader (not on the check-in tap rows).
+    if(id!=='checkin')el.querySelectorAll('.tile[onclick],.row[onclick],.card.tap[onclick]').forEach(n=>{if(!n.hasAttribute('role'))n.setAttribute('role','button');if(!n.hasAttribute('tabindex'))n.setAttribute('tabindex','0');});
     if(sc)sc.scrollTop=keepY;
   }
   _showScreen(id);
@@ -2811,6 +2830,12 @@ function paint(id,html,t,s){
    Both buildTabs() (bottom nav) and _renderWideNav() (sidebar) derive from this, so the two
    can never drift apart again (fixes the empty church/zoneLeader sidebar — CH-1/D1 — and the
    broken admin at-camp sidebar — AC-5/D2). The sidebar list = tabs ++ extras, in order. */
+// True when this screen is a bottom tab (or, wide, a sidebar item) for the signed-in role: no Back there.
+function _isTabRoot(id){
+  if(!ACTOR)return false;
+  const m=navModel(ACTOR.role,CAMP_MODE);
+  return m.tabs.some(t=>t.id===id)||(_isWide()&&m.extras.some(t=>t.id===id));
+}
 function navModel(role,mode){
   const T=(id,icon,label)=>({id,icon,label});
   // Tab id stays 'checkin' regardless of phase — only the visible label swaps between
