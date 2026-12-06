@@ -125,7 +125,7 @@ export function makeAdminService(
     }
     // L7.6 (DR-?2): an export from before camp must not back a wipe of what camp recorded. The
     // export must be at least as new as the newest check-in, sign event, note (first-aid and
-    // prayer records are notes) or incident. Client timestamps (offline taps) are taken as stored.
+    // prayer records are notes) or incident (all server-stamped).
     // ponytail: reads every person, note and incident; fine for one camp (~1,500 people) on a rare admin action.
     const [people, notes, incidents] = await Promise.all([personRepo.findAll(), noteRepo.findAll(), incidentRepo.findAll()]);
     // Date.parse, not string order: a client timestamp may carry an offset instead of Z.
@@ -182,6 +182,12 @@ export function makeAdminService(
               cancelled: p.lifecycle === 'cancelled', cancelledAt: p.cancelledAt ?? null, createdAt: now,
             };
           });
+        // The current state supersedes an older keep for the same person (a retried reset, or a keep
+        // never consumed): two keeps on one key would match as ambiguous and restore nothing.
+        // Not deleteAll: a reset with no people must not wipe unconsumed keeps.
+        const keyOf = (k: { firstNameKey: string; lastNameKey: string; mobileKey: string }) => `${k.firstNameKey}::${k.lastNameKey}::${k.mobileKey}`;
+        const fresh = new Set(keeps.map(keyOf));
+        for (const old of await resetKeepRepo.findAll()) if (fresh.has(keyOf(old))) await resetKeepRepo.delete(old.id);
         await resetKeepRepo.saveMany(keeps);
       }
 

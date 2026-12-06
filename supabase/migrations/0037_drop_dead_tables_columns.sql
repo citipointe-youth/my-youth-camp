@@ -27,7 +27,9 @@
 --   alter table people add column if not exists school text, add column if not exists group_id text;
 --   alter table users add column if not exists mobile text;
 --   alter table churches add column if not exists contact_phone text;
---   and re-run the create table zones / groups statements from 0001_baseline_schema.sql.
+--   then re-run the create table zones / groups statements from 0001_baseline_schema.sql, and lock them as before:
+--   alter table zones enable row level security; alter table groups enable row level security;
+--   revoke all on zones, groups from anon, authenticated;
 alter table people drop column if exists school;
 alter table people drop column if exists group_id;
 alter table users drop column if exists mobile;

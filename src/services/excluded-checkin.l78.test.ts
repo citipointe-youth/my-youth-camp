@@ -40,5 +40,7 @@ describe('L7.8 excluded check-in events', () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await svc.exportMasterWorkbook(actor)) as never);
     expect(wb.getWorksheet('Daily Check-in Log')!.rowCount).toBe(2); // header + the one counted row
+    const csv = (await svc.exportCheckInLogCsv(actor)).trim().split(/\r?\n/);
+    expect(csv.length).toBe(2); // header + the one counted row (the CSV loop)
   });
 });

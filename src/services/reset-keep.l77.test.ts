@@ -4,7 +4,7 @@
  * first name, last name and mobile, and come back on re-import. New Year starts clean.
  * Memory mode only: never run a wipe against a real database.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { buildMemoryContainer, type Container } from '../container';
 import { env } from '../config/env';
 import { SETTINGS_ID, type CampSettings } from '../core/entities/settings';
@@ -87,5 +87,16 @@ describe('L7.7 Full reset keeps manual work', () => {
       'Oren: acc=- paid=- refund=- registered',
       'Zed: acc=- paid=- refund=- registered',
     ]);
+  });
+
+  it('a reset retried after a part-way failure still gives everything back (no duplicate keeps)', async () => {
+    const c = await setup();
+    const before = manual(await c.repos.people.findAll());
+    vi.spyOn(c.repos.people, 'deleteAll').mockRejectedValueOnce(new Error('boom'));
+    await expect(c.services.admin.reset(admin, FORCE)).rejects.toThrow('boom'); // keeps saved, people still there
+    await c.services.settings.stampExport();
+    await c.services.admin.reset(admin, FORCE);
+    await c.services.importService.importCsv(admin, { csvData: CSV, dryRun: false });
+    expect(manual(await c.repos.people.findAll())).toEqual(before);
   });
 });
