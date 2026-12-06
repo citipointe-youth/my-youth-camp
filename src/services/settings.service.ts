@@ -6,7 +6,7 @@ import { SETTINGS_ID } from '../core/entities/settings';
 import type { CampMode } from '../core/types/enums';
 import type { Actor } from '../core/entities/user';
 import { assertCan } from './access-control';
-import { BadRequestError, NotFoundError } from '../core/errors/app-error';
+import { AppError, BadRequestError, NotFoundError } from '../core/errors/app-error';
 import { UpdateSettingsSchema } from '../core/validation/content.schema';
 import { nowISO } from '../utils/date';
 import { createLogger } from '../utils/logger';
@@ -139,6 +139,12 @@ export function makeSettingsService(repo: ISettingsRepository, deps: SettingsSer
       assertCan(actor, 'admin:manage');
       const parsed = UpdateSettingsSchema.parse(patch);
       const current = await get();
+      // L6.6 (XW-36): a form that sends the updatedAt it loaded is refused when the row has moved
+      // on (another device saved, or an export/import/mode switch stamped it). Compared before any write.
+      const expected = (patch as { expectedUpdatedAt?: unknown } | null)?.expectedUpdatedAt;
+      if (typeof expected === 'string' && expected !== current.updatedAt) {
+        throw new AppError(409, 'SETTINGS_STALE', 'Settings changed on another device. Reload.');
+      }
       const now = nowISO();
       const updated: CampSettings = {
         ...current,

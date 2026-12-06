@@ -13,7 +13,7 @@
      a bare 'self' the browser blocks every one of them and the upload fails at the probe
      with "Could not read that image file" (2026-07-29). It stays a same-origin policy:
      data: images are inert and can't exfiltrate. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
@@ -275,14 +275,6 @@ h3.sec{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;color:var(--in
 .la-row>summary .la-when::after{content:' ⌄';opacity:.6;}
 .la-row[open]>summary .la-when::after{content:' ⌃';}
 .la-hist{padding:0 12px 8px;color:var(--ink-2);font-size:var(--t-micro);line-height:1.6;}
-/* Notification delivery: phones nested inside an account row, each opening its own history. */
-.la-devs{padding:0 8px 8px;}
-.la-devline{display:block;padding:6px 8px;font-size:var(--t-micro);color:var(--ink-2);line-height:1.45;border-top:1px solid var(--line);}
-.la-dev>summary{list-style:none;cursor:pointer;}
-.la-dev>summary::-webkit-details-marker{display:none;}
-.la-dev>summary::after{content:' ⌄';opacity:.6;}
-.la-dev[open]>summary::after{content:' ⌃';}
-.la-devhist{padding:2px 8px 8px 20px;color:var(--ink-2);font-size:var(--t-micro);line-height:1.6;}
 .setg[open]>summary{border-bottom:1px solid var(--line);}
 .setg .card{border:none;box-shadow:none;border-radius:0;margin:0;}
 .setg .pill.ok{background:#dcfce7;color:#166534;}
@@ -747,6 +739,7 @@ textarea{min-height:84px;resize:vertical;}
 .btn:active{background:var(--accent-press);}.btn.ghost:active{background:var(--accent-tint);}.btn.alt{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);background:none;}
 .btn.sm{width:auto;padding:8px 13px;margin:0;font-size:var(--t-xs);border-radius:10px;}
 .btn.red{background:var(--bad);}
+.btn.outred{background:none;color:var(--bad);border:1.5px solid var(--bad);}
 
 .btn.ghost{background:#f1f0ff;color:var(--accent-press);}
 .snap .bignum{font-size:var(--t-xl);font-weight:800;line-height:1;color:var(--navy);}
@@ -989,12 +982,10 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
     <section class="screen" id="accom"></section>
     <section class="screen" id="admin"></section>
     <section class="screen" id="adminAccounts"></section>
-    <section class="screen" id="loginActivity"></section>
-    <section class="screen" id="pushActivity"></section>
+    <section class="screen" id="whosReady"></section>
     <section class="screen" id="adminAccom"></section>
     <section class="screen" id="adminSettings"></section>
     <section class="screen" id="adminData"></section>
-    <section class="screen" id="adminRecords"></section>
     <section class="screen" id="adminCloseOut"></section>
     <section class="screen" id="adminWizard"></section>
     <section class="screen" id="adminStudents"></section>
@@ -1258,7 +1249,7 @@ function _prefetch(){
   const byMode=CAMP_MODE==='at-camp'?['/checkin/sessions']:[_scoped('/registrants')];
   // Admin/director land on account & setup screens first; warming these two makes the
   // Accounts, Ministry-contacts and Setup-wizard screens open instantly (no cold round-trip).
-  const byRole=(ACTOR&&(ACTOR.role==='admin'||ACTOR.role==='director'))?['/accounts/churches','/accounts/users']:[];
+  const byRole=ACTOR&&ACTOR.role==='admin'?['/accounts/churches','/accounts/users']:ACTOR&&ACTOR.role==='director'?['/accounts/churches']:[]; // L6.7: /accounts/users is admin-only (a director got a 403 on every load)
   [...common,...byMode,...byRole].forEach(p=>api(p).catch(()=>{}));
 }
 /* ===== STATE ===== */
@@ -1618,7 +1609,9 @@ function toast(m,o){
 }
 let _modalReturnFocus=null;      // element focused before the modal opened (restored on close)
 let _confirmResolver=null;       // pending confirmSheet() Promise resolver (see confirmSheet)
-function modal(html){
+let _modalWipe=false;            // o.wipe: empty the sheet on close (a one-time password must not stay in the DOM)
+function modal(html,o){
+  _modalWipe=!!(o&&o.wipe);
   const m=document.getElementById('modal');
   // Only capture the return-focus target on the FIRST open — multi-step modals (note→review→note,
   // sign-out prompt→review→prompt) re-call modal() while already shown; keep the original opener.
@@ -1673,6 +1666,7 @@ function closeModal(){
   // If a confirmSheet() is awaiting a decision and the modal was dismissed some other way
   // (Escape, backdrop click, a plain closeModal in a button handler), treat it as "cancel".
   if(_confirmResolver){const r=_confirmResolver;_confirmResolver=null;r(false);}
+  if(_modalWipe){_modalWipe=false;document.getElementById('sheet').innerHTML='';}
   if(_modalReturnFocus&&typeof _modalReturnFocus.focus==='function'){try{_modalReturnFocus.focus();}catch(_){}}
   _modalReturnFocus=null;
 }
@@ -2261,7 +2255,7 @@ function switchPreviewPhase(){
 const TAB_OF={home:'home',people:'people',help:'home',
   admin:'admin',adminAccounts:'admin',adminSettings:'admin',adminAccom:'admin',adminData:'admin',
   adminFaqEdit:'admin',atCampInfo:'admin',adminContacts:'admin',
-  adminRecords:'admin',adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
+  adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
   checkin:'checkin',search:'search',students:'students',records:'records',notifs:'home',compose:'notifs',scheduled:'notifs',
   data:'data',
   person:'home',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'data',
@@ -7713,11 +7707,16 @@ async function _personFill(id,src,role,tok){
   }
   const jobs=[];
   if(has('/search/contacts/:id'))jobs.push(api('/search/contacts/'+id).catch(()=>[]).then(cs=>{x.leaders=(cs||[]).filter(c=>c.role!=='parent');show();}));
-  if(has('/notes/camper/:id'))jobs.push(api('/notes/camper/'+id).then(ns=>{x.notes=withAdded(ns);show();},()=>{})); // 404 before arrival: no list, as before
+  // L6.7: /notes/camper/:id answers 404 for a person who has not arrived (care roles excepted), so
+  // the call is not made for them. Seed known: decide now. Unknown: decide once /campers/:id lands.
+  const notesOk=q=>['firstAid','prayer'].includes(role)||['arrived','checked_out','departed'].includes(q&&q.lifecycle);
+  const notesJob=()=>api('/notes/camper/'+id).then(ns=>{x.notes=withAdded(ns);show();},()=>{});
+  if(has('/notes/camper/:id')&&seed&&notesOk(seed))jobs.push(notesJob());
   if(has('/notes/firstaid?limit=250'))jobs.push(api('/notes/firstaid?limit=250').then(ns=>{x.notes=withAdded((ns||[]).filter(n=>n.camperId===id));show();},()=>{}));
   try{p=await api('/campers/'+id);}catch(e){p=seed;fail(e);await Promise.all(jobs);return;}
   if(!live())return;
   _personCur.p=p;x.fresh=true;
+  if(has('/notes/camper/:id')&&!(seed&&notesOk(seed))&&notesOk(p))jobs.push(notesJob());
   // Preview at camp from a pre-camp backend: presence as the roster shows it, for display only.
   if(_previewSimActive()&&!['firstAid','prayer'].includes(role)){try{const regList=await api(_scoped('/registrants')).catch(()=>[]);
     x.atCamp=_previewIsPresent(id,_previewNotCheckedInIds(_previewCanonicalPeople(regList)));}catch(e){}}
@@ -8254,7 +8253,7 @@ RENDER.admin=function(){
   const dataTile=isAdminOrDirector?_adminTile('download',isAdmin?'Data Export/Reset':'Records &amp; Export',"go('adminData')"):'';
   const importTile=isAdmin?_adminTile('upload','Data Import',"go('import')"):'';
   // At camp, the setup wizard gives way to per-student data edits (no more CSV uploads mid-camp).
-  const wizardTile=isAdmin&&CAMP_MODE==='pre-camp'?_adminTile('check','Setup Wizard',"go('adminWizard')"):'';
+  const wizardTile=isAdmin&&CAMP_MODE==='pre-camp'?_adminTile('check','Setup wizard',"go('adminWizard')"):'';
   const studentsTile=isAdmin&&CAMP_MODE==='at-camp'?_adminTile('users','Individual Student Data Edit',"go('adminStudents')"):'';
   // Item B (2026-07-28): Budget & Costings had no entry point from the admin console — it was
   // only reachable from the pre-camp desktop sidebar. Admin + director both hold `budget:manage`.
@@ -8293,8 +8292,7 @@ RENDER.admin=function(){
     <div class="h3" style="margin:16px 0 6px">People &amp; churches</div>
     <div class="tiles">
       ${_adminTile('key','Accounts &amp; churches',"go('adminAccounts')")}
-      ${isAdmin?_adminTile('clock','Login activity',"go('loginActivity')"):''}
-      ${isAdmin?_adminTile('bell','Notification delivery',"go('pushActivity')"):''}
+      ${isAdmin?_adminTile('clock','Who’s ready',"go('whosReady')"):''}
       ${_adminTile('phone','Ministry contacts',"go('adminContacts')")}
     </div>
     <div class="h3" style="margin:16px 0 6px">Data</div>
@@ -8352,15 +8350,15 @@ RENDER.adminAccounts=async function(){
   const _admins=users.filter(u=>u.role==='admin')
     .sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.id).localeCompare(String(b.id)));
   const originalAdminId=_admins.length?_admins[0].id:null;
+  window._origAdminId=originalAdminId;
   const roleLabel=r=>r==='zoneLeader'?'Zone leader':r==='firstAid'?'First aid':r==='prayer'?'Prayer team':r==='director'?'Director':r==='admin'?'Admin':r;
   const acctTile=o=>`<div class="tile" style="align-items:stretch;text-align:left;padding:12px;min-height:unset;cursor:default;gap:0">
       <div style="font-weight:700;font-size:var(--t-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px">${o.title}</div>
       <div style="font-size:var(--t-micro);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px">${o.sub}</div>
-      <div style="display:flex;gap:4px;margin-top:auto;flex-wrap:nowrap">
-        <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Account Info" aria-label="Account Info" onclick="${o.onName}">${ic('edit')}<span>Info</span></button>
-        <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Change password" aria-label="Change password" onclick="${o.onPass}">${ic('key')}<span>Password</span></button>
-        ${o.onPreview?`<button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Preview this login" aria-label="Preview this login" onclick="${o.onPreview}">${ic('preview')}<span>Preview</span></button>`:''}
-        <button class="iconbtn lab danger" style="flex:1 1 0;min-width:0" title="Delete" aria-label="Delete" onclick="${o.onDel}">${ic('trash')}<span>Delete</span></button>
+      <div style="display:flex;gap:4px;margin-top:auto;flex-wrap:wrap">
+        <button class="iconbtn lab" style="flex:1 1 auto" title="Account Info" aria-label="Account Info" onclick="${o.onName}">${ic('edit')}<span>Info</span></button>
+        <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="${o.onPass}">${ic('key')}<span>Password</span></button>
+        ${o.onPreview?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="${o.onPreview}">${ic('preview')}<span>Preview</span></button>`:''}
       </div></div>`;
   const tileGrid=items=>items.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:4px">${items.join('')}</div>`:'<p class="note-hint">None yet.</p>';
   const lr=tileGrid(leaders.map(u=>{
@@ -8370,8 +8368,7 @@ RENDER.adminAccounts=async function(){
       sub:roleLabel(u.role)+(u.username?' · @'+esc(u.username):'')+(u.zone?' · '+esc(u.zone):'')+(u.status==='inactive'?' · inactive':''),
       onName:`editLeaderName('${u.id}')`,onPass:`changePassword('${u.id}')`,
       // The original admin is the recovery account: the server refuses to delete, deactivate or
-      // demote it, so no delete button is drawn. Admin accounts are also never previewable.
-      onDel:isOriginal?'':`delAcct('${u.id}')`,
+      // demote it, so Edit draws no Delete for it (_origAdminId). Admin accounts are never previewable.
       onPreview:(u.status!=='inactive'&&u.role!=='admin')?`confirmEnterAccountPreview('${u.id}')`:''
     });
   }));
@@ -8398,16 +8395,15 @@ RENDER.adminAccounts=async function(){
         </div>
         <div style="display:flex;gap:4px;flex:0 0 auto">
           <button class="iconbtn" title="Account Info" aria-label="Account Info" onclick="editChurchName('${c.id}')">${ic('edit')}</button>
-          <button class="iconbtn danger" title="Delete church + both logins" aria-label="Delete church and both logins" onclick="delChurch('${c.id}')">${ic('trash')}</button>
         </div></div>`;
     if(!accts.length)return `<div class="ch-pair">${head}<p class="note-hint" style="margin:8px 0 0">No login accounts for this church yet.</p></div>`;
     const half=cu=>{const male=cu.genderScope==='male',female=cu.genderScope==='female';
       return `<div class="ch-half ${male?'ch-m':female?'ch-f':''}">
         <div class="ch-g">${male?'Boys':female?'Girls':'Both'}${cu.status==='inactive'?' · inactive':''}</div>
         <div class="ch-u">@${esc(cu.username||'—')}</div>
-        <div style="display:flex;gap:4px;margin-top:8px">
-          <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Change password" aria-label="Change password" onclick="changePassword('${cu.id}')">${ic('key')}<span>Password</span></button>
-          ${cu.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${cu.id}')">${ic('preview')}<span>Preview</span></button>`:''}
+        <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
+          <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="changePassword('${cu.id}')">${ic('key')}<span>Password</span></button>
+          ${cu.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${cu.id}')">${ic('preview')}<span>Preview</span></button>`:''}
         </div></div>`;};
     // The optional dual-gender login: a slim add button when absent, a small account row
     // (password/preview/delete — the SAME generic changePassword/confirmEnterAccountPreview/
@@ -8417,10 +8413,10 @@ RENDER.adminAccounts=async function(){
       ?`<div class="ch-dual">
           <div class="ch-g">${icSm('users')} All — both genders${dual.status==='inactive'?' · inactive':''}</div>
           <div class="ch-u">@${esc(dual.username||'—')}</div>
-          <div style="display:flex;gap:4px;margin-top:8px">
-            <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Change password" aria-label="Change password" onclick="changePassword('${dual.id}')">${ic('key')}<span>Password</span></button>
-            ${dual.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${dual.id}')">${ic('preview')}<span>Preview</span></button>`:''}
-            <button class="iconbtn lab danger" style="flex:1 1 0;min-width:0" title="Remove dual-gender login" aria-label="Remove dual-gender login" onclick="delAcct('${dual.id}')">${ic('trash')}<span>Delete</span></button>
+          <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
+            <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="changePassword('${dual.id}')">${ic('key')}<span>Password</span></button>
+            ${dual.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${dual.id}')">${ic('preview')}<span>Preview</span></button>`:''}
+            <button class="iconbtn lab danger" style="flex:1 1 auto" title="Remove dual-gender login" aria-label="Remove dual-gender login" onclick="delAcct('${dual.id}')">${ic('trash')}<span>Delete</span></button>
           </div></div>`
       :`<div class="ch-dual"><button class="btn ghost sm" style="width:100%;margin-top:0" onclick="addDualLogin('${c.id}')">${icSm('users')} Add dual-gender login (sees both boys &amp; girls)</button></div>`;
     return `<div class="ch-pair">${head}<div class="ch-halves">${accts.map(half).join('')}</div>${dualBlock}</div>`;
@@ -8436,19 +8432,18 @@ RENDER.adminAccounts=async function(){
      account except the original admin, so a control buried inside the Churches card was
      describing itself wrongly as much as it was hard to find. */
   paint('adminAccounts',`
-    <div class="card"><div class="lbl" style="margin-top:0">All login passwords</div>
-      <p class="note-hint" style="margin:2px 0 8px">Issues fresh memorable passwords and downloads the list as a CSV. Two options below: change every login, or church logins only (leadership passwords stay the same). The original admin account (this one) is never changed either way.</p>
+    <div class="card"><div class="lbl" style="margin-top:0">Leadership accounts</div>${lr}</div>
+    <div class="card"><div class="rowsb" style="align-items:center"><div class="lbl" style="margin-top:0">Churches ${helpTip('Churches named in a registration upload are auto-created, with the zone defaulting to Yellow — set the zone and login via Account Info. The Church accommodation override card lives on the Accommodation allocations screen.')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="bulkChurchUpdate()">${icSm('key')} Bulk Church Update</button></div></div>${cr}</div>
+    <details class="setg" style="margin-bottom:12px"><summary>${icSm('key')} Start of season: new passwords for everyone</summary><div style="padding:0 16px 14px">
       <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap">
         <button class="btn ghost" onclick="randomizeChurchPasswords()" style="flex:1;min-width:150px;margin-top:0">${icSm('key')} New passwords: all logins</button>
         <button class="btn ghost" onclick="randomizeChurchOnlyPasswords()" style="flex:1;min-width:150px;margin-top:0">${icSm('key')} New passwords: church logins only</button>
         <button class="btn ghost sm" onclick="document.getElementById('pwUpIn').click()" style="flex:0 0 auto;width:auto;margin-top:0;min-width:92px">${icSm('upload')} Upload</button>
         <input type="file" id="pwUpIn" accept=".csv,.xlsx,.xls" style="display:none" onchange="uploadPasswords()">
       </div>
-      <p class="note-hint" style="margin:8px 0 0">Upload takes this same CSV back with the Password column filled in and sets those passwords. Accounts you leave out are untouched, and a blank password never changes anything.</p>
-      <div id="pwUpResult" style="display:none;margin-top:10px"></div></div>
-    <div class="card"><div class="lbl" style="margin-top:0">Leadership accounts</div>${lr}</div>
-    <div class="card"><div class="rowsb" style="align-items:center"><div class="lbl" style="margin-top:0">Churches ${helpTip('Churches named in a registration upload are auto-created, with the zone defaulting to Yellow — set the zone and login via Account Info. The Church accommodation override card lives on the Accommodation allocations screen.')}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="bulkChurchUpdate()">${icSm('key')} Bulk Church Update</button></div></div>${cr}</div>
+      <p class="note-hint" style="margin:8px 0 0">Makes new passwords and downloads them as a CSV. Upload the CSV to set your own.</p>
+      <div id="pwUpResult" style="display:none;margin-top:10px"></div></div></details>
     <div class="card"><div class="lbl" style="margin-top:0">Add leadership account</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Name</label><input class="fld" id="aName" placeholder="Full name" style="flex:1"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Username</label><input class="fld" id="aE" placeholder="e.g. yr10leaders" style="flex:1" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
@@ -8461,8 +8456,8 @@ RENDER.adminAccounts=async function(){
       <div class="warnbox">${icSm('alert')} Church name must match the registration export exactly — registrations are matched by name.</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Church name</label><input class="fld" id="ncName" placeholder="e.g. Northside" style="flex:1"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Zone</label><div style="flex:1">${zoneSel('ncZone')}</div></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Username</label><input class="fld" id="ncUser" placeholder="e.g. northside (letters, numbers, . _ -)" style="flex:1" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
-      <p class="note-hint" style="margin:6px 0 0">Two logins are created — <b>b-username</b> (boys) and <b>g-username</b> (girls). Passwords are auto-generated; use the “All login passwords” card at the top of this screen to retrieve them.</p>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Username base</label><input class="fld" id="ncUser" placeholder="e.g. northside (letters, numbers, . _ -)" style="flex:1" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+      <p class="note-hint" style="margin:6px 0 0">${_NEW_LOGINS_HINT}</p>
       <button class="btn" onclick="addChurch()" style="margin-top:10px;width:100%">Create church + accounts</button></div>`,'Accounts & churches','Admin');
 };
 /* ===== LOGIN ACTIVITY ===== */
@@ -8484,39 +8479,47 @@ function _loginActivityOrder(users){
     return String(a.churchName||'').localeCompare(String(b.churchName||''))||String(a.username).localeCompare(String(b.username));
   }).map(u=>({u,leader:isL(u),label:(isL(u)?(LBL[u.role]||u.role)+': ':'')+u.username+(u.status==='inactive'?' · inactive':'')}));
 }
-// "All | <missing> (N)" filter shared by Login activity and Notification delivery (owner,
+// "All | <missing> (N)" filter on Who’s ready (owner,
 // 2026-09-22): reveals only the accounts that still need chasing. Module-level state per
 // screen so the choice survives the re-render the toggle triggers. Empty filtered list gets
 // its own message — a blank screen would read as "failed to load".
-let _laOnlyMissing=false,_paOnlyMissing=false;
+let _wrOnlyMissing=false;
 function _missingSeg(on,label,n,fn){
   return `<div class="seg" style="margin:0 0 10px"><button class="${on?'':'on'}" onclick="${fn}(false)">All</button><button class="${on?'on':''}" onclick="${fn}(true)">${esc(label)} (${n})</button></div>`;
 }
-function setLaFilter(v){_laOnlyMissing=!!v;RENDER.loginActivity();}
-function setPaFilter(v){_paOnlyMissing=!!v;RENDER.pushActivity();}
-RENDER.loginActivity=async function(){
-  const users=await api('/accounts/users');
-  const never=u=>!(u.loginHistory&&u.loginHistory.length);
-  const churchAccts=users.filter(u=>u.role==='church');
-  const churchNotIn=churchAccts.filter(never);
-  const summary=churchAccts.length
-    ?`<p class="sub" style="margin:0 0 12px">${churchNotIn.length} of ${churchAccts.length} church logins haven't logged in yet</p>`
-    :'';
-  const row=({u,label})=>{
-    const history=u.loginHistory||[];
-    if(!history.length)return `<div class="la-row never"><div class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">Never logged in</span></div></div>`;
-    return `<details class="la-row"><summary class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">${esc(_relTime(history[0]))}</span></summary>
-        <div class="la-hist">${history.map(h=>esc(dtFmt(h))).join('<br>')}</div></details>`;
+function setWrFilter(v){_wrOnlyMissing=!!v;RENDER.whosReady();}
+/* L6.5 "Who's ready": one row per login. Pure, extracted BY NAME by scripts/l6-harness.js.
+   failedLoginHistory (L7.3) rides along on GET /accounts/users (SafeUser), admin only, so no
+   server change. Not ready = never signed in, or no phone receiving alerts. */
+function _readyState(u,devs){
+  const hist=u.loginHistory||[],failed=u.failedLoginHistory||[];
+  const alerts=_pushReached(devs);
+  const reasons=[];
+  if(!hist.length)reasons.push('never logged in');
+  if(!alerts)reasons.push('alerts off');
+  return {lastLogin:hist[0]||null,failed:failed.length,failedTimes:failed,alerts,reasons,ready:!reasons.length};
+}
+RENDER.whosReady=async function(){
+  const [users,dev]=await Promise.all([api('/accounts/users'),api('/push/devices',{noCache:true})]);
+  const by=(dev&&dev.byUser)||{};
+  const rows=_loginActivityOrder(users).map(r=>({...r,st:_readyState(r.u,by[r.u.id]||[])}));
+  const notReady=rows.filter(r=>!r.st.ready);
+  const seg=_missingSeg(_wrOnlyMissing,'Not ready',notReady.length,'setWrFilter');
+  const row=({label,st})=>{
+    const bits=[st.lastLogin?'logged in '+esc(dtFmt(st.lastLogin)):'never logged in',st.alerts?'alerts on':'alerts off'];
+    if(st.failed)bits.push(st.failed+' failed sign-in'+(st.failed===1?'':'s'));
+    const when=bits.join(' · ');
+    const cls=st.ready&&!st.failed?'':' never';
+    if(!st.failed)return `<div class="la-row${cls}"><div class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">${when}</span></div></div>`;
+    return `<details class="la-row${cls}"><summary class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when" style="color:var(--warn)">${when}</span></summary>
+      <div class="la-hist">Failed: ${st.failedTimes.map(h=>esc(dtFmt(h))).join(', ')}</div></details>`;
   };
-  const all=_loginActivityOrder(users);
-  const rows=_laOnlyMissing?all.filter(r=>never(r.u)):all;
-  const seg=_missingSeg(_laOnlyMissing,'Not logged in',all.filter(r=>never(r.u)).length,'setLaFilter');
-  const body=rows.length?rows.map(row).join('')
-    :emptyState('users',_laOnlyMissing?'Every account has logged in.':'No accounts yet.');
-  paint('loginActivity',`${summary}${seg}${body}`,'Login activity','Who has logged in, and when');
+  const shown=_wrOnlyMissing?notReady:rows;
+  const body=shown.length?shown.map(row).join(''):emptyState('users',_wrOnlyMissing?'Everyone is ready.':'No logins yet.');
+  paint('whosReady',`<p class="note-hint" style="margin:0 0 10px">Alerts on means Apple or Google accepted an alert for that login. Only urgent notices, incidents and check-in warnings are sent.</p>${seg}${body}`,'Who’s ready','Logins and alerts');
 };
 
-/* ===== NOTIFICATION DELIVERY ===== */
+/* ===== PUSH HELPERS (the Notification delivery screen became Who’s ready, L6.5) ===== */
 // Owner request 2026-09-22: which accounts' phones are actually getting alerts, and how many
 // phones each. Same order/labels/rows as Login activity (_loginActivityOrder). CURRENT STATE
 // ONLY — see summariseDevices() in push.service.ts for the two limits the note below states:
@@ -8563,60 +8566,6 @@ async function _pushLabelSync(force){
     try{localStorage.setItem(_PUSH_LABELLED_KEY,'1');if(r&&r.owner)localStorage.setItem(_PUSH_OWNER_KEY,r.owner);}catch(_){}
   }catch(_){}
 }
-RENDER.pushActivity=async function(){
-  const [users,dev]=await Promise.all([api('/accounts/users'),api('/push/devices',{noCache:true})]);
-  const by=(dev&&dev.byUser)||{};
-  const devsOf=u=>by[u.id]||[];
-  const churchAccts=users.filter(u=>u.role==='church');
-  const churchNot=churchAccts.filter(u=>!_pushReached(devsOf(u)));
-  const phoneTotal=users.reduce((n,u)=>n+devsOf(u).length,0);
-  const summary=`<p class="sub" style="margin:0 0 4px">${churchAccts.length?`${churchNot.length} of ${churchAccts.length} church logins have no phone receiving alerts yet · `:''}${phoneTotal} phone${phoneTotal===1?'':'s'} registered</p>
-    <p class="note-hint" style="margin:0 0 12px">Only urgent notices, high-priority incidents and check-in warnings are sent to phones. "Delivered" means Apple/Google accepted the alert — phones can't confirm it was seen. Phones that stop working are removed automatically.</p>`;
-  const plural=n=>n+' phone'+(n===1?'':'s');
-  // Account row → phones (one nested dropdown each) → that phone's delivery history. A phone
-  // with no deliveries yet is a plain line: nothing to open, so no dead chevron.
-  /* Naming a phone, best first (2026-09-23):
-       1. the leader's own initials — the only thing that separates four leaders sharing one
-          church login, and already on their device, so nothing is ever prompted for;
-       2. the ACCOUNT HOLDER'S first name, for leadership logins (admin/director/zone leader/
-          first aid). Those are one person each and never set initials, so the account itself
-          names the phone. ⚠ Not used for a church login: its holder name is the CHURCH, which
-          is already the row heading and would name all four leaders' phones identically;
-       3. the phone type alone.
-     Two phones on ONE leadership account still read alike — only the added date and history
-     separate them. Said plainly to the owner rather than papered over. */
-  const devLine=(d,fallbackName)=>{
-    const named=d.initials||fallbackName||'';
-    const who=named?`${esc(named)} · ${esc(d.device||'phone')}`:esc(d.device||'Unknown device');
-    const bits=[`<b>${who}</b>`,'added '+esc(dtFmt(d.addedAt)),
-      d.lastSuccessAt?'last delivered '+esc(_relTime(d.lastSuccessAt)):'not yet delivered'];
-    if(d.failureCount)bits.push(`<b>${d.failureCount} failed in a row</b>`);
-    const line=bits.join(' · ');
-    const h=d.history||[];
-    if(!h.length)return `<div class="la-devline">${line}</div>`;
-    return `<details class="la-dev"><summary class="la-devline">${line}</summary>
-        <div class="la-devhist">${h.map(t=>esc(dtFmt(t))).join('<br>')}</div></details>`;
-  };
-  const row=({u,label,leader})=>{
-    const devs=devsOf(u);
-    // Leadership only — see devLine. Falls back to the username when the account has no first
-    // name recorded, which still beats a bare "iPhone".
-    const fallbackName=leader?((u.firstName||'').trim()||u.username):'';
-    if(!devs.length)return `<div class="la-row never"><div class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">No phones</span></div></div>`;
-    const last=_pushLastSuccess(devs);
-    const failing=devs.some(d=>d.failureCount>0);
-    const when=`${plural(devs.length)} · ${last?'delivered '+_relTime(last):'not yet delivered'}${failing?' · ⚠':''}`;
-    return `<details class="la-row"><summary class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">${esc(when)}</span></summary>
-        <div class="la-devs">${devs.map(d=>devLine(d,fallbackName)).join('')}</div></details>`;
-  };
-  const all=_loginActivityOrder(users);
-  const missing=r=>!_pushReached(devsOf(r.u));
-  const rows=_paOnlyMissing?all.filter(missing):all;
-  const seg=_missingSeg(_paOnlyMissing,'Not receiving',all.filter(missing).length,'setPaFilter');
-  const body=rows.length?rows.map(row).join('')
-    :emptyState('bell',_paOnlyMissing?'Every account has a phone receiving alerts.':'No accounts yet.');
-  paint('pushActivity',`${summary}${seg}${body}`,'Notification delivery','Which accounts’ phones are getting alerts');
-};
 function aRoleChange(){
   const r=document.getElementById('aR').value;
   const zw=document.getElementById('aZoneWrap');if(zw)zw.style.display=r==='zoneLeader'?'block':'none';
@@ -8652,7 +8601,8 @@ function editLeaderName(id){const u=_findUser(id);
     ${u.role==='zoneLeader'?'<label>Zone</label>'+zoneSel('enZ',u.zone):''}
     <label>Status</label><select id="enS"><option value="active"${u.status!=='inactive'?' selected':''}>Active</option><option value="inactive"${u.status==='inactive'?' selected':''}>Inactive</option></select>
     <button class="btn" style="margin-top:10px" onclick="saveLeaderName('${id}','${u.role}')">Save</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);}
+    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>
+    ${id===window._origAdminId?'':`<button class="btn outred" style="margin-top:14px" onclick="closeModal();delAcct('${id}')">${icSm('trash')} Delete this account</button>`}`);}
 async function saveLeaderName(id,role){const nm=val('enName').trim();const sp=nm.indexOf(' ');
   // Bug-8: keep an empty last name for a one-word account name (no duplicated surname).
   const firstName=sp>0?nm.slice(0,sp):nm;const lastName=sp>0?nm.slice(sp+1).trim():'';
@@ -8679,7 +8629,8 @@ function editChurchName(id){const c=_findChurch(id);
       :'<p class="note-hint" style="margin:6px 0 0">No login account for this church yet.</p>'}
     <label>Zone ${helpTip('Changing zone here does not move students already imported for this church — they keep their current zone until you re-upload the registration CSV. Both gender logins move together.')}</label>${zoneSel('ecnZone',c.zone)}
     <button class="btn" style="margin-top:10px" onclick="saveChurchName('${id}')">Save</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
+    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>
+    <button class="btn outred" style="margin-top:14px" onclick="closeModal();delChurch('${id}')">${icSm('trash')} Delete church and both logins</button>`);
   const inp=document.getElementById('ecnUser');
   if(inp){const draw=()=>{const p=document.getElementById('ecnPrev');
       if(p)p.textContent='b-'+(inp.value.trim()||'…')+'  ·  g-'+(inp.value.trim()||'…');};
@@ -8720,15 +8671,41 @@ async function delChurch(id){
   // A refusal names the church and the count, too long for a toast: keep it up until read.
   try{await api("/accounts/churches/"+id,{method:"DELETE"});toast("Church deleted");await _rAccts();}
   catch(e){modal(`<h3>Not deleted</h3><p class="sub" style="margin:4px 0 10px">${esc(e.message)}</p><button class="btn" onclick="closeModal()">OK</button>`);}}
-async function addChurch(){if(!val('ncName')||!val('ncUser')){toast('Enter church name + login username');return;}
-  const username=val('ncUser');
-  if(!/^[A-Za-z0-9._-]{2,40}$/.test(username)){toast('Username: letters, numbers, . _ - only (min 2 chars)');return;}
-  const name=val('ncName');
-  // Feature 2: the church gets TWO gender-scoped logins (b-/g-) derived from this username; the
-  // typed password is not used — each account is given a memorable password. Use "Randomise &
-  // export passwords" to retrieve them.
-  const body={churchName:name,zone:sel('ncZone'),accountUsername:username};
-  try{await api('/accounts/churches',{method:'POST',body});toast('Church created — boys/girls logins added. Use the “All login passwords” card to get their passwords.');await _rAccts();}catch(e){toast(e.message,{error:1});}}
+async function addChurch(){
+  const name=val('ncName'),username=val('ncUser');
+  if(!name||!username){toast('Enter the church name and username base');return;}
+  if(!/^[A-Za-z0-9._-]{2,40}$/.test(username)){toast('Username base: letters, numbers, . _ - only (min 2 chars)');return;}
+  let res;
+  try{res=await api('/accounts/churches',{method:'POST',body:{churchName:name,zone:sel('ncZone'),accountUsername:username}});}
+  catch(e){toast(e.message,{error:1});return;}
+  // The response is the only copy of the two passwords: show them before anything else can fail.
+  _showNewLogins([res]);
+  try{await _rAccts();}catch(_){}
+}
+const _NEW_LOGINS_HINT='Each church gets two logins: <b>b-base</b> for boys leaders and <b>g-base</b> for girls leaders. Their passwords show once, after Create.';
+/* L6.1 (DR-B2, DR-B3, DR-Q8): the new b-/g- logins, shown once. A password lives only in this
+   sheet's DOM and in its Send button's closure: modal(...,{wipe:1}) empties the sheet on close,
+   so nothing outlives it. Never put one in an attribute, a toast, a log or storage.
+   made: [{church:{name}, credentials:[{username,gender,password}]}] (POST /accounts/churches). */
+function _showNewLogins(made){
+  const one=made.length===1;
+  const rows=[];
+  made.forEach(m=>(m.credentials||[]).forEach(c=>rows.push({church:m.church.name,who:c.gender==='male'?'Boys leaders':'Girls leaders',c})));
+  modal(`<h3>${one?esc(made[0].church.name)+' is ready':made.length+' churches are ready'}</h3>
+    <p class="sub" style="margin:2px 0 10px">Give each leader their login. This is the only time the passwords are shown here.</p>
+    ${rows.map((r,i)=>`<div class="card" style="margin:0 0 8px;padding:10px">
+      <div class="lbl" style="margin-top:0">${esc(r.who)}${one?'':' · '+esc(r.church)}</div>
+      <div>Username <b>${esc(r.c.username)}</b></div><div>Password <b>${esc(r.c.password)}</b></div>
+      <button type="button" class="btn ghost sm" style="margin-top:8px" data-nl="${i}">Send</button></div>`).join('')}
+    <button class="btn" onclick="closeModal()">Done</button>`,{wipe:1});
+  document.querySelectorAll('#sheet [data-nl]').forEach(b=>{const r=rows[+b.dataset.nl];b.onclick=()=>_sendLogin(r);});
+}
+// The phone share sheet (SMS or email in one tap). No Copy (LT-Q3). No share sheet: email.
+function _sendLogin(r){
+  const text=r.church+', '+r.who.toLowerCase()+'.\nUsername: '+r.c.username+'\nPassword: '+r.c.password+'\nSign in at '+location.origin;
+  if(navigator.share)navigator.share({text}).catch(()=>{});
+  else location.href='mailto:?body='+encodeURIComponent(text);
+}
 /* 2026-09-14: the OPTIONAL third per-church login (username "all-<slug>") that sees both
    genders — additive to, and independent of, the church's existing b-/g- logins. This is the
    only place its password is ever shown outright (there is no bulk CSV for a single ad-hoc
@@ -8739,10 +8716,9 @@ async function addDualLogin(churchId){
   catch(e){toast(e.message||'Could not create dual-gender login');return;}
   await _rAccts();
   modal(`<h3>Dual-gender login created</h3>
-    <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now — the “All login passwords” card will regenerate it later, but this is the only time it's shown here.</p>
-    <label>Username</label><input class="fld" value="${esc(res.credential.username)}" readonly onclick="this.select()">
-    <label>Password</label><input class="fld" value="${esc(res.credential.password)}" readonly onclick="this.select()">
-    <button class="btn" style="margin-top:10px" onclick="closeModal()">Done</button>`);
+    <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now — the “Start of season: new passwords for everyone” card will regenerate it later, but this is the only time it's shown here.</p>
+    <div>Username <b>${esc(res.credential.username)}</b></div><div>Password <b>${esc(res.credential.password)}</b></div>
+    <button class="btn" style="margin-top:10px" onclick="closeModal()">Done</button>`,{wipe:1});
 }
 /* Feature 6: re-randomise EVERY church login's password and download the list as a CSV
    (username, church, gender, password). Also creates any missing b-/g- account and retires the
@@ -9036,8 +9012,6 @@ async function delFaqAt(id){if(!await confirmSheet({title:'Delete?',confirmLabel
 async function addFaqAt(){if(!val('fqNewQ')||!val('fqNewA')){toast('Enter question + answer');return;}try{await api('/faq',{method:'POST',body:{question:val('fqNewQ'),answer:val('fqNewA'),order:99}});toast('Added');await _rFaqEdit();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== ADMIN SETTINGS ===== */
-/* ===== RECORDS & EXPORT (redirects to adminData) ===== */
-RENDER.adminRecords=function(){go('adminData');};
 /* Compliance downloads are named with the camp YEAR + export DATE so a folder of them stays
    sorted and self-documenting, e.g. youth-camp-2026-audit-workbook-2026-07-02.xlsx. */
 function _exportName(base,ext){
@@ -9067,12 +9041,12 @@ RENDER.adminCloseOut=async function(){
   try{const s=await api('/settings');if(s&&s.defaultsSavedAt)defaultsSaved=dtFmt(s.defaultsSavedAt);}catch(e){}
   const defItem=defaultsSaved
     ? `<div class="kv" style="background:var(--consent-ok-bg);border:1px solid #a7f3d0;border-radius:10px;padding:9px 11px;margin-bottom:12px"><span class="k" style="color:#065f46">${icSm('check')} Defaults saved</span><span class="v" style="color:#065f46">${esc(defaultsSaved)}</span></div>`
-    : `<div class="warnbox" style="margin-bottom:12px">${icSm('alert')} <b>Defaults not saved yet.</b> Run <b>Save Defaults</b> on the Data screen before rolling over — the rollover restores from that baseline. <button class="btn alt sm" style="margin-top:6px" onclick="go('adminData')">Go to Data</button></div>`;
+    : `<div class="warnbox" style="margin-bottom:12px">${icSm('alert')} <b>Defaults not saved yet.</b> Run <b>Save defaults</b> on the Data screen before rolling over — the rollover restores from that baseline. <button class="btn alt sm" style="margin-top:6px" onclick="go('adminData')">Go to Data</button></div>`;
   paint('adminCloseOut',`
     <div style="padding:12px 0 4px"><button class="btn ghost sm" onclick="_leaveForm(()=>go('adminData'))">${icSm('arrowl')} Back</button></div>
     <div class="card">
       <div class="lbl" style="margin-top:0">Close-out checklist</div>
-      <div class="note-hint" style="text-align:left;margin:-2px 0 12px">Before you roll over: make sure you've run <b>Save Defaults</b> (on the Data screen) at least once this setup — the rollover restores your churches, accounts &amp; content from that baseline. If you haven't, it'll stop and send you there (nothing is purged).</div>
+      <div class="note-hint" style="text-align:left;margin:-2px 0 12px">Before you roll over: make sure you've run <b>Save defaults</b> (on the Data screen) at least once this setup — the rollover restores your churches, accounts &amp; content from that baseline. If you haven't, it'll stop and send you there (nothing is purged).</div>
       ${defItem}
       <div style="margin-bottom:14px">
         <label class="checkbox-label" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
@@ -9109,12 +9083,12 @@ async function doNewYear(){
       // is dismissed. Copy them now and share securely.
       pwHtml='<div class="card" style="background:var(--consent-ok-bg);border:1px solid #86efac"><div class="lbl" style="margin-top:0;color:#166534">Temp passwords for restored accounts</div>'+
         temps.map(t=>`<div class="kv"><span class="k">${esc(t.username)}</span><span class="v" style="font-family:monospace">${esc(t.tempPassword)}</span></div>`).join('')+
-        '<p class="note-hint" style="color:#166534">Copy these now and share securely. They are also retained for your next compliance export (a "Temp Passwords" tab, included once then cleared). Leaders use them to sign in, then set their own password.</p></div>';
+        '<p class="note-hint" style="color:#166534">Copy these now and share securely. They are also retained for your next compliance export (a "Temp Passwords" tab, included once then cleared). Leaders use them to sign in.</p></div>';
     }
     modal(`<h3>Year ${esc(String(s.year||year))} — rolled over</h3>
       <p>Camp data purged. Baseline restored. Mode set to pre-camp.</p>
       ${pwHtml}
-      <button class="btn" style="margin-top:12px" onclick="closeModal();RENDER.admin()">Done</button>`);
+      <button class="btn" style="margin-top:12px" onclick="closeModal();RENDER.admin()">Done</button>`,{wipe:1});
   }catch(e){
     // S1 (Phase 6): newYear throws "No defaults snapshot saved…" if Save Defaults was never run.
     // Surface it as an actionable modal that routes to Save Defaults (mirrors adminReset's
@@ -9122,8 +9096,8 @@ async function doNewYear(){
     // purged on this error path (the snapshot check runs before any delete).
     if(e.message&&e.message.toLowerCase().includes('snapshot')){
       modal(`<h3>Save your setup first</h3>
-        <p class="sub" style="margin:8px 0 14px">This rollover restores your churches, accounts, accommodation, FAQ, schedule &amp; devotionals from a saved baseline — but you haven't saved one yet. Nothing was changed. Go to <b>Data Export/Reset → Save Defaults</b>, then come back and roll over.</p>
-        <button class="btn" onclick="closeModal();go('adminData')">Go to Data &amp; Save Defaults ${icSm('arrowr')}</button>
+        <p class="sub" style="margin:8px 0 14px">This rollover restores your churches, accounts, accommodation, FAQ, schedule &amp; devotionals from a saved baseline — but you haven't saved one yet. Nothing was changed. Go to <b>Data Export/Reset → Save defaults</b>, then come back and roll over.</p>
+        <button class="btn" onclick="closeModal();go('adminData')">Go to Data &amp; Save defaults ${icSm('arrowr')}</button>
         <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
     }else if(e.message&&e.message.toLowerCase().includes('export')){
       // Gate A UX 4: the user is already on the close-out page; point at Step 1's Download button.
@@ -9136,7 +9110,7 @@ async function doNewYear(){
 function _addDays(dateStr,n){const d=new Date(dateStr+'T12:00:00Z');if(isNaN(d))return'';d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 function _datesBetween(start,end){const out=[];if(!start)return out;const s=new Date(start+'T12:00:00Z');let e=end?new Date(end+'T12:00:00Z'):s;if(isNaN(s)||isNaN(e)||e<s)return start&&!isNaN(s)?[start]:[];let cur=new Date(s);let guard=0;while(cur<=e&&guard++<60){out.push(cur.toISOString().slice(0,10));cur.setUTCDate(cur.getUTCDate()+1);}return out;}
 RENDER.adminSettings=async function(){
-  const s=SETTINGS||await api('/settings');
+  const s=await api('/settings',{noCache:true});window._stUpdatedAt=s&&s.updatedAt; // L6.6: the version this form was loaded from
   // Item 4: a flat, grouped settings page (collapsible sections, done-state ticks) instead of a
   // forced wizard flow. Every input still lives in the DOM (inside <details>), so the single
   // Save button at the bottom writes them all in one PATCH exactly as before. Notices are NO
@@ -9214,7 +9188,7 @@ RENDER.adminSettings=async function(){
     </details>
     <details class="setg"><summary>${icSm('dollar')} Ticket prices <span class="sub">(optional)</span></summary>
       <div class="card">
-        <p class="note-hint" style="text-align:left"><b>You usually do not need these.</b> Since 2026-08-02 the budget reads each ticket type's price straight from its invoices — see the <b>Ticket prices</b> card on <b>Budget &amp; Costings</b> for what it has learned, including a separate figure for an early-bird and a standard ticket. These two fields are only a <b>fallback</b>, for a ticket type that nobody has an invoice for (e.g. one whose every holder paid in person). The Budget screen tells you if that ever happens. Neither field changes any student's recorded cost.</p>
+        <p class="note-hint" style="text-align:left">Leave blank. Used only for a ticket type nobody has an invoice for.</p>
         <div class="two-col">
           <div><label>Tent ticket ($)</label><input class="fld" id="stTentPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${s.tentPrice==null?'':esc(String(s.tentPrice))}"></div>
           <div><label>Classroom ticket ($)</label><input class="fld" id="stClassroomPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${s.classroomPrice==null?'':esc(String(s.classroomPrice))}"></div>
@@ -9468,13 +9442,18 @@ async function saveSettings(){
       if(v==null||String(v).trim()==='')return null;
       const n=Number(v);return isFinite(n)&&n>=0?n:null;};
     const tentPrice=_price('stTentPrice'),classroomPrice=_price('stClassroomPrice');
-    await api('/settings',{method:'PATCH',body:{campName:val('stName'),year:Number(val('stYear'))||new Date().getFullYear(),startDate:val('stStart'),endDate:val('stEnd'),timezone:'Australia/Brisbane',checkInDays:days,churchLoginLocked:churchLock,zoneLeaderLoginLocked:zoneLock,churchCheckinTimeRestricted:churchCheckinRestrict,checkinSwitchoverTime:switchover,checkinPhaseOverride:phaseOverride,checkinWindowAmStart:amStart,checkinWindowAmEnd:amEnd,checkinWindowPmStart:pmStart,checkinWindowPmEnd:pmEnd,tentPrice:tentPrice,classroomPrice:classroomPrice}});
-    SETTINGS=await api('/settings',{noCache:true});SESSIONS=[];SEL_SESSION=null;SCHED_DAY=null;DEVO_DAY=null;
+    await api('/settings',{method:'PATCH',body:{expectedUpdatedAt:window._stUpdatedAt,campName:val('stName'),year:Number(val('stYear'))||new Date().getFullYear(),startDate:val('stStart'),endDate:val('stEnd'),timezone:'Australia/Brisbane',checkInDays:days,churchLoginLocked:churchLock,zoneLeaderLoginLocked:zoneLock,churchCheckinTimeRestricted:churchCheckinRestrict,checkinSwitchoverTime:switchover,checkinPhaseOverride:phaseOverride,checkinWindowAmStart:amStart,checkinWindowAmEnd:amEnd,checkinWindowPmStart:pmStart,checkinWindowPmEnd:pmEnd,tentPrice:tentPrice,classroomPrice:classroomPrice}});
+    SETTINGS=await api('/settings',{noCache:true});window._stUpdatedAt=SETTINGS.updatedAt;SESSIONS=[];SEL_SESSION=null;SCHED_DAY=null;DEVO_DAY=null;
     // The phase override / switchover time just changed under us — re-label the Check-in tab
     // for THIS session immediately (other sessions pick it up on their next home visit).
     _syncNavPhase();
     toast('Settings saved');
-  }catch(e){toast(e.message,{error:1});}
+  }catch(e){_settingsFail(e);}
+}
+// L6.6: a stale-tab 409 gets a Reload button (refetch + new version + re-render); typing is dropped only by that choice.
+function _settingsFail(e){
+  if(e&&e.code==='SETTINGS_STALE')toast(e.message,{error:1,action:{label:'Reload',fn:async()=>{try{const s=await api('/settings',{noCache:true});window._stUpdatedAt=s&&s.updatedAt;go('adminSettings');}catch(x){toast(x.message,{error:1});}}}});
+  else toast(e.message,{error:1});
 }
 
 /* ===== MULTI-FILE IMPORT (auto-detect Form / Ticket List / Invoice) =====
@@ -9758,29 +9737,30 @@ RENDER.adminData=async function(){
     <div class="lbl" style="margin-top:0">Compliance Export</div>
     <div class="kv"><span class="k">Last exported</span><span class="v">${esc(exported)}</span></div>
     ${tempBanner}
-    <p class="note-hint" style="text-align:left">Download the full audit workbook (xlsx). It includes: Summary, Attendees, Sign-in &amp; Sign-out Log, Daily Check-in Log, Notes &amp; Testimonies, First-Aid Records, Incidents, and Temp Passwords (if applicable).</p>
-    <button class="btn" style="width:100%;margin-top:8px" onclick="downloadAuditExport()">${icSm('download')} Download audit workbook (.xlsx)</button>
+    <p class="note-hint" style="text-align:left">Everything camp recorded, in one file. Needed before any wipe.</p>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="downloadAuditExport()">${icSm('download')} Download audit workbook</button>
   </div>`;
   // Item 25 (2026-07-28): the standalone "Sign-in/out log (.csv)" button is gone — that data is
   // already a sheet in the workbook above, so the second button was a redundant partial export.
   // The backend route (`/export/signin-out`) is left in place; nothing in the UI calls it now.
-  const closeOutCard=isAdmin?`<div class="card" style="border:1px solid #fbbf24">
-    <div class="lbl" style="margin-top:0;color:#92400e">Close-out camp</div>
-    <p class="note-hint" style="text-align:left;color:#92400e">Complete all 3 steps before rolling over to a new year.</p>
+  const closeOutCard=isAdmin?`<div class="card">
+    <div class="lbl" style="margin-top:0">Close-out camp</div>
+    <p class="note-hint" style="text-align:left">Do all 3 steps before rolling over to a new year.</p>
     <div id="closeoutSteps"></div>
-    <button class="btn" onclick="go('adminCloseOut')">Start close-out ${icSm('arrowr')}</button>
+    <button class="btn ghost" onclick="go('adminCloseOut')">Start close-out ${icSm('arrowr')}</button>
   </div>`:'';
-  const saveDefaultsCard=isAdmin?`<div class="card"><div class="h3" style="margin-top:0">Save Defaults</div>
+  const saveDefaultsCard=isAdmin?`<div class="card"><div class="h3" style="margin-top:0">Save defaults</div>
       <div class="kv"><span class="k">Last saved</span><span class="v">${esc(defaultsSaved)}</span></div>
-      <button class="btn" style="margin-top:8px" onclick="adminSaveDefaults()">Save Defaults</button>
-      <p class="note-hint" style="text-align:left">Snapshots the current churches, accounts, accommodation, FAQ, schedule &amp; devotionals as the reusable baseline. Run this once camp is fully configured. The end-of-camp purge &amp; restore is the separate <b>Close-Out Camp</b> step below.</p></div>`:'';
+      <button class="btn ghost" style="margin-top:8px" onclick="adminSaveDefaults()">Save defaults</button>
+      <p class="note-hint" style="text-align:left">Keeps churches, accounts, rooms, FAQ, schedule and devotionals as next year's start.</p></div>`:'';
   // "Factory reset" is now "Data reset". Two clearing tools, least → most destructive:
   // reset logs, then full reset. (The third, "clear all notifications", was removed 2026-07-29.)
-  const dataResetCard=isAdmin?`<div class="card"><div class="h3" style="margin-top:0">Data reset</div>
-      <button class="btn red" onclick="adminResetLogs()">Reset logs</button>
-      <p class="note-hint" style="text-align:left">Clears everything the compliance workbook exports — check-ins, sign-in/out history, notes &amp; testimonies, first-aid records and incidents — and returns everyone to “not signed in”. Registrations, churches, accounts and setup are kept.</p>
-      <button class="btn red" style="margin-top:12px" onclick="adminReset()">Full reset (wipe to bare)</button>
-      <p class="note-hint" style="text-align:left">Deletes ALL data and every non-admin account, keeping only this admin account &amp; the camp settings. No restore. Signs you out.</p></div>`:'';
+  const dataResetCard=isAdmin?`<details class="setg"><summary>${icSm('alert')} Danger zone</summary><div style="padding:0 16px 14px">
+      <button class="btn outred" onclick="adminResetLogs()">Reset logs</button>
+      <p class="note-hint" style="text-align:left">Clears check-ins, sign-ins, notes, first-aid records and incidents. People, churches, logins and setup stay.</p>
+      <button class="btn outred" style="margin-top:12px" onclick="adminReset()">Full reset</button>
+      <p class="note-hint" style="text-align:left">Deletes everything except admin logins and the camp settings. Signs you out.</p>
+      <p class="note-hint" style="text-align:left">Both need a fresh audit export and the typed phrase.</p></div></details>`:'';
   // Item B (2026-07-28): a route to Budget & Costings from here (admin + director both hold
   // `budget:manage`, and this screen is a director's main landing point for records).
   const budgetCard=`<div class="card tap" onclick="go('budget')"><div class="rowsb"><div><div style="font-weight:600">Budget &amp; Costings</div><div class="sub">Registration fee totals by church, with discount-code breakdown</div></div><span class="pill info">View ›</span></div></div>`;
@@ -9828,7 +9808,7 @@ RENDER.adminData=async function(){
   // 5. Close-Out, 6. Data reset. The two image exports sit with the other export tools.
   paint('adminData',
     `${dataTableCard}${budgetCard}${regListsCard}${checkinStatusCard}${saveDefaultsCard}${complianceCard}${closeOutCard}${dataResetCard}`,
-    'Data Export/Reset','Export & reset');
+    isAdmin?'Data Export/Reset':'Records & Export','Export & reset');
   _loadRegListChurches();
 };
 
@@ -11218,13 +11198,6 @@ async function adminSaveDefaults(){if(!await confirmSheet({title:'Save the curre
   // Backend returns {ok:true} (no counts). Drop the cached /settings so the "Last saved"
   // stamp on the Data screen + close-out checklist reflects this save immediately.
   try{await api('/admin/defaults',{method:'POST'});Cache.del('/settings');toast('Baseline saved');if(_navId==='adminData')RENDER.adminData();}catch(e){toast(e.message,{error:1});}}
-function adminNewYear(){
-  // Route through the guided close-out flow which enforces export + confirmWipe.
-  modal(`<h3>New year rollover</h3>
-    <p class="sub" style="margin:8px 0 14px">For data safety, rollovers must go through the guided close-out flow in Records &amp; Export. It ensures you download the audit workbook before any data is purged.</p>
-    <button class="btn" onclick="closeModal();go('adminRecords')">Go to Records &amp; Export ${icSm('arrowr')}</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
-}
 /* Typed destructive confirmations (2026-07-28).
    The backend still requires the phrase EXACTLY (`CONFIRM_WIPE_STRING` in admin.service.ts is a
    protocol constant, not user input), but what the admin TYPES is now compared
@@ -11234,8 +11207,10 @@ function adminNewYear(){
 const _CONFIRM_PHRASE='I understand this cannot be undone';
 const _confirmPhraseOk=v=>String(v||'').trim().toLowerCase()===_CONFIRM_PHRASE.toLowerCase();
 function adminReset(){
-  modal(`<h3>FULL RESET — wipe to bare</h3>
-    <p class="sub" style="margin:8px 0 14px">This permanently deletes EVERY church, EVERY login account (except this admin), and ALL registrants, students, notes, incidents, notifications, and the saved setup scaffold (accommodation, FAQ, schedule, devotionals). Only this admin account and the camp settings remain.<br><br>This is NOT the year rollover (that keeps your churches &amp; scaffold). It cannot be undone, and you will be signed out immediately.</p>
+  modal(`<h3>Full reset</h3>
+    <p class="sub" style="margin:8px 0 6px">Deletes every church, every login except admin logins, and all people, notes, incidents, notices and saved setup. Admin logins and the camp settings stay. You are signed out. This cannot be undone.</p>
+    <p class="sub" style="margin:0 0 6px">Accommodation overrides, refunds and cancellations are kept and put back when you import the registrations again. New Year starts clean and does not keep them.</p>
+    <p class="sub" style="margin:0 0 14px">Needs an audit export newer than the latest check-in, sign-in or sign-out, note, first-aid record or incident.</p>
     <label>Type: ${esc(_CONFIRM_PHRASE)}</label>
     <input class="fld" id="resetConfirmText" oninput="onResetConfirmChange()" placeholder="${esc(_CONFIRM_PHRASE)}" autocomplete="off" autocapitalize="none">
     <button class="btn red" id="resetConfirmBtn" disabled style="margin-top:10px" onclick="_adminResetConfirmed()">Confirm full reset</button>
@@ -11249,7 +11224,7 @@ function _exportFirstModal(what){
   // Gate A UX 4: name the screen the way this role's tile does (admin sees "Data Export/Reset").
   const where=ACTOR&&ACTOR.role==='admin'?'Data Export/Reset':'Records &amp; Export';
   modal(`<h3>Export required first</h3>
-    <p class="sub" style="margin:8px 0 14px">No audit export since the last wipe. Download the audit workbook first in ${where}, then retry the ${esc(what)}.</p>
+    <p class="sub" style="margin:8px 0 14px">There is no audit export newer than the latest check-in, sign event, note, first-aid record or incident. Download the audit workbook in ${where}, then retry the ${esc(what)}.</p>
     <button class="btn" onclick="closeModal();go('adminData')">Go to ${where} ${icSm('arrowr')}</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
 }
@@ -11269,7 +11244,8 @@ async function _adminResetConfirmed(){
    Same typed confirmation as a full reset (owner's request). */
 function adminResetLogs(){
   modal(`<h3>Reset logs</h3>
-    <p class="sub" style="margin:8px 0 14px">Clears everything the compliance workbook exports: every check-in, every sign-in/sign-out, all notes &amp; testimonies, all first-aid records and all incidents. Everyone returns to <b>not signed in</b>.<br><br><b>Kept:</b> registrations, churches, accounts, accommodation, schedule, devotionals, FAQ and camp settings. Notifications are cleared separately (button above). This cannot be undone.</p>
+    <p class="sub" style="margin:8px 0 6px">Clears every check-in, sign-in and sign-out, all notes, first-aid records and incidents. Everyone goes back to <b>not signed in</b>. Registrations, churches, logins and setup stay. This cannot be undone.</p>
+    <p class="sub" style="margin:0 0 14px">Needs an audit export newer than the latest check-in, sign-in or sign-out, note, first-aid record or incident.</p>
     <label>Type: ${esc(_CONFIRM_PHRASE)}</label>
     <input class="fld" id="rlConfirmText" oninput="onResetLogsConfirmChange()" placeholder="${esc(_CONFIRM_PHRASE)}" autocomplete="off" autocapitalize="none">
     <button class="btn red" id="rlConfirmBtn" disabled style="margin-top:10px" onclick="_adminResetLogsConfirmed()">Confirm reset logs</button>
@@ -11396,10 +11372,10 @@ async function _renderImportPreview(){
       <div style="font-weight:700;margin-bottom:6px">${esc(n)}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <div style="flex:1;min-width:130px"><label style="font-size:var(--t-micro)">Zone</label>${zoneSel('pzZone_'+i)}</div>
-        <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Username</label><input class="fld" id="pzUser_${i}" value="${esc(autoUser(n))}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
-        <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Password (min 6)</label><input class="fld" id="pzPass_${i}" placeholder="min 6 chars"></div>
+        <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Username base</label><input class="fld" id="pzUser_${i}" value="${esc(autoUser(n))}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
       </div></div>`).join('');
-    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file — set zone, username &amp; password to create them first:</div>
+    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file. Set the zone and username base, then create them.</div>
+      <p class="note-hint" style="margin:0 0 8px">${_NEW_LOGINS_HINT}</p>
       ${rows}
       <button class="btn" onclick="_createPhantomChurches(${esc(JSON.stringify(phantoms))})">Create ${phantoms.length} church${phantoms.length===1?'':'es'} ${icSm('arrowr')}</button>`;
   }
@@ -11418,20 +11394,19 @@ async function _renderImportPreview(){
 }
 async function _createPhantomChurches(names){
   const btn=event&&(event.currentTarget||event.target);
-  if(btn){btn.disabled=true;btn.textContent='Creating…';}
   const autoUser=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'church';
+  const users=names.map((n,i)=>(document.getElementById('pzUser_'+i)?.value||'').trim()||autoUser(n));
+  const bad=users.findIndex(u=>!/^[A-Za-z0-9._-]{2,40}$/.test(u));
+  if(bad>=0){toast('Username base for "'+names[bad]+'": letters, numbers, . _ - only (min 2 chars)');return;}
+  if(btn){btn.disabled=true;btn.textContent='Creating…';}
+  const made=[];let err='';
   for(let i=0;i<names.length;i++){
-    const name=names[i];
-    const zone=sel('pzZone_'+i)||'Yellow';
-    const username=(document.getElementById('pzUser_'+i)?.value||'').trim()||autoUser(name);
-    const pass=(document.getElementById('pzPass_'+i)?.value||'').trim();
-    if(pass.length<6){toast('Password for "'+name+'" must be 6+ chars');if(btn){btn.disabled=false;btn.textContent='Retry';}return;}
-    if(!/^[A-Za-z0-9._-]{2,40}$/.test(username)){toast('Username for "'+name+'" is invalid — use letters, numbers, . _ - only (min 2 chars)');if(btn){btn.disabled=false;btn.textContent='Retry';}return;}
-    try{await api('/accounts/churches',{method:'POST',body:{churchName:name,zone,accountFirstName:name,accountLastName:'Team',accountUsername:username,accountPassword:pass}});}
-    catch(e){toast('Failed to create "'+name+'": '+(e.message||'error'));if(btn){btn.disabled=false;btn.textContent='Retry';}return;}
+    try{made.push(await api('/accounts/churches',{method:'POST',body:{churchName:names[i],zone:sel('pzZone_'+i)||'Yellow',accountUsername:users[i]}}));}
+    catch(e){err='Failed to create "'+names[i]+'": '+(e.message||'error');break;}
   }
-  toast(names.length+' church'+(names.length===1?'':'es')+' created');
-  _renderImportPreview(); // re-dry-run: the Form file no longer reports these as phantom
+  // Each response is the only copy of its passwords: show what was made even if a later one failed.
+  if(made.length){_showNewLogins(made);_renderImportPreview();} // re-dry-run: made churches are no longer phantom
+  if(err){toast(err,{error:1});if(btn&&!made.length){btn.disabled=false;btn.textContent='Retry';}}
 }
 async function _confirmImport(){
   if(!_importBatch||!_importBatch.length){toast('No import pending');return;}
@@ -11466,17 +11441,17 @@ function _clearImport(){_importBatch=null;_importPendingParsed=null;const fi=doc
 // then family-facing info (FAQ/contacts). Each step auto-detects "done" for the green tick,
 // and carries a short plain-language tip (rendered as a helpTip bubble in the checklist).
 const WIZARD_STEPS=[
-  {key:'settings',label:'Camp settings',icon:'gear',screen:'adminSettings',summary:'Camp settings — dates, name and check-in switchover.',check:()=>!!(SETTINGS&&SETTINGS.campName&&SETTINGS.startDate)},
-  {key:'churches',label:'Churches',icon:'users',screen:'adminAccounts',summary:'Churches — added automatically from your registration upload, or add one by hand.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).length>0;}catch(e){return false;}}},
-  {key:'accounts',label:'Accounts',icon:'users',screen:'adminAccounts',summary:'Accounts — login accounts for church leaders, zone leaders and directors.',check:async()=>{try{const u=await api('/accounts/users');return(u||[]).filter(x=>x.role!=='admin').length>0;}catch(e){return false;}}},
+  {key:'settings',label:'Camp settings',icon:'gear',screen:'adminSettings',summary:'Name, dates and the check-in switchover.',check:()=>!!(SETTINGS&&SETTINGS.campName&&SETTINGS.startDate)},
+  {key:'churches',label:'Churches',icon:'users',screen:'adminAccounts',summary:'Add each church, or let the registration import add them.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).length>0;}catch(e){return false;}}},
+  {key:'accounts',label:'Accounts',icon:'users',screen:'adminAccounts',summary:'Logins for zone leaders, directors and the rest.',check:async()=>{try{const u=await api('/accounts/users');return(u||[]).filter(x=>x.role!=='admin').length>0;}catch(e){return false;}}},
   // Item 5a: sits between Accounts and Accommodation rooms — a camp usually imports its
   // registration export right after accounts exist, before setting up rooms/allocation.
-  {key:'import',label:'Import registrations',icon:'upload',screen:'import',summary:'Import registrations — upload your Form, Ticket List and Invoice exports.',check:async()=>{if(SETTINGS&&SETTINGS.formImportedAt)return true;try{const r=await api(_scoped('/registrants'));return(r||[]).length>0;}catch(e){return false;}}},
-  {key:'accom',label:'Accommodation rooms',icon:'classroom',screen:'adminAccom',summary:'Accommodation rooms — your sleeping rooms and their capacities.',check:async()=>{try{const b=await api('/accommodation/classrooms');return(b||[]).length>0;}catch(e){return false;}}},
-  {key:'accomAlloc',label:'Accommodation allocation',icon:'home',screen:'accom',summary:'Accommodation allocation — assign churches to rooms, auto-filled to capacity.',check:async()=>{try{const a=await api('/accommodation/allocations');return Object.values(a||{}).some(arr=>Array.isArray(arr)&&arr.some(e=>e&&Number(e.n)>0));}catch(e){return false;}}},
+  {key:'import',label:'Import registrations',icon:'upload',screen:'import',summary:'Upload your Form, Ticket List and Invoice exports.',check:async()=>{if(SETTINGS&&SETTINGS.formImportedAt)return true;try{const r=await api(_scoped('/registrants'));return(r||[]).length>0;}catch(e){return false;}}},
+  {key:'accom',label:'Rooms',icon:'classroom',screen:'adminAccom',summary:'Your sleeping rooms and their capacities.',check:async()=>{try{const b=await api('/accommodation/classrooms');return(b||[]).length>0;}catch(e){return false;}}},
+  {key:'accomAlloc',label:'Allocate rooms',icon:'home',screen:'accom',summary:'Assign churches to rooms, filled to capacity.',check:async()=>{try{const a=await api('/accommodation/allocations');return Object.values(a||{}).some(arr=>Array.isArray(arr)&&arr.some(e=>e&&Number(e.n)>0));}catch(e){return false;}}},
   // Feature 7 (2026-07-17): Schedule/FAQ/Devotionals merged into ONE step routing to the
   // already-merged RENDER.atCampInfo screen; done-check = ANY of the three has content.
-  {key:'atCampInfo',label:'At Camp Info',icon:'clock',screen:'atCampInfo',summary:'At Camp Info — schedule, devotionals and FAQ for families and students.',check:async()=>{
+  {key:'atCampInfo',label:'At-camp info',icon:'clock',screen:'atCampInfo',summary:'Schedule, devotionals and FAQ for families and students.',check:async()=>{
     try{
       const days=SETTINGS?.checkInDays||[];
       const [sched,faq,devos]=await Promise.all([
@@ -11490,11 +11465,15 @@ const WIZARD_STEPS=[
       return schedHas||faqHas||devoHas;
     }catch(e){return false;}
   }},
-  {key:'contacts',label:'Ministry contacts',icon:'phone',screen:'adminContacts',summary:'Ministry contacts — each church’s leader phone numbers for first-aid and emergencies.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).some(ch=>{const t=ch.contacts||{};return['male','female'].some(g=>['primary','backup'].some(k=>t[g]&&t[g][k]&&t[g][k].name&&String(t[g][k].name).trim()));});}catch(e){return false;}}},
+  {key:'contacts',label:'Ministry contacts',icon:'phone',screen:'adminContacts',summary:'Each church’s leader phone numbers for first aid and emergencies.',check:async()=>{try{const c=await api('/accounts/churches');return(c||[]).some(ch=>{const t=ch.contacts||{};return['male','female'].some(g=>['primary','backup'].some(k=>t[g]&&t[g][k]&&t[g][k].name&&String(t[g][k].name).trim()));});}catch(e){return false;}}},
+  // L6.4: steps 9 to 11 are the start-of-season and close-out steps (DR-Q6). Done = the state they leave behind.
+  {key:'passwords',label:'Hand out passwords',icon:'key',screen:'adminAccounts',summary:'Send each church its logins. Done once every church login has signed in.',check:async()=>{try{const u=await api('/accounts/users');const c=(u||[]).filter(x=>x.role==='church');return c.length>0&&c.every(x=>x.loginHistory&&x.loginHistory.length);}catch(e){return false;}}},
+  {key:'defaults',label:'Save as next year’s starting point',icon:'download',screen:'adminData',summary:'Save defaults, once camp is set up.',check:async()=>{try{const s=await api('/settings');return !!(s&&s.defaultsSavedAt);}catch(e){return false;}}},
+  {key:'switch',label:'Switch to camp mode on day 1',icon:'swap',screen:'admin',summary:'Use Switch to camp mode on the Admin screen.',check:()=>CAMP_MODE==='at-camp'},
 ];
 // Item 5b: tapping a step remembers it (1-based) so _wizardChipHtml can show "Back to
-// setup (step N of 8)" on wherever that step sends the admin (8 steps since the At-Camp-Info
-// merge folded Schedule/Devotionals/FAQ into one step — was 10).
+// setup (step N of 11)" on wherever that step sends the admin (11 steps: the At-Camp-Info merge
+// made it 8; L6.4 added the three start-of-season and close-out steps).
 function _wizardGo(i){
   const s=WIZARD_STEPS[i];if(!s)return;
   sessionStorage.setItem('ycp_wizardReturn',String(i+1));
@@ -11511,8 +11490,8 @@ RENDER.adminWizard=async function(){
   const allDone=checks.every(Boolean);
   paint('adminWizard',`<div class="card"><div class="lbl" style="margin-top:0">Setup checklist</div>
     ${steps}
-    ${allDone?'<div class="callbox" style="margin-top:12px">'+icSm('check')+' All steps complete — camp is ready to go.</div>':'<p class="note-hint">Complete each step in order.</p>'}
-    </div>`,'Setup Wizard','Pre-camp checklist');
+    ${allDone?'<div class="callbox" style="margin-top:12px">'+icSm('check')+' All steps complete — camp is ready to go.</div>':'<p class="note-hint">Work down the list. Steps 9 to 11 are for the start of the season and camp day 1.</p>'}
+    </div>`,'Setup wizard','Before camp');
 };
 
 /* ===== ADMIN DEVOTIONALS (content builder — merged into RENDER.atCampInfo, item 8) ===== */
