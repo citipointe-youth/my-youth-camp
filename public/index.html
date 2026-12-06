@@ -793,7 +793,11 @@ textarea{min-height:84px;resize:vertical;}
 .lead-tag{font-size:var(--t-micro);font-weight:800;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .gradepill{font-size:var(--t-micro);font-weight:800;background:#eef2f8;color:#475569;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
-.err{background:#fde2e1;color:#7f1d1d;border-radius:10px;padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
+.err{background:var(--surface);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r-1);padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
+.err.err-line{display:block;}
+.saved-tick{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--ok);font-size:var(--t-sm);font-weight:600;}
+.cp{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}.cp-num{font-weight:600;}.cp-none{color:var(--ink-2);}
+.cp .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;}
 /* Login is white-background / purple-text to match the in-app theme (was dark gradient). */
 /* position:FIXED so these full-screen gates cover the viewport regardless of body scroll
    (phone body-scroll model — an absolute gate is sized to the growing .app, not the viewport). */
@@ -1521,6 +1525,7 @@ trash:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><pa
 preview:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
 urgent:'<path d="M12 2a5 5 0 0 0-5 5v4l-2 4h14l-2-4V7a5 5 0 0 0-5-5Z"/><path d="M3 11a8 8 0 0 1 2-5M21 11a8 8 0 0 0-2-5"/><path d="M10 19a2 2 0 0 0 4 0"/>',
 medical:'<path d="M12 3v18M3 12h18" stroke-width="2.4"/>',
+msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>',
 phone:'<path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L19 13l2 5v3a2 2 0 0 1-2 2 17 17 0 0 1-16-16 2 2 0 0 1 2-2Z"/>',
 classroom:'<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
 tent:'<path d="M12 3 3 21h18L12 3Z"/><path d="M12 9 7 21M12 9l5 12"/>',
@@ -3459,6 +3464,41 @@ function fmtPhone(phone){
   else if(d.length===9&&d.startsWith('4'))d='0'+d;
   if(d.length===10&&d.startsWith('04'))return d.slice(0,4)+' '+d.slice(4,7)+' '+d.slice(7);
   return phone;
+}
+/* Seam S1: Call and Msg as direct tel:/sms: links, never Copy. o: {name, reveal:{id,role}} */
+function contactPair(phone,o){
+  o=o||{};if(!phone)return '<span class="cp cp-none">No number on file</span>';
+  const num='<span class="cp-num">'+esc(fmtPhone(phone))+'</span>';
+  if(String(phone).indexOf('*')>=0){
+    if(!o.reveal)return '<span class="cp">'+num+'</span>';
+    return '<span class="cp">'+num+'<button type="button" class="btn ghost sm" onclick="revealContact(this,&#39;'+esc(jsq(o.reveal.id))+'&#39;,&#39;'+esc(jsq(o.reveal.role))+'&#39;)">Reveal</button></span>';
+  }
+  const d=esc(String(phone).replace(/[^0-9+]/g,'')),n=esc(o.name||'');
+  return '<span class="cp">'+num+'<a class="btn sm" href="tel:'+d+'" aria-label="Call '+n+'">'+icSm('phone')+' Call</a><a class="btn ghost sm" href="sms:'+d+'" aria-label="Message '+n+'">'+icSm('msg')+' Msg</a></span>';
+}
+// The audited reveal (same endpoint as faRevealLeader); afterwards the same pair, no toast repeating the number.
+async function revealContact(btn,id,role){
+  try{const ct=await api('/search/contact/'+id+'/'+encodeURIComponent(role)+'?initials='+encodeURIComponent(LEADER_INITIALS));
+    btn.closest('.cp').outerHTML=contactPair(ct.phone,{name:ct.name});
+  }catch(e){toast(e.message,{error:1});}
+}
+/* Feel kit (XW-1). Never used on the check-in tap: a disabled button there is a refused tap. */
+async function busy(btn,label,fn){
+  if(btn.disabled)return;
+  const html=btn.innerHTML;btn.disabled=true;btn.setAttribute('aria-busy','true');btn.textContent=label||'Saving…';
+  try{return await fn();}
+  finally{if(btn.isConnected){btn.innerHTML=html;btn.disabled=false;btn.removeAttribute('aria-busy');}}
+}
+function savedTick(el){
+  let t=el.nextElementSibling;
+  if(!t||!t.classList.contains('saved-tick')){t=document.createElement('span');t.className='saved-tick';t.setAttribute('role','status');el.after(t);}
+  t.innerHTML=ic('check')+' Saved';clearTimeout(t._t);t._t=setTimeout(()=>t.remove(),1600);
+}
+function errLine(el,msg){
+  let e=el.nextElementSibling;if(e&&!e.classList.contains('err-line'))e=null;
+  if(!msg){if(e)e.remove();return;}
+  if(!e){e=document.createElement('p');e.className='err err-line';e.setAttribute('role','alert');el.after(e);}
+  e.textContent=msg;
 }
 function telLink(phone){
   if(!phone)return esc(phone||'');

@@ -65,5 +65,22 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   w.ctx.modal('<p>next</p>'); ok(m.classList.contains('show') && !m.classList.contains('closing'), 'close-then-open shows the new sheet');
   reduced = true; w.ctx.closeModal(); ok(!m.classList.contains('closing'), 'no closing motion under reduced motion');
 }
+// ---- contact pair, busy
+{
+  const w = world({ esc: s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'), jsq: s => String(s), icSm: n => '[' + n + ']' });
+  w.load(['function fmtPhone', 'function contactPair']);
+  const c = w.ctx.contactPair;
+  ok(c('').includes('No number on file') && !c('').includes('<a'), 'no number: plain text');
+  const h = c('0412345678', { name: 'Sam Test' });
+  ok(h.includes('href="tel:0412345678"') && h.includes('href="sms:0412345678"') && h.includes('0412 345 678') && !/copy/i.test(h), 'pair: tel, sms, no Copy');
+  const m = c('04** *** 678', { reveal: { id: 'c1', role: 'mother' } });
+  ok(m.includes('revealContact(this,') && m.includes('Reveal') && !m.includes('tel:'), 'masked with reveal: Reveal button only');
+  ok(!c('04** *** 678').includes('<button'), 'masked without reveal: text only');
+  const b = mkEl('button'); b.innerHTML = 'Save'; b.setAttribute = (k, v) => { b.attrs[k] = v; };
+  const w2 = world(); w2.load(['async function busy']);
+  let n = 0, during;
+  const p = w2.ctx.busy(b, '', async () => { n++; during = b.disabled; await w2.ctx.busy(b, '', async () => { n++; }); return 7; });
+  p.then(v => { ok(v === 7 && n === 1 && during === true && b.disabled === false && b.innerHTML === 'Save', 'busy: one run, second tap ignored, restored'); console.log('l1 busy ok'); });
+}
 // ---- END
 console.log("l1-shell-harness: "+pass+" checks passed");
