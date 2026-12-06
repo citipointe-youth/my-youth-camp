@@ -420,15 +420,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 /* ── Phase 4 — First-aid screens (Student Info / Records / log action) ──────────
    Calm, legible, token-only. Softened medical alert + consent (no alarm red/green);
    ministry-leader contacts are the focus; parent sits quietly at the bottom. */
-.fa-id{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
-.fa-bubble{width:50px;height:50px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--t-h3);}
-.fa-bubble.male{background:var(--male-bg);color:var(--male);}
-.fa-bubble.female{background:var(--female-bg);color:var(--female);}
-.fa-id h2{font-size:var(--t-h1);font-weight:700;line-height:1.15;}
-.fa-id .meta{font-size:var(--t-xs);color:var(--ink-2);margin-top:2px;}
-.fa-status{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:999px;margin-top:5px;}
-.fa-status.on{background:var(--consent-ok-bg);color:var(--consent-ok-ink);border:1px solid var(--consent-ok-bd);}
-.fa-status.off{background:var(--alert-bg);color:var(--alert-ink);border:1px solid var(--alert-bd);}
 .fa-alert{border:1px solid var(--alert-bd);background:var(--alert-bg);border-radius:var(--r-2);padding:var(--s4);margin-bottom:var(--s3);}
 .fa-alert .ah{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--alert-ink);font-size:var(--t-h3);margin-bottom:var(--s2);}
 .fa-alert .row{display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--alert-bd);}
@@ -436,26 +427,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .fa-alert .tag{font-size:var(--t-2xs);font-weight:700;letter-spacing:.04em;color:var(--alert-ink);background:var(--surface);border:1px solid var(--alert-bd);padding:3px 7px;border-radius:6px;flex:none;min-width:72px;text-align:center;}
 .fa-alert .b{font-weight:700;font-size:var(--t-sm);}
 .fa-calm{font-size:var(--t-sm);color:var(--ink-2);font-weight:600;}
-/* Quiet counterpart to .fa-alert for reassuring ("nothing flagged") cases — same shell as .fa-lead, kept generic since it's not leader-specific. */
-.fa-neutral{border:1.5px solid var(--line-2);background:var(--surface);border-radius:var(--r-2);padding:var(--s4);margin-bottom:var(--s3);}
-.fa-neutral .ah{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink-2);font-size:var(--t-h3);margin-bottom:var(--s2);}
 .fa-consent{display:flex;align-items:center;gap:11px;border-radius:var(--r-2);padding:13px var(--s4);margin-bottom:var(--s3);font-weight:700;}
 .fa-consent .ic-svg{flex:none;}
 .fa-consent.yes{background:var(--consent-ok-bg);border:1px solid var(--consent-ok-bd);color:var(--consent-ok-ink);}
 .fa-consent.no{background:var(--consent-no-bg);border:1px solid var(--consent-no-bd);color:var(--consent-no-ink);}
 .fa-consent .sub{font-weight:600;font-size:var(--t-xs);opacity:.92;}
-.fa-lead{border:1.5px solid var(--line-2);background:var(--surface);border-radius:var(--r-2);padding:var(--s4);margin-bottom:var(--s3);}
-.fa-lead .lh{display:flex;align-items:center;gap:7px;font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;color:var(--accent-press);margin-bottom:var(--s2);}
-.fa-lead .who{display:flex;align-items:center;gap:6px;margin-bottom:2px;}
-.fa-lead .who .nm{font-weight:700;font-size:var(--t-body);}
-.fa-lead .who .ptag{font-size:var(--t-2xs);font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:999px;background:var(--accent-tint);color:var(--accent-press);}
-.fa-lead .who .ptag.sec{background:var(--page);color:var(--ink-2);border:1px solid var(--line);}
-.fa-lead .sub{font-size:var(--t-xs);color:var(--ink-2);margin-bottom:8px;}
 /* leader + parent call buttons: clear background, black text, bordered (icon is the affordance) */
-.btn.fa-call{background:none;color:var(--ink);border:1.5px solid var(--line-2);width:100%;}
-.btn.fa-parent{background:none;color:var(--ink-2);border:1.5px solid var(--line);width:100%;font-weight:700;}
-.fa-last{margin-top:6px;padding-top:14px;border-top:1px dashed var(--line-2);}
-.fa-diet{display:inline-block;font-size:var(--t-xs);font-weight:700;background:var(--accent-tint);color:var(--accent-press);border:1px solid var(--line-2);padding:3px 9px;border-radius:999px;margin:2px 3px 2px 0;}
 .fa-recent{background:var(--surface-2);border:1px solid var(--line-2);border-radius:var(--r-1);padding:11px var(--s3);font-size:var(--t-xs);}
 .fa-recent .r{display:flex;gap:8px;padding:4px 0;}
 .fa-recent .r .tm{color:var(--ink-2);flex:none;min-width:62px;}
@@ -735,9 +712,6 @@ textarea{min-height:84px;resize:vertical;}
 .btn.red{background:var(--bad);}
 
 .btn.ghost{background:#f1f0ff;color:var(--accent-press);}
-.detail-hd{background:var(--navy);color:var(--surface);border-radius:var(--r-3);padding:20px 18px;margin-bottom:14px;text-align:center;}
-.detail-hd .av-lg{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:var(--t-h1);font-weight:700;margin:0 auto 10px;}
-.detail-hd h2{font-size:var(--t-h1);}
 .snap .bignum{font-size:var(--t-xl);font-weight:800;line-height:1;color:var(--navy);}
 .accbadge{font-size:var(--t-2xs);font-weight:700;padding:7px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
 .snaphead .snapx{flex:1;display:flex;justify-content:center;}
@@ -798,6 +772,14 @@ body{font-variant-numeric:tabular-nums;}
 .saved-tick{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--ok);font-size:var(--t-sm);font-weight:600;}
 .cp{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}.cp-num{font-weight:600;}.cp-none{color:var(--ink-2);}
 .cp .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;}
+/* One person screen (L4): name strip, status dot, plain lines. */
+.pstrip{padding:4px 0 10px;font-size:var(--t-sm);color:var(--ink-2);}
+.pstat{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);flex:none;}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--ink-2);}.sdot.ok{background:var(--ok);}.sdot.warn{background:var(--warn);}.sdot.bad{background:var(--bad);}
+.pline,.pfacts>div{margin:0;padding:6px 0;font-size:var(--t-sm);}.pfacts{margin-bottom:var(--s3);}
+.pb-hint{text-align:left;margin:2px 0 0;display:block;}.pcons{flex-wrap:wrap;}.ptext{white-space:pre-wrap;margin-top:4px;}
+.pform-hd{margin-bottom:8px;}.pform-hd h2{font-size:var(--t-h3);}.pform-hd .meta{font-size:var(--t-xs);color:var(--ink-2);}
+.btn.alt.bad{color:var(--bad);border-color:var(--bad);}
 /* Login is white-background / purple-text to match the in-app theme (was dark gradient). */
 /* position:FIXED so these full-screen gates cover the viewport regardless of body scroll
    (phone body-scroll model — an absolute gate is sized to the growing .app, not the viewport). */
@@ -945,7 +927,7 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
     <section class="screen" id="home"></section>
     <section class="screen" id="people"></section>
     <section class="screen" id="help"></section>
-    <section class="screen" id="student"></section>
+    <section class="screen" id="person"></section>
     <section class="screen" id="checkin"></section>
     <section class="screen" id="search"></section>
     <section class="screen" id="allstudents"></section>
@@ -953,7 +935,6 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
     <section class="screen" id="notifs"></section>
     <section class="screen" id="compose"></section>
     <section class="screen" id="scheduled"></section>
-    <section class="screen" id="camper"></section>
     <section class="screen" id="firstday"></section>
     <section class="screen" id="myyouth"></section>
     <section class="screen" id="students"></section>
@@ -1773,6 +1754,7 @@ function leave(reason){
     try{localStorage.removeItem(_ciqKey());}catch(_){}
     TOKEN=null;ACTOR=null;location.reload();return;
   }
+  _personCur=null;{const pe=document.getElementById('person');if(pe)pe.innerHTML='';} // no child's details under the next login
   if(reason==='refused'){
     // C15 gate: first, while ACTOR is still this login. A throw in enterShell after the restore loaded the
     // taps lands here; memory must not keep them for the next login (the saved copy stays for this one).
@@ -2229,13 +2211,13 @@ function switchPreviewPhase(){
   STACK=['home'];RENDER.home();}
 
 /* ===== ROUTER ===== */
-const TAB_OF={home:'home',people:'people',student:'people',help:'help',
+const TAB_OF={home:'home',people:'people',help:'help',
   admin:'admin',adminAccounts:'admin',adminSettings:'admin',adminAccom:'admin',adminData:'admin',
   adminFaqEdit:'admin',atCampInfo:'admin',adminContacts:'admin',
   adminRecords:'admin',adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
   checkin:'checkin',search:'search',students:'students',allstudents:'allstudents',records:'records',notifs:'home',compose:'notifs',scheduled:'notifs',
   data:'data',
-  camper:'students',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'import',
+  person:'home',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'import',
   // Item 8: reached from the Home hero, so Home stays the highlighted tab (firstAid has no home
   // tab — `gotoTab` maps home→search for them, and the sidebar falls back to the id itself).
   sitemap:'home',
@@ -3467,7 +3449,7 @@ function contactPair(phone,o){
   const d=esc(String(phone).replace(/[^0-9+]/g,'')),n=esc(o.name||'');
   return '<span class="cp">'+num+'<a class="btn sm" href="tel:'+d+'" aria-label="Call '+n+'">'+icSm('phone')+' Call</a><a class="btn ghost sm" href="sms:'+d+'" aria-label="Message '+n+'">'+icSm('msg')+' Msg</a></span>';
 }
-// The audited reveal (same endpoint as faRevealLeader); afterwards the same pair, no toast repeating the number.
+// The audited reveal (GET /search/contact/:id/parent, written to reveal_audit); afterwards the same pair, no toast repeating the number.
 async function revealContact(btn,id,role){
   try{const ct=await api('/search/contact/'+id+'/'+encodeURIComponent(role)+'?initials='+encodeURIComponent(LEADER_INITIALS));
     btn.closest('.cp').outerHTML=contactPair(ct.phone,{name:ct.name});
@@ -3882,7 +3864,7 @@ function _previewSimActive(){
 }
 // Fix 2 (review 2026-07-17): a SINGLE canonical population — every non-cancelled person the
 // account can see, leaders included — so every screen the simulation touches (roster,
-// My-group/students, openCamper) computes "who's not checked in" over the exact same people.
+// My-group/students, the person screen) computes "who's not checked in" over the exact same people.
 // Previously _previewSimRoster (non-leader-filtered) and _previewSimCampers (leader-inclusive)
 // each ran _previewNotCheckedInIds over their OWN filtered list, so the two screens could
 // disagree about which 5 individuals were unarrived.
@@ -3919,7 +3901,7 @@ function _previewIsPresent(id,notIn){
 function _previewSimRoster(regList){
   // Fix 2: notIn is computed over the canonical (leader-inclusive) population, THEN the roster
   // is filtered down to non-leaders for display — so a person's not-checked-in status here
-  // always matches their status on the My-group/openCamper screens, even though leaders never
+  // always matches their status on the My-group/person screens, even though leaders never
   // appear in this particular roster.
   const canonical=_previewCanonicalPeople(regList);
   const notIn=_previewNotCheckedInIds(canonical);
@@ -3936,7 +3918,7 @@ function _previewSimRoster(regList){
 // same way — everyone `atCamp:true` except the same deterministic excluded 5.
 async function _previewSimCampers(){
   const regList=await api(_scoped('/registrants')).catch(()=>[]);
-  // Fix 2: same canonical population + same notIn computation as _previewSimRoster/openCamper.
+  // Fix 2: same canonical population + same notIn computation as _previewSimRoster/the person screen.
   const people=_previewCanonicalPeople(regList);
   const notIn=_previewNotCheckedInIds(people);
   return people.map(r=>{
@@ -7378,7 +7360,7 @@ function _personPatch(p,x,role,src,seed){
 // profile itself. Keeps the leader where they were and cuts a navigation step.
 async function _refreshAfterAttendance(id){
   const cur=STACK[STACK.length-1]||'home';
-  if(cur==='camper'||cur==='student'){openCamper(id,false);return;}
+  if(cur==='person'){openPerson(id,{src:(_personCur&&_personCur.src)||'camper',push:false});return;}
   // Preserve scroll: signing someone in/out from a list must not jump back to the top. RENDER re-
   // paints an empty shell first (which clamps the scroll), so capture before and restore after the
   // full re-render completes (the list is tall again by then).

@@ -112,8 +112,8 @@ assert.strictEqual(ctx._medAlertRows({ dietaryRequirements: ['Nut allergy'] }).l
 assert.strictEqual(ctx._medAlertRows({ dietaryRequirements: ['Vegetarian'] }).length, 0);
 
 // Item 22: the push must come before the paint, or the stale-render guard drops the first tap.
-const person = extract('function _paintPerson(');
-assert.ok(person.indexOf("STACK.push('student')") < person.indexOf("paint('student'"), 'push before paint');
+const person = extract('async function openPerson(');
+assert.ok(person.indexOf("STACK.push('person')") > 0 && person.indexOf("STACK.push('person')") < person.indexOf("paint('person'"), 'push before paint');
 
 // Small item 3: on recovery a refusal must reach the login screen, and no signal must keep the session.
 async function recover(err) {
