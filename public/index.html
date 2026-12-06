@@ -747,6 +747,7 @@ textarea{min-height:84px;resize:vertical;}
 .btn:active{background:var(--accent-press);}.btn.ghost:active{background:var(--accent-tint);}.btn.alt{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);background:none;}
 .btn.sm{width:auto;padding:8px 13px;margin:0;font-size:var(--t-xs);border-radius:10px;}
 .btn.red{background:var(--bad);}
+.btn.outred{background:none;color:var(--bad);border:1.5px solid var(--bad);}
 
 .btn.ghost{background:#f1f0ff;color:var(--accent-press);}
 .snap .bignum{font-size:var(--t-xl);font-weight:800;line-height:1;color:var(--navy);}
@@ -993,7 +994,6 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
     <section class="screen" id="adminAccom"></section>
     <section class="screen" id="adminSettings"></section>
     <section class="screen" id="adminData"></section>
-    <section class="screen" id="adminRecords"></section>
     <section class="screen" id="adminCloseOut"></section>
     <section class="screen" id="adminWizard"></section>
     <section class="screen" id="adminStudents"></section>
@@ -2263,7 +2263,7 @@ function switchPreviewPhase(){
 const TAB_OF={home:'home',people:'people',help:'home',
   admin:'admin',adminAccounts:'admin',adminSettings:'admin',adminAccom:'admin',adminData:'admin',
   adminFaqEdit:'admin',atCampInfo:'admin',adminContacts:'admin',
-  adminRecords:'admin',adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
+  adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
   checkin:'checkin',search:'search',students:'students',records:'records',notifs:'home',compose:'notifs',scheduled:'notifs',
   data:'data',
   person:'home',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'data',
@@ -8175,15 +8175,15 @@ RENDER.adminAccounts=async function(){
   const _admins=users.filter(u=>u.role==='admin')
     .sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.id).localeCompare(String(b.id)));
   const originalAdminId=_admins.length?_admins[0].id:null;
+  window._origAdminId=originalAdminId;
   const roleLabel=r=>r==='zoneLeader'?'Zone leader':r==='firstAid'?'First aid':r==='prayer'?'Prayer team':r==='director'?'Director':r==='admin'?'Admin':r;
   const acctTile=o=>`<div class="tile" style="align-items:stretch;text-align:left;padding:12px;min-height:unset;cursor:default;gap:0">
       <div style="font-weight:700;font-size:var(--t-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px">${o.title}</div>
       <div style="font-size:var(--t-micro);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px">${o.sub}</div>
-      <div style="display:flex;gap:4px;margin-top:auto;flex-wrap:nowrap">
-        <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Account Info" aria-label="Account Info" onclick="${o.onName}">${ic('edit')}<span>Info</span></button>
-        <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Change password" aria-label="Change password" onclick="${o.onPass}">${ic('key')}<span>Password</span></button>
-        ${o.onPreview?`<button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Preview this login" aria-label="Preview this login" onclick="${o.onPreview}">${ic('preview')}<span>Preview</span></button>`:''}
-        <button class="iconbtn lab danger" style="flex:1 1 0;min-width:0" title="Delete" aria-label="Delete" onclick="${o.onDel}">${ic('trash')}<span>Delete</span></button>
+      <div style="display:flex;gap:4px;margin-top:auto;flex-wrap:wrap">
+        <button class="iconbtn lab" style="flex:1 1 auto" title="Account Info" aria-label="Account Info" onclick="${o.onName}">${ic('edit')}<span>Info</span></button>
+        <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="${o.onPass}">${ic('key')}<span>Password</span></button>
+        ${o.onPreview?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="${o.onPreview}">${ic('preview')}<span>Preview</span></button>`:''}
       </div></div>`;
   const tileGrid=items=>items.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:4px">${items.join('')}</div>`:'<p class="note-hint">None yet.</p>';
   const lr=tileGrid(leaders.map(u=>{
@@ -8193,8 +8193,7 @@ RENDER.adminAccounts=async function(){
       sub:roleLabel(u.role)+(u.username?' · @'+esc(u.username):'')+(u.zone?' · '+esc(u.zone):'')+(u.status==='inactive'?' · inactive':''),
       onName:`editLeaderName('${u.id}')`,onPass:`changePassword('${u.id}')`,
       // The original admin is the recovery account: the server refuses to delete, deactivate or
-      // demote it, so no delete button is drawn. Admin accounts are also never previewable.
-      onDel:isOriginal?'':`delAcct('${u.id}')`,
+      // demote it, so Edit draws no Delete for it (_origAdminId). Admin accounts are never previewable.
       onPreview:(u.status!=='inactive'&&u.role!=='admin')?`confirmEnterAccountPreview('${u.id}')`:''
     });
   }));
@@ -8221,16 +8220,15 @@ RENDER.adminAccounts=async function(){
         </div>
         <div style="display:flex;gap:4px;flex:0 0 auto">
           <button class="iconbtn" title="Account Info" aria-label="Account Info" onclick="editChurchName('${c.id}')">${ic('edit')}</button>
-          <button class="iconbtn danger" title="Delete church + both logins" aria-label="Delete church and both logins" onclick="delChurch('${c.id}')">${ic('trash')}</button>
         </div></div>`;
     if(!accts.length)return `<div class="ch-pair">${head}<p class="note-hint" style="margin:8px 0 0">No login accounts for this church yet.</p></div>`;
     const half=cu=>{const male=cu.genderScope==='male',female=cu.genderScope==='female';
       return `<div class="ch-half ${male?'ch-m':female?'ch-f':''}">
         <div class="ch-g">${male?'Boys':female?'Girls':'Both'}${cu.status==='inactive'?' · inactive':''}</div>
         <div class="ch-u">@${esc(cu.username||'—')}</div>
-        <div style="display:flex;gap:4px;margin-top:8px">
-          <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Change password" aria-label="Change password" onclick="changePassword('${cu.id}')">${ic('key')}<span>Password</span></button>
-          ${cu.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${cu.id}')">${ic('preview')}<span>Preview</span></button>`:''}
+        <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
+          <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="changePassword('${cu.id}')">${ic('key')}<span>Password</span></button>
+          ${cu.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${cu.id}')">${ic('preview')}<span>Preview</span></button>`:''}
         </div></div>`;};
     // The optional dual-gender login: a slim add button when absent, a small account row
     // (password/preview/delete — the SAME generic changePassword/confirmEnterAccountPreview/
@@ -8240,10 +8238,10 @@ RENDER.adminAccounts=async function(){
       ?`<div class="ch-dual">
           <div class="ch-g">${icSm('users')} All — both genders${dual.status==='inactive'?' · inactive':''}</div>
           <div class="ch-u">@${esc(dual.username||'—')}</div>
-          <div style="display:flex;gap:4px;margin-top:8px">
-            <button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Change password" aria-label="Change password" onclick="changePassword('${dual.id}')">${ic('key')}<span>Password</span></button>
-            ${dual.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 0;min-width:0" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${dual.id}')">${ic('preview')}<span>Preview</span></button>`:''}
-            <button class="iconbtn lab danger" style="flex:1 1 0;min-width:0" title="Remove dual-gender login" aria-label="Remove dual-gender login" onclick="delAcct('${dual.id}')">${ic('trash')}<span>Delete</span></button>
+          <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
+            <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="changePassword('${dual.id}')">${ic('key')}<span>Password</span></button>
+            ${dual.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${dual.id}')">${ic('preview')}<span>Preview</span></button>`:''}
+            <button class="iconbtn lab danger" style="flex:1 1 auto" title="Remove dual-gender login" aria-label="Remove dual-gender login" onclick="delAcct('${dual.id}')">${ic('trash')}<span>Delete</span></button>
           </div></div>`
       :`<div class="ch-dual"><button class="btn ghost sm" style="width:100%;margin-top:0" onclick="addDualLogin('${c.id}')">${icSm('users')} Add dual-gender login (sees both boys &amp; girls)</button></div>`;
     return `<div class="ch-pair">${head}<div class="ch-halves">${accts.map(half).join('')}</div>${dualBlock}</div>`;
@@ -8259,19 +8257,18 @@ RENDER.adminAccounts=async function(){
      account except the original admin, so a control buried inside the Churches card was
      describing itself wrongly as much as it was hard to find. */
   paint('adminAccounts',`
-    <div class="card"><div class="lbl" style="margin-top:0">All login passwords</div>
-      <p class="note-hint" style="margin:2px 0 8px">Issues fresh memorable passwords and downloads the list as a CSV. Two options below: change every login, or church logins only (leadership passwords stay the same). The original admin account (this one) is never changed either way.</p>
+    <div class="card"><div class="lbl" style="margin-top:0">Leadership accounts</div>${lr}</div>
+    <div class="card"><div class="rowsb" style="align-items:center"><div class="lbl" style="margin-top:0">Churches ${helpTip('Churches named in a registration upload are auto-created, with the zone defaulting to Yellow — set the zone and login via Account Info. The Church accommodation override card lives on the Accommodation allocations screen.')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="bulkChurchUpdate()">${icSm('key')} Bulk Church Update</button></div></div>${cr}</div>
+    <details class="setg" style="margin-bottom:12px"><summary>${icSm('key')} Start of season: new passwords for everyone</summary><div style="padding:0 16px 14px">
       <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap">
         <button class="btn ghost" onclick="randomizeChurchPasswords()" style="flex:1;min-width:150px;margin-top:0">${icSm('key')} New passwords: all logins</button>
         <button class="btn ghost" onclick="randomizeChurchOnlyPasswords()" style="flex:1;min-width:150px;margin-top:0">${icSm('key')} New passwords: church logins only</button>
         <button class="btn ghost sm" onclick="document.getElementById('pwUpIn').click()" style="flex:0 0 auto;width:auto;margin-top:0;min-width:92px">${icSm('upload')} Upload</button>
         <input type="file" id="pwUpIn" accept=".csv,.xlsx,.xls" style="display:none" onchange="uploadPasswords()">
       </div>
-      <p class="note-hint" style="margin:8px 0 0">Upload takes this same CSV back with the Password column filled in and sets those passwords. Accounts you leave out are untouched, and a blank password never changes anything.</p>
-      <div id="pwUpResult" style="display:none;margin-top:10px"></div></div>
-    <div class="card"><div class="lbl" style="margin-top:0">Leadership accounts</div>${lr}</div>
-    <div class="card"><div class="rowsb" style="align-items:center"><div class="lbl" style="margin-top:0">Churches ${helpTip('Churches named in a registration upload are auto-created, with the zone defaulting to Yellow — set the zone and login via Account Info. The Church accommodation override card lives on the Accommodation allocations screen.')}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="bulkChurchUpdate()">${icSm('key')} Bulk Church Update</button></div></div>${cr}</div>
+      <p class="note-hint" style="margin:8px 0 0">Makes new passwords and downloads them as a CSV. Upload the CSV to set your own.</p>
+      <div id="pwUpResult" style="display:none;margin-top:10px"></div></div></details>
     <div class="card"><div class="lbl" style="margin-top:0">Add leadership account</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Name</label><input class="fld" id="aName" placeholder="Full name" style="flex:1"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Username</label><input class="fld" id="aE" placeholder="e.g. yr10leaders" style="flex:1" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
@@ -8475,7 +8472,8 @@ function editLeaderName(id){const u=_findUser(id);
     ${u.role==='zoneLeader'?'<label>Zone</label>'+zoneSel('enZ',u.zone):''}
     <label>Status</label><select id="enS"><option value="active"${u.status!=='inactive'?' selected':''}>Active</option><option value="inactive"${u.status==='inactive'?' selected':''}>Inactive</option></select>
     <button class="btn" style="margin-top:10px" onclick="saveLeaderName('${id}','${u.role}')">Save</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);}
+    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>
+    ${id===window._origAdminId?'':`<button class="btn outred" style="margin-top:14px" onclick="closeModal();delAcct('${id}')">${icSm('trash')} Delete this account</button>`}`);}
 async function saveLeaderName(id,role){const nm=val('enName').trim();const sp=nm.indexOf(' ');
   // Bug-8: keep an empty last name for a one-word account name (no duplicated surname).
   const firstName=sp>0?nm.slice(0,sp):nm;const lastName=sp>0?nm.slice(sp+1).trim():'';
@@ -8502,7 +8500,8 @@ function editChurchName(id){const c=_findChurch(id);
       :'<p class="note-hint" style="margin:6px 0 0">No login account for this church yet.</p>'}
     <label>Zone ${helpTip('Changing zone here does not move students already imported for this church — they keep their current zone until you re-upload the registration CSV. Both gender logins move together.')}</label>${zoneSel('ecnZone',c.zone)}
     <button class="btn" style="margin-top:10px" onclick="saveChurchName('${id}')">Save</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
+    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>
+    <button class="btn outred" style="margin-top:14px" onclick="closeModal();delChurch('${id}')">${icSm('trash')} Delete church and both logins</button>`);
   const inp=document.getElementById('ecnUser');
   if(inp){const draw=()=>{const p=document.getElementById('ecnPrev');
       if(p)p.textContent='b-'+(inp.value.trim()||'…')+'  ·  g-'+(inp.value.trim()||'…');};
@@ -8588,7 +8587,7 @@ async function addDualLogin(churchId){
   catch(e){toast(e.message||'Could not create dual-gender login');return;}
   await _rAccts();
   modal(`<h3>Dual-gender login created</h3>
-    <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now — the “All login passwords” card will regenerate it later, but this is the only time it's shown here.</p>
+    <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now — the “Start of season: new passwords for everyone” card will regenerate it later, but this is the only time it's shown here.</p>
     <label>Username</label><input class="fld" value="${esc(res.credential.username)}" readonly onclick="this.select()">
     <label>Password</label><input class="fld" value="${esc(res.credential.password)}" readonly onclick="this.select()">
     <button class="btn" style="margin-top:10px" onclick="closeModal()">Done</button>`);
@@ -8885,8 +8884,6 @@ async function delFaqAt(id){if(!await confirmSheet({title:'Delete?',confirmLabel
 async function addFaqAt(){if(!val('fqNewQ')||!val('fqNewA')){toast('Enter question + answer');return;}try{await api('/faq',{method:'POST',body:{question:val('fqNewQ'),answer:val('fqNewA'),order:99}});toast('Added');await _rFaqEdit();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== ADMIN SETTINGS ===== */
-/* ===== RECORDS & EXPORT (redirects to adminData) ===== */
-RENDER.adminRecords=function(){go('adminData');};
 /* Compliance downloads are named with the camp YEAR + export DATE so a folder of them stays
    sorted and self-documenting, e.g. youth-camp-2026-audit-workbook-2026-07-02.xlsx. */
 function _exportName(base,ext){
@@ -8916,12 +8913,12 @@ RENDER.adminCloseOut=async function(){
   try{const s=await api('/settings');if(s&&s.defaultsSavedAt)defaultsSaved=dtFmt(s.defaultsSavedAt);}catch(e){}
   const defItem=defaultsSaved
     ? `<div class="kv" style="background:var(--consent-ok-bg);border:1px solid #a7f3d0;border-radius:10px;padding:9px 11px;margin-bottom:12px"><span class="k" style="color:#065f46">${icSm('check')} Defaults saved</span><span class="v" style="color:#065f46">${esc(defaultsSaved)}</span></div>`
-    : `<div class="warnbox" style="margin-bottom:12px">${icSm('alert')} <b>Defaults not saved yet.</b> Run <b>Save Defaults</b> on the Data screen before rolling over — the rollover restores from that baseline. <button class="btn alt sm" style="margin-top:6px" onclick="go('adminData')">Go to Data</button></div>`;
+    : `<div class="warnbox" style="margin-bottom:12px">${icSm('alert')} <b>Defaults not saved yet.</b> Run <b>Save defaults</b> on the Data screen before rolling over — the rollover restores from that baseline. <button class="btn alt sm" style="margin-top:6px" onclick="go('adminData')">Go to Data</button></div>`;
   paint('adminCloseOut',`
     <div style="padding:12px 0 4px"><button class="btn ghost sm" onclick="_leaveForm(()=>go('adminData'))">${icSm('arrowl')} Back</button></div>
     <div class="card">
       <div class="lbl" style="margin-top:0">Close-out checklist</div>
-      <div class="note-hint" style="text-align:left;margin:-2px 0 12px">Before you roll over: make sure you've run <b>Save Defaults</b> (on the Data screen) at least once this setup — the rollover restores your churches, accounts &amp; content from that baseline. If you haven't, it'll stop and send you there (nothing is purged).</div>
+      <div class="note-hint" style="text-align:left;margin:-2px 0 12px">Before you roll over: make sure you've run <b>Save defaults</b> (on the Data screen) at least once this setup — the rollover restores your churches, accounts &amp; content from that baseline. If you haven't, it'll stop and send you there (nothing is purged).</div>
       ${defItem}
       <div style="margin-bottom:14px">
         <label class="checkbox-label" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
@@ -8958,7 +8955,7 @@ async function doNewYear(){
       // is dismissed. Copy them now and share securely.
       pwHtml='<div class="card" style="background:var(--consent-ok-bg);border:1px solid #86efac"><div class="lbl" style="margin-top:0;color:#166534">Temp passwords for restored accounts</div>'+
         temps.map(t=>`<div class="kv"><span class="k">${esc(t.username)}</span><span class="v" style="font-family:monospace">${esc(t.tempPassword)}</span></div>`).join('')+
-        '<p class="note-hint" style="color:#166534">Copy these now and share securely. They are also retained for your next compliance export (a "Temp Passwords" tab, included once then cleared). Leaders use them to sign in, then set their own password.</p></div>';
+        '<p class="note-hint" style="color:#166534">Copy these now and share securely. They are also retained for your next compliance export (a "Temp Passwords" tab, included once then cleared). Leaders use them to sign in.</p></div>';
     }
     modal(`<h3>Year ${esc(String(s.year||year))} — rolled over</h3>
       <p>Camp data purged. Baseline restored. Mode set to pre-camp.</p>
@@ -8971,8 +8968,8 @@ async function doNewYear(){
     // purged on this error path (the snapshot check runs before any delete).
     if(e.message&&e.message.toLowerCase().includes('snapshot')){
       modal(`<h3>Save your setup first</h3>
-        <p class="sub" style="margin:8px 0 14px">This rollover restores your churches, accounts, accommodation, FAQ, schedule &amp; devotionals from a saved baseline — but you haven't saved one yet. Nothing was changed. Go to <b>Data Export/Reset → Save Defaults</b>, then come back and roll over.</p>
-        <button class="btn" onclick="closeModal();go('adminData')">Go to Data &amp; Save Defaults ${icSm('arrowr')}</button>
+        <p class="sub" style="margin:8px 0 14px">This rollover restores your churches, accounts, accommodation, FAQ, schedule &amp; devotionals from a saved baseline — but you haven't saved one yet. Nothing was changed. Go to <b>Data Export/Reset → Save defaults</b>, then come back and roll over.</p>
+        <button class="btn" onclick="closeModal();go('adminData')">Go to Data &amp; Save defaults ${icSm('arrowr')}</button>
         <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
     }else if(e.message&&e.message.toLowerCase().includes('export')){
       // Gate A UX 4: the user is already on the close-out page; point at Step 1's Download button.
@@ -9607,29 +9604,30 @@ RENDER.adminData=async function(){
     <div class="lbl" style="margin-top:0">Compliance Export</div>
     <div class="kv"><span class="k">Last exported</span><span class="v">${esc(exported)}</span></div>
     ${tempBanner}
-    <p class="note-hint" style="text-align:left">Download the full audit workbook (xlsx). It includes: Summary, Attendees, Sign-in &amp; Sign-out Log, Daily Check-in Log, Notes &amp; Testimonies, First-Aid Records, Incidents, and Temp Passwords (if applicable).</p>
-    <button class="btn" style="width:100%;margin-top:8px" onclick="downloadAuditExport()">${icSm('download')} Download audit workbook (.xlsx)</button>
+    <p class="note-hint" style="text-align:left">Everything camp recorded, in one file. Needed before any wipe.</p>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="downloadAuditExport()">${icSm('download')} Download audit workbook</button>
   </div>`;
   // Item 25 (2026-07-28): the standalone "Sign-in/out log (.csv)" button is gone — that data is
   // already a sheet in the workbook above, so the second button was a redundant partial export.
   // The backend route (`/export/signin-out`) is left in place; nothing in the UI calls it now.
-  const closeOutCard=isAdmin?`<div class="card" style="border:1px solid #fbbf24">
-    <div class="lbl" style="margin-top:0;color:#92400e">Close-out camp</div>
-    <p class="note-hint" style="text-align:left;color:#92400e">Complete all 3 steps before rolling over to a new year.</p>
+  const closeOutCard=isAdmin?`<div class="card">
+    <div class="lbl" style="margin-top:0">Close-out camp</div>
+    <p class="note-hint" style="text-align:left">Do all 3 steps before rolling over to a new year.</p>
     <div id="closeoutSteps"></div>
-    <button class="btn" onclick="go('adminCloseOut')">Start close-out ${icSm('arrowr')}</button>
+    <button class="btn ghost" onclick="go('adminCloseOut')">Start close-out ${icSm('arrowr')}</button>
   </div>`:'';
-  const saveDefaultsCard=isAdmin?`<div class="card"><div class="h3" style="margin-top:0">Save Defaults</div>
+  const saveDefaultsCard=isAdmin?`<div class="card"><div class="h3" style="margin-top:0">Save defaults</div>
       <div class="kv"><span class="k">Last saved</span><span class="v">${esc(defaultsSaved)}</span></div>
-      <button class="btn" style="margin-top:8px" onclick="adminSaveDefaults()">Save Defaults</button>
-      <p class="note-hint" style="text-align:left">Snapshots the current churches, accounts, accommodation, FAQ, schedule &amp; devotionals as the reusable baseline. Run this once camp is fully configured. The end-of-camp purge &amp; restore is the separate <b>Close-Out Camp</b> step below.</p></div>`:'';
+      <button class="btn ghost" style="margin-top:8px" onclick="adminSaveDefaults()">Save defaults</button>
+      <p class="note-hint" style="text-align:left">Keeps churches, accounts, rooms, FAQ, schedule and devotionals as next year's start.</p></div>`:'';
   // "Factory reset" is now "Data reset". Two clearing tools, least → most destructive:
   // reset logs, then full reset. (The third, "clear all notifications", was removed 2026-07-29.)
-  const dataResetCard=isAdmin?`<div class="card"><div class="h3" style="margin-top:0">Data reset</div>
-      <button class="btn red" onclick="adminResetLogs()">Reset logs</button>
-      <p class="note-hint" style="text-align:left">Clears everything the compliance workbook exports — check-ins, sign-in/out history, notes &amp; testimonies, first-aid records and incidents — and returns everyone to “not signed in”. Registrations, churches, accounts and setup are kept.</p>
-      <button class="btn red" style="margin-top:12px" onclick="adminReset()">Full reset (wipe to bare)</button>
-      <p class="note-hint" style="text-align:left">Deletes ALL data and every non-admin account, keeping only this admin account &amp; the camp settings. No restore. Signs you out.</p></div>`:'';
+  const dataResetCard=isAdmin?`<details class="setg"><summary>${icSm('alert')} Danger zone</summary><div style="padding:0 16px 14px">
+      <button class="btn outred" onclick="adminResetLogs()">Reset logs</button>
+      <p class="note-hint" style="text-align:left">Clears check-ins, sign-ins, notes, first-aid records and incidents. People, churches, logins and setup stay.</p>
+      <button class="btn outred" style="margin-top:12px" onclick="adminReset()">Full reset</button>
+      <p class="note-hint" style="text-align:left">Deletes everything except this login and the camp settings. Signs you out.</p>
+      <p class="note-hint" style="text-align:left">Both need a fresh audit export and the typed phrase.</p></div></details>`:'';
   // Item B (2026-07-28): a route to Budget & Costings from here (admin + director both hold
   // `budget:manage`, and this screen is a director's main landing point for records).
   const budgetCard=`<div class="card tap" onclick="go('budget')"><div class="rowsb"><div><div style="font-weight:600">Budget &amp; Costings</div><div class="sub">Registration fee totals by church, with discount-code breakdown</div></div><span class="pill info">View ›</span></div></div>`;
@@ -9677,7 +9675,7 @@ RENDER.adminData=async function(){
   // 5. Close-Out, 6. Data reset. The two image exports sit with the other export tools.
   paint('adminData',
     `${dataTableCard}${budgetCard}${regListsCard}${checkinStatusCard}${saveDefaultsCard}${complianceCard}${closeOutCard}${dataResetCard}`,
-    'Data Export/Reset','Export & reset');
+    isAdmin?'Data Export/Reset':'Records & Export','Export & reset');
   _loadRegListChurches();
 };
 
@@ -11047,13 +11045,6 @@ async function adminSaveDefaults(){if(!await confirmSheet({title:'Save the curre
   // Backend returns {ok:true} (no counts). Drop the cached /settings so the "Last saved"
   // stamp on the Data screen + close-out checklist reflects this save immediately.
   try{await api('/admin/defaults',{method:'POST'});Cache.del('/settings');toast('Baseline saved');if(_navId==='adminData')RENDER.adminData();}catch(e){toast(e.message,{error:1});}}
-function adminNewYear(){
-  // Route through the guided close-out flow which enforces export + confirmWipe.
-  modal(`<h3>New year rollover</h3>
-    <p class="sub" style="margin:8px 0 14px">For data safety, rollovers must go through the guided close-out flow in Records &amp; Export. It ensures you download the audit workbook before any data is purged.</p>
-    <button class="btn" onclick="closeModal();go('adminRecords')">Go to Records &amp; Export ${icSm('arrowr')}</button>
-    <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
-}
 /* Typed destructive confirmations (2026-07-28).
    The backend still requires the phrase EXACTLY (`CONFIRM_WIPE_STRING` in admin.service.ts is a
    protocol constant, not user input), but what the admin TYPES is now compared
@@ -11063,8 +11054,10 @@ function adminNewYear(){
 const _CONFIRM_PHRASE='I understand this cannot be undone';
 const _confirmPhraseOk=v=>String(v||'').trim().toLowerCase()===_CONFIRM_PHRASE.toLowerCase();
 function adminReset(){
-  modal(`<h3>FULL RESET — wipe to bare</h3>
-    <p class="sub" style="margin:8px 0 14px">This permanently deletes EVERY church, EVERY login account (except this admin), and ALL registrants, students, notes, incidents, notifications, and the saved setup scaffold (accommodation, FAQ, schedule, devotionals). Only this admin account and the camp settings remain.<br><br>This is NOT the year rollover (that keeps your churches &amp; scaffold). It cannot be undone, and you will be signed out immediately.</p>
+  modal(`<h3>Full reset</h3>
+    <p class="sub" style="margin:8px 0 6px">Deletes every church, every login except this one, and all people, notes, incidents, notices and saved setup. Only this login and the camp settings stay. You are signed out. This cannot be undone.</p>
+    <p class="sub" style="margin:0 0 6px">Accommodation overrides, refunds and cancellations are kept and put back when you import the registrations again. New Year starts clean and does not keep them.</p>
+    <p class="sub" style="margin:0 0 14px">Needs an audit export newer than the latest check-in, sign-in or sign-out, note, first-aid record or incident.</p>
     <label>Type: ${esc(_CONFIRM_PHRASE)}</label>
     <input class="fld" id="resetConfirmText" oninput="onResetConfirmChange()" placeholder="${esc(_CONFIRM_PHRASE)}" autocomplete="off" autocapitalize="none">
     <button class="btn red" id="resetConfirmBtn" disabled style="margin-top:10px" onclick="_adminResetConfirmed()">Confirm full reset</button>
@@ -11078,7 +11071,7 @@ function _exportFirstModal(what){
   // Gate A UX 4: name the screen the way this role's tile does (admin sees "Data Export/Reset").
   const where=ACTOR&&ACTOR.role==='admin'?'Data Export/Reset':'Records &amp; Export';
   modal(`<h3>Export required first</h3>
-    <p class="sub" style="margin:8px 0 14px">No audit export since the last wipe. Download the audit workbook first in ${where}, then retry the ${esc(what)}.</p>
+    <p class="sub" style="margin:8px 0 14px">There is no audit export newer than the latest check-in, sign event, note, first-aid record or incident. Download the audit workbook in ${where}, then retry the ${esc(what)}.</p>
     <button class="btn" onclick="closeModal();go('adminData')">Go to ${where} ${icSm('arrowr')}</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
 }
@@ -11098,7 +11091,8 @@ async function _adminResetConfirmed(){
    Same typed confirmation as a full reset (owner's request). */
 function adminResetLogs(){
   modal(`<h3>Reset logs</h3>
-    <p class="sub" style="margin:8px 0 14px">Clears everything the compliance workbook exports: every check-in, every sign-in/sign-out, all notes &amp; testimonies, all first-aid records and all incidents. Everyone returns to <b>not signed in</b>.<br><br><b>Kept:</b> registrations, churches, accounts, accommodation, schedule, devotionals, FAQ and camp settings. Notifications are cleared separately (button above). This cannot be undone.</p>
+    <p class="sub" style="margin:8px 0 6px">Clears every check-in, sign-in and sign-out, all notes, first-aid records and incidents. Everyone goes back to <b>not signed in</b>. Registrations, churches, logins and setup stay. This cannot be undone.</p>
+    <p class="sub" style="margin:0 0 14px">Needs an audit export newer than the latest check-in, sign-in or sign-out, note, first-aid record or incident.</p>
     <label>Type: ${esc(_CONFIRM_PHRASE)}</label>
     <input class="fld" id="rlConfirmText" oninput="onResetLogsConfirmChange()" placeholder="${esc(_CONFIRM_PHRASE)}" autocomplete="off" autocapitalize="none">
     <button class="btn red" id="rlConfirmBtn" disabled style="margin-top:10px" onclick="_adminResetLogsConfirmed()">Confirm reset logs</button>
