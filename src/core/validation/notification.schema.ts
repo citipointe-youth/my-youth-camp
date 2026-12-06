@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { requiredText } from './text';
 import { NOTIFICATION_SCOPES, NOTIFICATION_PRIORITIES } from '../types/enums';
 
 export const CreateNotificationSchema = z.object({
@@ -6,8 +7,8 @@ export const CreateNotificationSchema = z.object({
   zone: z.string().nullable().optional(),
   churchId: z.string().nullable().optional(),
   priority: z.enum(NOTIFICATION_PRIORITIES).optional().default('normal'),
-  title: z.string().min(1).max(120),
-  body: z.string().min(1).max(1000),
+  title: requiredText(120),
+  body: requiredText(1000),
   expiresAt: z.string().nullable().optional(),
   // ISO instant at which a SCHEDULED notice becomes visible. Null/absent = send immediately.
   scheduledFor: z.string().nullable().optional(),
@@ -22,8 +23,8 @@ export const UpdateNotificationSchema = z.object({
   zone: z.string().nullable().optional(),
   churchId: z.string().nullable().optional(),
   priority: z.enum(NOTIFICATION_PRIORITIES).optional(),
-  title: z.string().min(1).max(120).optional(),
-  body: z.string().min(1).max(1000).optional(),
+  title: requiredText(120).optional(),
+  body: requiredText(1000).optional(),
   expiresAt: z.string().nullable().optional(),
   scheduledFor: z.string().nullable().optional(),
 });

@@ -9,6 +9,7 @@ import { newId } from '../utils/id';
 import { nowISO } from '../utils/date';
 import { toCsvString } from '../utils/csv';
 import { z } from 'zod';
+import { cleanText } from '../core/validation/text';
 
 const FIRSTAID_CATEGORY = 'firstaid';
 const PRAYER_CATEGORY = 'prayer';
@@ -27,8 +28,8 @@ const AddNoteSchema = z.object({
   // treated as absent.
   camperId: z.string().nullish(),
   // QA item 28: the messages are custom so the leader reads the limit, not "Validation failed".
-  body: z.string()
-    .refine((s) => s.trim().length > 0, 'Type a note first')
+  body: z.string().transform(cleanText)
+    .refine((s) => s.length > 0, 'Type a note first')
     .refine((s) => s.length <= 2000, 'Notes can be up to 2,000 characters')
     .refine((s) => !s.includes('\u0000'), 'The note has a character that cannot be saved'),
   sessionId: z.string().nullish(),

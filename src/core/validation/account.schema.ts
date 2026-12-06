@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cleanText, requiredText } from './text';
 import { ACCOMMODATION_KINDS, USER_ROLES, ZONE_NAMES } from '../types/enums';
 
 // Login identifier is a USERNAME (plain string), not an email — e.g. "grade7g",
@@ -7,10 +8,10 @@ import { ACCOMMODATION_KINDS, USER_ROLES, ZONE_NAMES } from '../types/enums';
 const usernameField = z.string().min(2).max(40).regex(/^[A-Za-z0-9._-]+$/, 'Username may use letters, numbers, . _ -');
 
 export const CreateUserSchema = z.object({
-  firstName: z.string().min(1),
+  firstName: requiredText(100),
   // A first-aid (or other) account may be a single word with no surname — allow an empty
   // last name rather than forcing a duplicated/placeholder one.
-  lastName: z.string().default(''),
+  lastName: z.string().default('').transform(cleanText),
   username: usernameField,
   mobile: z.string().optional(),
   role: z.enum(USER_ROLES),
