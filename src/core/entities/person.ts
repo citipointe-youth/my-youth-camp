@@ -16,7 +16,7 @@ export interface CheckInEntry {
   type: 'in' | 'out';
   leaderId: string;
   timestamp: ISODateString;
-  /** L7.8: flagged by a reviewed data fix. The row stays; pulse, totals and the export ignore it. */
+  /** L7.8: flagged by a reviewed data fix. The row stays; pulse, totals and the check-in log ignore it; the audit workbook lists it on its own sheet. */
   excluded?: boolean;
   excludedReason?: string | null;
 }
