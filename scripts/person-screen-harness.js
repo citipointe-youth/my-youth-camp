@@ -5,6 +5,7 @@
  *   Pass B: the full, unshaped person (as if the server leaked); no hidden field's value appears.
  *   Money: no "$" for church, zone leader, first aid, prayer (only the IA-14 "Paid" line before camp).
  *   Calls: opening the screen fires exactly PERSON_CALLS for the role.
+ *   L5: the real payment and Registration slots; their money cells reach director and admin only.
  *
  *   node scripts/person-screen-harness.js
  */
@@ -32,8 +33,8 @@ const REGION = SRC.slice(start, SRC.indexOf(patch) + patch.length);
 assert.ok(start > 0 && REGION.length > 1000, 'person screen region found');
 
 const HELPERS = [line('const esc='), line('const jsq='), line('const _ALLERGY_RE='), line('const _FA_KEYS='),
-  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='), line('const _faKeepGet='),
-  ...['fmtPhone', 'contactPair', 'helpTip', '_medAlertRows', '_medAlertHtml', '_missingItems', '_paymentMissing',
+  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='), line('const _faKeepGet='), line('const _paidOnRecord='),
+  ...['_money', 'fmtPhone', 'contactPair', 'helpTip', '_medAlertRows', '_medAlertHtml', '_missingItems', '_paymentMissing',
     '_missingCardHtml', '_paidOrCostRow', '_noteBodyHtml', '_faParse', '_faIsAmend', '_faGroup', '_faAmendsHtml',
     '_faOrphanHtml', '_faAmendBtn', '_prParse', '_prCardHtml', '_prOrphanCardHtml', '_prAmendsHtml', '_prAmendBtn',
     '_prCanAmend', '_faKeepKey', '_faKeepAll', '_faKeepPut', '_faKeepRowsHtml'].map((f) => extract('function ' + f + '('))].join('\n');
@@ -276,6 +277,42 @@ for (const role of PERSON_ROLES) {
   assert.ok(prayer.includes('Notes (2)'), 'two cards, not four notes: ' + (/Notes \(\d+\)/.exec(prayer) || [])[0]);
   assert.ok(prayer.includes('class="pill pray">Prayer<') && !prayer.includes('Leader note') && !prayer.includes('Student note'), 'lavender Prayer tag, no "Leader note"');
   assert.ok(!/class="pill warn"[^>]*>[^<]*<svg[^>]*><\/svg> Prayer/.test(prayer), 'no red warning triangle on a prayer record');
+}
+
+// 5c. L5.3 / L5.5: the real slots (not stubs). Money cells: director and admin only; for every other
+// role "123.45" (the owing figure) never occurs and the only "$" is the IA-14 Paid line before camp.
+{
+  const real = context();
+  const draw = (p, role, src, x) => { real.ACTOR = { role }; real.window = {}; return real._personHtml(p, { mode: 'pre-camp', fresh: true, leaders: [], notes: [], reg: src === 'registrant' ? p : null, ...x }, role, src); };
+  for (const role of PERSON_ROLES) {
+    for (const src of runs(role)) {
+      for (const pass of ['A', 'B']) {
+        const p = pass === 'A' ? shape(person('student'), role) : person('student');
+        const html = draw(p, role, src), label = `L5 ${pass} ${role}/${src}`;
+        const pay = field(html, 'slot.payment'), reg = field(html, 'slot.registration');
+        if (['director', 'admin'].includes(role) && src === 'registrant') {
+          assert.ok(pay && pay.includes('Payment: $123.45 owing'), label + ': Payment line with the server amount');
+          assert.ok(reg && reg.includes('>Registration<') && reg.includes('Cancel registration') && reg.includes('Record refund') && reg.includes('Change where they sleep'), label + ': Registration card');
+          assert.ok(reg.includes('Paid $77 · Refunded $0') && !reg.includes('Clear<'), label + ': no Clear when nothing is set');
+        } else {
+          assert.ok(!pay && !reg, label + ': no money slots');
+          money(html, role, src, label);
+        }
+      }
+    }
+  }
+  const words = (ps) => real._personSlotPayment({ paymentStanding: ps });
+  assert.strictEqual(words({ state: 'settled', owing: null }), 'Payment: Paid');
+  assert.strictEqual(words({ state: 'free', owing: null }), 'Payment: Free place');
+  assert.strictEqual(words({ state: 'refunded', owing: null }), 'Payment: Refunded');
+  assert.strictEqual(words({ state: 'override', owing: null }), 'Payment: Paid (amount set by the office)');
+  assert.strictEqual(words({ state: 'not-matched', owing: null }), 'Payment: No ticket or invoice matched yet');
+  assert.strictEqual(words({ state: 'owing', owing: 120 }), 'Payment: $120 owing');
+  assert.strictEqual(words({ state: 'owing', owing: null }), 'Payment: owing, amount unknown (no price on record)');
+  assert.strictEqual(real._personSlotPayment({}), '', 'no paymentStanding, no line (nothing worked out on the phone)');
+  const cx = real._personSlotRegistration({ id: 'p1', status: 'cancelled', cancelledAt: '2026-12-06T02:00:00Z', amountPaid: 50, amountPaidOverride: 200, refundAmount: 90 });
+  assert.ok(cx.includes('Cancelled 6 Dec') && cx.includes('Undo cancel') && !cx.includes('Cancel registration'), 'cancelled: Undo cancel');
+  assert.ok(cx.includes('Paid $200 (set by the office)') && cx.includes('regClearPaid(') && cx.includes('regClearRefund(') && cx.includes('Refunded $90'), 'override and refund each have a Clear');
 }
 
 // 6. Calls: opening the screen fires exactly PERSON_CALLS, nothing else.

@@ -3667,7 +3667,59 @@ function _missingCardHtml(s){
     ${m.map(x=>`<div class="kv2"><span class="k">${esc(x)}</span><span class="v"><span class="pill warn">Missing</span></span></div>`).join('')}
     <p class="note-hint" style="text-align:left;margin:6px 0 0">The camp office updates these. Contact them if something here looks wrong.</p></div>`;
 }
-async function markReg(id,patch){try{const u=await api('/registrants/'+id,{method:'PATCH',body:patch});toast('Updated');if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}openPerson(u.id,{src:'registrant'});}catch(e){toast(e.message,{error:1});}}
+// _personCur.p too: openPerson seeds from it, so without this the screen repainted the old record.
+async function markReg(id,patch,msg,action){try{const u=await api('/registrants/'+id,{method:'PATCH',body:patch});toast(msg||'Updated',action?{action}:undefined);_invalidate('/registrants');
+  if(ALLREG){const i=ALLREG.findIndex(r=>r.id===id);if(i>=0)ALLREG[i]=u;else ALLREG.push(u);}if(_personCur&&_personCur.id===id)_personCur.p=u;openPerson(u.id,{src:'registrant'});}catch(e){toast(e.message,{error:1});}}
+/* L5.5 Registration card actions (director/admin; the server gates every PATCH). Same PATCH bodies as
+   the Data Import cards (crCancelConfirm, crUndoCancel, crRefund, indivSave), which stay for bulk. */
+const _regOf=id=>(_personCur&&_personCur.id===id&&_personCur.p)||(ALLREG||[]).find(r=>r.id===id)||{id};
+const _regName=r=>((r.firstName||'')+' '+(r.lastName||'')).trim()||'this person';
+async function regCancel(id){
+  if(!await confirmSheet({title:'Cancel registration',body:'Cancel '+_regName(_regOf(id))+'? They leave every list and the check-in roster. Their money stays in the budget.',
+    confirmLabel:'Cancel registration',cancelLabel:'Keep',danger:1}))return;
+  await markReg(id,{status:'cancelled'},'Registration cancelled',{label:'Undo',fn:()=>regUndoCancel(id)});
+}
+function regUndoCancel(id){return markReg(id,{status:'registered'},'Cancel undone. Sign them in again if they were at camp.');}
+async function regClearPaid(id){
+  if(!await confirmSheet({title:'Clear the paid amount?',body:'The amount the office set for '+_regName(_regOf(id))+' is removed. The budget goes back to the ticket and invoice figures.',confirmLabel:'Clear'}))return;
+  await markReg(id,{amountPaidOverride:null},'Paid amount cleared');
+}
+async function regClearRefund(id){
+  if(!await confirmSheet({title:'Clear the refund?',body:'The refund recorded for '+_regName(_regOf(id))+' is removed. Their money counts in the budget again.',confirmLabel:'Clear'}))return;
+  await markReg(id,{refundAmount:null},'Refund cleared');
+}
+function regRefund(id){const r=_regOf(id);_refundSheet(r,'',n=>markReg(id,{refundAmount:n},'Refund recorded for '+_regName(r)));}
+function regSleep(id){
+  const ov=_regOf(id).accommodationOverride||'',o=(v,t)=>'<option value="'+v+'"'+(ov===v?' selected':'')+'>'+t+'</option>';
+  modal('<h3>Change where they sleep</h3><select class="fld" id="regSleepSel">'+o('','As booked (no override)')+o('tent','Tent')+o('classroom','Classroom')+'</select>'
+    +'<button class="btn" onclick="regSleepSave(&#39;'+esc(jsq(id))+'&#39;)">Save</button><button class="btn ghost" onclick="closeModal()">Cancel</button>');
+}
+function regSleepSave(id){const v=document.getElementById('regSleepSel').value;closeModal();return markReg(id,{accommodationOverride:v||null},'Saved');}
+/* HB-Q10 / HB-B3: one refund confirm, for the person screen and the Data Import card. A refund over
+   the paid figure is a red flag, not a block: it still saves after the tap (budget-money.md). */
+let _refundSave=null,_refundPaid=0;
+const _paidOnRecord=p=>p.amountPaidOverride!=null?Number(p.amountPaidOverride):p.amountPaid!=null?Number(p.amountPaid):null;
+function _refundSheet(p,prefill,onSave){
+  const paid=_paidOnRecord(p);_refundSave=onSave;_refundPaid=paid||0;
+  modal('<h3>Record a refund</h3><p class="sub">'+esc(_regName(p))+' · Paid on record: '+(paid==null?'none':_money(paid))+'</p>'
+    +'<input class="fld" id="refAmt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Refund amount" value="'+esc(prefill||'')+'" oninput="_refundCheck()">'
+    +'<p id="refWarn"></p><button class="btn" id="refGo" onclick="_refundGo()">Record refund</button><button class="btn ghost" onclick="closeModal()">Cancel</button>');
+  _refundCheck();
+}
+// Pure part (money-harness): what the confirm says for a typed amount.
+function _refundWords(raw,paid){
+  const n=Number(raw),ok=String(raw).trim()!==''&&isFinite(n)&&n>=0;
+  return {ok,n,label:ok?'Record '+_money(n)+' refund':'Record refund',over:ok&&n>paid?'That is more than the '+_money(paid)+' on record.':''};
+}
+function _refundCheck(){
+  const w=_refundWords(document.getElementById('refAmt').value,_refundPaid),el=document.getElementById('refWarn');
+  document.getElementById('refGo').textContent=w.label;el.className=w.over?'err err-line':'';el.textContent=w.over;
+}
+async function _refundGo(){
+  const w=_refundWords(document.getElementById('refAmt').value,0);
+  if(!w.ok){toast('Enter a refund amount of $0 or more');return;}
+  const f=_refundSave;_refundSave=null;closeModal();if(f)await f(w.n);
+}
 
 /* CODES */
 /* HELP / FAQ pre-camp */
@@ -5835,13 +5887,38 @@ function _budUnpricedInperson(regs,filterId,ptable,prices){
     });
   return {count,types:[...types]};
 }
+/* L5.4 (HB-X2): who still owes. Display only: each amount is the server's paymentStanding.owing, as
+   sent; computeBudgetClient and its totals are not touched. A cancelled registration is not chased.
+   owing:null (no price on record) is listed apart and never summed. "Still owed" = the sum of the
+   listed amounts (money-harness). ponytail: rows without paymentStanding (CamperDto, people already
+   arrived at camp) are not listed; at camp the list is the not-yet-arrived only, as /registrants is. */
+const _owes=r=>!!(r&&r.paymentStanding&&r.paymentStanding.state==='owing'&&r.status!=='cancelled');
+function _owedSummary(regs,scope){
+  const owing=[],unknown=[];
+  (regs||[]).forEach(r=>{if((!scope||scope==='all'||r.churchId===scope)&&_owes(r))(r.paymentStanding.owing==null?unknown:owing).push(r);});
+  const total=Math.round(owing.reduce((s,r)=>s+Number(r.paymentStanding.owing),0)*100)/100;
+  return {total,owing,unknown,count:owing.length+unknown.length};
+}
+function _owedLine(o){ // the hero line, in WORDS.md 31 words
+  if(!o.count)return 'Nothing owed.';
+  return 'Still owed '+_money(o.total)+(o.unknown.length?' + '+o.unknown.length+' amount unknown':'')+' · '+o.count+' '+(o.count===1?'person':'people');
+}
+function _owedRows(o){
+  const n=r=>esc(((r.firstName||'')+' '+(r.lastName||'')).trim());
+  return o.owing.map(r=>`<div class="buddet"><span class="buddet-k">${n(r)}</span><span class="buddet-n"></span><b class="buddet-v">${_money(r.paymentStanding.owing)} owing</b></div>`)
+    .concat(o.unknown.map(r=>`<div class="buddet"><span class="buddet-k">${n(r)}</span><span class="buddet-n">amount unknown (no price on record)</span><b class="buddet-v"></b></div>`)).join('');
+}
+async function _goOwedData(){await go('data');const r=document.getElementById('dfReview');if(r){r.value='owing';dataApply();}}
 function drawBudget(){
   const scope=sel('budChurch')||'all';
   const rep=computeBudgetClient(window._budgetRegs,scope);
   const prices=_budPrices();
+  const owed=_owedSummary(window._budgetRegs,scope);
+  const cxN=(window._budgetRegs||[]).filter(r=>r.status==='cancelled'&&r.kind!=='leader'&&(scope==='all'||r.churchId===scope)).length;
   const head=`<div class="hero" style="margin-bottom:14px"><div class="k">Total registration fees received</div>
     <div class="big" style="font-size:var(--t-xl);margin-top:6px">${_money(rep.grandTotal)}</div>
-    <div class="cd" style="margin-top:8px"><div class="meta">${rep.camperCount} students · ${rep.leaderCount} leaders · ${rep.churchCount} ${rep.churchCount===1?'church':'churches'}</div></div></div>`;
+    <div class="meta">${owed.count?`<button type="button" class="linkbtn" onclick="_goOwedData()">${esc(_owedLine(owed))} ›</button>`:esc(_owedLine(owed))} ${helpTip('People with a ticket or invoice who still owe, as the server works it out. Cancelled registrations are left out. Amounts with no price on record are counted as people but not added to the total.')}</div>
+    <div class="cd" style="margin-top:8px"><div class="meta">${rep.camperCount} students${cxN?` (${cxN} cancelled)`:''} · ${rep.leaderCount} leaders · ${rep.churchCount} ${rep.churchCount===1?'church':'churches'}</div></div></div>`;
   /* Item 1/2 (2026-08-01) — fixed 3-track row (label | qty | amount), no wrapping, and the
      old "N × —" placeholder for a mixed-value row is replaced by a real breakdown sub-line
      (item 2). `valueBreakdown` (mirrors budget.ts) always sums to `count`, so when there's
@@ -5896,8 +5973,10 @@ function drawBudget(){
         <div style="display:flex;align-items:center;gap:8px;min-width:0">${single?'':`<span class="budchev">${icSm('chevron')}</span>`}
           <div style="min-width:0"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">${esc(c.churchName)}</div>
           <div class="sub">${c.camperCount} ${c.camperCount===1?'student':'students'}${c.leaderCount?` · ${c.leaderCount} ${c.leaderCount===1?'leader':'leaders'}`:''}</div></div></div>
-        <b style="font-size:var(--t-h3)">${_money(c.total)}</b></div>
+        <div><b style="font-size:var(--t-h3)">${_money(c.total)}</b>${(()=>{const o=_owedSummary(window._budgetRegs,c.churchId);
+          return o.count?`<div><span class="pill amb">${o.total?_money(o.total)+' owed':''}${o.total&&o.unknown.length?' + ':''}${o.unknown.length?o.unknown.length+' amount unknown':''}</span></div>`:'';})()}</div></div>
       <div class="budchurch-body">
+        ${(()=>{const o=_owedSummary(window._budgetRegs,c.churchId);return o.count?'<div class="buddet-hd">Still owed</div>'+_owedRows(o):'';})()}
         ${(c.categories||[]).map(catRow).join('')}
         ${_budChurchCodes(c)}
       </div></div>`;
@@ -7340,8 +7419,25 @@ function pv(field,role,p,src){ // the ONE place a block asks "may I draw?". Unkn
 }
 // Seam S5: L5 replaces these bodies and nothing else. Each is called only when pv() says shown.
 function _personSlotBlueCard(p){return '';}      // L5.1: expiry line. p = RegistrantDto
-function _personSlotPayment(reg){return '';}     // L5.3: "Payment: $120 owing". reads reg.paymentStanding only
-function _personSlotRegistration(reg){return '';}// L5.5: status, Cancel / Undo cancel, Record refund, Change where they sleep
+// L5.3 (EST-10): the six server states, in words. The amount is paymentStanding.owing as sent; nothing is worked out here.
+const _PAY_WORDS={settled:'Paid',free:'Free place',refunded:'Refunded',override:'Paid (amount set by the office)','not-matched':'No ticket or invoice matched yet'};
+function _personSlotPayment(reg){
+  const ps=reg.paymentStanding;if(!ps)return '';
+  if(ps.state!=='owing')return 'Payment: '+esc(_PAY_WORDS[ps.state]||ps.state);
+  return 'Payment: '+(ps.owing==null?'owing, amount unknown (no price on record)':_money(ps.owing)+' owing');
+}
+// L5.5 (HB-X3): the director/admin block. Clear links only when there is something to clear (EST-13).
+function _personSlotRegistration(reg){
+  const id=esc(jsq(reg.id)),cx=reg.status==='cancelled',paid=_paidOnRecord(reg);
+  const when=cx&&reg.cancelledAt?' '+new Date(reg.cancelledAt).toLocaleDateString('en-AU',{day:'numeric',month:'short'}):'';
+  const btn=(fn,t)=>'<button type="button" class="btn ghost" onclick="'+fn+'(&#39;'+id+'&#39;)">'+t+'</button>';
+  const clr=fn=>' <button type="button" class="linkbtn" onclick="'+fn+'(&#39;'+id+'&#39;)">Clear</button>';
+  return '<div class="card"><div class="lbl">Registration</div>'
+    +'<p class="pline">'+(cx?'<span class="pill warn">Cancelled'+esc(when)+'</span>':'Registered')+'</p>'
+    +'<p class="pline">Paid '+(paid==null?'none on record':_money(paid))+(reg.amountPaidOverride!=null?' (set by the office)'+clr('regClearPaid'):'')
+    +' · Refunded '+_money(reg.refundAmount||0)+(reg.refundAmount!=null?clr('regClearRefund'):'')+'</p>'
+    +(cx?btn('regUndoCancel','Undo cancel'):btn('regCancel','Cancel registration'))+btn('regRefund','Record refund')+btn('regSleep','Change where they sleep')+'</div>';
+}
 /* Block builders: pure (no DOM, no ACTOR); openPerson passes the role. x = {mode, fresh, atCamp,
    leaders, notes, rooms, reg, err}: what the fill has brought so far. */
 const _pf=(f,h)=>'<div data-pf="'+f+'">'+h+'</div>';
@@ -10616,17 +10712,16 @@ async function crUndoCancel(id){
   }catch(e){toast(e.message||'Failed');}
 }
 
+// HB-B3: through the one refund confirm (_refundSheet), with the typed amount filled in.
 async function crRefund(id){
-  const el=document.getElementById('crAmt_'+id);
-  const raw=el?String(el.value).trim():'';
-  if(raw===''){toast('Enter a refund amount');return;}
-  const n=Number(raw);
-  if(!isFinite(n)||n<0){toast('Enter a valid amount');return;}
-  try{
-    // Independent of cancel in both directions — refunding does not withdraw the registration.
-    await api('/registrants/'+id,{method:'PATCH',body:{refundAmount:n}});
-    toast('Refund recorded');_invalidate('/registrants');await _loadAllocation();
-  }catch(e){toast(e.message||'Failed');}
+  const p=_allocState.regsAll.find(r=>r.id===id),el=document.getElementById('crAmt_'+id);if(!p)return;
+  _refundSheet(p,el?String(el.value).trim():'',async n=>{
+    try{
+      // Independent of cancel in both directions — refunding does not withdraw the registration.
+      await api('/registrants/'+id,{method:'PATCH',body:{refundAmount:n}});
+      toast('Refund recorded for '+_regName(p));_invalidate('/registrants');await _loadAllocation();
+    }catch(e){toast(e.message||'Failed');}
+  });
 }
 
 /* ===== DATA (director/admin): filterable registration table + Elvanto-format export ===== */
@@ -10635,7 +10730,7 @@ let _dataSortKey=null,_dataSortDir=1; // active column sort; null key = default 
 RENDER.data=async function(){
   if(!['director','admin'].includes(ACTOR.role)){paint('data','<p class="note-hint">This area is restricted to directors and admins.</p>','Data','');return;}
   const [regs,camperPage,churches]=await Promise.all([
-    api(_scoped('/registrants')).catch(()=>[]),
+    api(_scoped('/registrants?includeCancelled=1')).catch(()=>[]), // L5.4: cancelled too, shown only under "Cancelled"
     api(_scoped('/campers?pageSize=1000')).catch(()=>[]),
     api('/accounts/churches').catch(()=>[]),
   ]);
@@ -10679,7 +10774,7 @@ RENDER.data=async function(){
         <option value="">All genders</option><option value="male">Male</option><option value="female">Female</option></select>
       <select class="fld" id="dfGr" style="flex:1;min-width:120px" onchange="dataApply()">${gradeOpts}</select>
       <select class="fld" id="dfReview" style="flex:1;min-width:140px" onchange="dataApply()">
-        <option value="">All records</option><option value="1">Needs review only</option></select>
+        <option value="">All records</option><option value="1">Needs review only</option><option value="owing">Payment owing</option><option value="cancelled">Cancelled</option></select>
     </div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
       <input class="fld" id="dfQ" type="search" inputmode="search" autocomplete="off" spellcheck="false"
@@ -10772,6 +10867,9 @@ function dataApply(){
     if(f.grade==='leader'){if(r.kind!=='leader')return false;}
     else if(f.grade){if(r.kind==='leader'||String(r.grade??'')!==f.grade)return false;}
     if(f.needsReview==='1'&&!r.needsReview)return false;
+    // L5.4: cancelled rows only under "Cancelled"; "Payment owing" is the Budget's _owes (and the export's payment=owing).
+    if((f.needsReview==='cancelled')!==(r.status==='cancelled'))return false;
+    if(f.needsReview==='owing'&&!_owes(r))return false;
     // Search NARROWS the dropdown selection (owner, 2026-09-06) — it never widens it, so it is
     // the last predicate rather than a separate mode.
     if(!_dataMatchQuery(r,f.q))return false;
@@ -10795,7 +10893,7 @@ function dataApply(){
     return `<th style="position:sticky;top:0;z-index:1;background:var(--surface);text-align:left;border-bottom:2px solid var(--line);padding:6px 8px;color:var(--ink-2);cursor:pointer;user-select:none;white-space:nowrap" onclick="dataSort('${key}')">${label}${arrow}</th>`;
   }).join('');
   if(t)t.innerHTML=`<thead><tr>${thead}</tr></thead><tbody>${body||'<tr><td colspan="15" style="padding:10px;color:var(--ink-2)">No matching registrants</td></tr>'}</tbody>`;
-  const c=document.getElementById('dataCount');if(c)c.textContent=`${rows.length} of ${(_dataCache||[]).length} registrants`;
+  const c=document.getElementById('dataCount');if(c)c.textContent=`${rows.length} of ${(_dataCache||[]).filter(r=>r.status!=='cancelled').length} registrants`;
 }
 function accomCell(r){
   const kind=r.accommodationKind==='tent'?'Tent':r.accommodationKind==='classroom'?'Classroom':'—';
@@ -10844,6 +10942,8 @@ async function dataExport(filtered){
       if(f.gender)params.set('gender',f.gender);
       if(f.grade==='leader')params.set('kind','leader');
       else if(f.grade)params.set('grade',f.grade);
+      if(f.needsReview==='owing')params.set('payment','owing');
+      if(f.needsReview==='cancelled')params.set('status','cancelled');
       const s=params.toString();if(s)qs='?'+s;}
     const csv=await api('/export/registrants'+qs);
     if(!csv||typeof csv!=='string'){toast('Nothing to export');return;}
