@@ -11015,7 +11015,7 @@ async function _confirmImport(){
     }
   }catch(e){toast(e.message);if(box)_renderImportPreview();return;}
   _importBatch=null;_importPreview=null;
-  const lines=done.map(({b,r})=>`<div class="sub"><b>${IMPORT_TYPES[b.type].label}:</b> <b style="color:#15803d">${r.created}</b> new · <b>${r.updated}</b> updated · ${r.skipped} skipped${r.deleted?' · '+r.deleted+' removed':''} · ${(r.errors||[]).length} errors</div>${_deleteListHtml(r,true)}${_warnGroupHtml(r,b.type)}`).join('');
+  const lines=done.map(({b,r})=>`<div class="sub"><b>${IMPORT_TYPES[b.type].label}:</b> <b style="color:var(--ok)">${r.created}</b> new · <b>${r.updated}</b> updated · ${r.skipped} skipped${r.deleted?' · '+r.deleted+' removed':''} · ${(r.errors||[]).length} errors</div>${_deleteListHtml(r,true)}${_warnGroupHtml(r,b.type)}`).join('');
   const reviewBtn=(flagged||unmatched)?`<button class="btn alt" style="margin-top:8px" onclick="_goReviewData()">${icSm('alert')} Review ${flagged+unmatched} flagged record${flagged+unmatched===1?'':'s'} ${icSm('arrowr')}</button>`:'';
   if(box){box.style.display='block';box.innerHTML=`<div class="callbox"><b>Imported. ${done.reduce((a,x)=>a+(x.r.created||0),0)} added${done.some(x=>x.r.deleted)?', '+done.reduce((a,x)=>a+(x.r.deleted||0),0)+' removed':''}.</b></div>${lines}${reviewBtn}`;}
   _loadImportStamps(); // refresh the per-source "last imported" lines
