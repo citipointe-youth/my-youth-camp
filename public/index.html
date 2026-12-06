@@ -678,6 +678,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .toast.over-sheet{bottom:auto;top:calc(env(safe-area-inset-top) + 8px);}
 .toast.above-undo{bottom:calc(max(var(--nav-h),var(--kb)) + 64px);}
 .toast-msg{flex:1;min-width:0;}
+.toast:has(.toast-act) .toast-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .toast-act{background:none;border:0;color:var(--surface);font:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px;cursor:pointer;}
 /* position:FIXED (not absolute) so the backdrop + bottom sheet track the viewport, not the now-
    growing .app (phone body-scroll model). As absolute, a sheet opened while scrolled down landed
@@ -1602,7 +1603,7 @@ function toast(m,o){
   t.classList.toggle('over-sheet',document.getElementById('modal').classList.contains('show'));
   t.classList.toggle('above-undo',!!(u&&u.style.display==='flex')||!!document.querySelector('.setg-save,.fd-confirm'));
   t.classList.add('show');clearTimeout(tT);
-  if(!o.error)tT=setTimeout(_toastHide,o.action?(o.ms||4000):Math.max(2400,String(m).length*70));
+  if(!o.error)tT=setTimeout(_toastHide,o.ms||(o.action?4000:Math.max(2400,String(m).length*70)));
 }
 let _modalReturnFocus=null;      // element focused before the modal opened (restored on close)
 let _confirmResolver=null;       // pending confirmSheet() Promise resolver (see confirmSheet)
