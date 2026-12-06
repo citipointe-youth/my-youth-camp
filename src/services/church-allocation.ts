@@ -1,5 +1,6 @@
 import type { AllocationOverride } from '../core/entities/allocation-override';
 import type { AccommodationKind, PersonKind } from '../core/types/enums';
+import { stripControls } from '../core/validation/text';
 
 /** Reserved sentinel church for registrants with no church yet. NOT a churches-table row. */
 export const UNALLOCATED_CHURCH_ID = '__unallocated__';
@@ -15,7 +16,8 @@ export function isUnlistedChurchCell(cell: string): boolean {
 }
 
 export function overrideNameKey(first: string, last: string): string {
-  return `${first.trim().toLowerCase()}::${last.trim().toLowerCase()}`;
+  // stripped: names stored before L7.2 may still hold invisibles the cleaned import no longer has
+  return `${stripControls(first).trim().toLowerCase()}::${stripControls(last).trim().toLowerCase()}`;
 }
 
 export function overrideMobileKey(mobile: string | null | undefined): string {

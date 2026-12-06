@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cleanText, requiredText } from './text';
+import { cleanText, requiredText, stripControls } from './text';
 import { ACCOMMODATION_KINDS, USER_ROLES, ZONE_NAMES } from '../types/enums';
 
 // Login identifier is a USERNAME (plain string), not an email — e.g. "grade7g",
@@ -89,7 +89,7 @@ const isPhoneLike = (v: string) => {
 const ChurchContactSchema = z.object({
   name: z.string().default(''),
   // iOS wraps a pasted number in invisible direction marks; they must not be stored or refused.
-  phone: z.string().default('').transform((v) => v.replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '')).refine(isPhoneLike, 'Check the phone number: use digits only, like 0411 222 333'),
+  phone: z.string().default('').transform(stripControls).refine(isPhoneLike, 'Check the phone number: use digits only, like 0411 222 333'),
 });
 const ChurchContactsSchema = z.object({
   male: z.object({ primary: ChurchContactSchema, backup: ChurchContactSchema }),

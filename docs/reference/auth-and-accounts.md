@@ -31,7 +31,9 @@ ONE opened student via `GET /notes/camper/:id` — first-aid logs, other leaders
 notes, prayer records — but no `/notes/recent` feed and no `/notes/export`). It does **not** get
 `camper:read:sensitive`, so the Medicare and parent-number reveal endpoints refuse it; hiding
 those fields (plus consents) on the student card is UI-only, by owner decision. No
-attendance/check-in, no notifications. Pre-camp registrants are reachable too
+attendance/check-in. Notices (L7.4, both care roles): reads camp-wide notices only and may turn on
+push; never `leadersOnly`, zone or church notices; never sends, edits or deletes, and every incident
+route refuses it. Pre-camp registrants are reachable too
 (`preCampEligible` = firstAid + prayer).
 
 SPA reuses the first-aid screens (Search · All Students · Records · Schedule, Search is the

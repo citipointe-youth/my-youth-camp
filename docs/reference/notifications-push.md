@@ -627,7 +627,8 @@ heading, since the screen is already titled "Notices".
 **Roles that can reach it:** church/zoneLeader/director have Notices as a bottom-nav tab; admin
 reaches it via the Admin console tile (pre-camp) or the at-camp home Notices tile — `extras` render
 only in the ≥980px sidebar, so those tiles are load-bearing (see the 2026-07-31 tile section below).
-⚠ **`firstAid` has no Notices screen at all and therefore cannot opt in** — but it could not before
+⚠ **`firstAid` has no Notices screen at all yet** (server side, since L7.4 firstAid and prayer may read
+camp-wide notices and subscribe to push; the read-only screen is L2.6's). It could not opt in before
 either: `RENDER.home` redirects firstAid straight to Search, so the Home card never rendered for
 that role. Not a regression; flagged because it is now the only role with no route.
 

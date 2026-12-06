@@ -4,10 +4,18 @@ import { CreateNotificationSchema } from './notification.schema';
 import { CreateIncidentSchema } from './incident.schema';
 import { RegistrantPatchSchema } from './person.schema';
 import { titleCaseName } from '../../services/elvanto-mapping';
+import { overrideNameKey } from '../../services/church-allocation';
 
 describe('L7.2 one text schema', () => {
   it('cleanText strips direction controls and trims', () => {
     expect(cleanText('  ‮Ada‏ ⁦Lee⁩﻿ ')).toBe('Ada Lee');
+  });
+  it('keeps ZWJ/ZWNJ so joined emoji survive', () => {
+    const fam = 'Family \u{1F468}\u200D\u{1F469}\u200D\u{1F467} \u2764\uFE0F\u200D\u{1F525}';
+    expect(cleanText(fam)).toBe(fam);
+  });
+  it('stored-name keys ignore invisibles, so a re-import still matches', () => {
+    expect(overrideNameKey('\u200BAda\u202E', 'Lee\u00AD')).toBe(overrideNameKey('Ada', 'Lee'));
   });
   it('requiredText refuses whitespace-only and control-only', () => {
     expect(requiredText(10).safeParse('   ').success).toBe(false);

@@ -46,7 +46,7 @@ const TABLE: Record<string, string> = {
   'POST /accommodation/soft-freeze': 'AD',
   'PATCH /accommodation/per-registration/:churchId': 'AD',
   'POST /campers/:id/reveal-medicare': 'ADZCF',
-  'POST /checkin': 'ADZ',
+  'POST /checkin': 'ADZC',
   'POST /attendance/sign-out': 'ADZCF',
   'POST /attendance/sign-in': 'ADZCF',
   'POST /notes': 'ADZC',
@@ -126,13 +126,20 @@ let c: Container;
 beforeAll(async () => {
   c = await buildContainer();
   await seedAll(c);
-  await c.repos.settings.patchSingleton({ checkInDays: ['2026-09-28'] }); // a real session for POST /checkin
-  await c.repos.people.save({
-    id: PID, firstName: 'Walk', lastName: 'Test', kind: 'student', churchId: 'pc1', churchName: 'Walk Church', zone: 'Yellow',
-    gender: 'female', grade: '10', lifecycle: 'arrived', atCamp: true, medicalConditions: [], dietaryRequirements: [],
-    consents: {}, checkInHistory: [], signOutHistory: [], createdAt: NOW, updatedAt: NOW,
-  } as unknown as Person);
+  // a real session for POST /checkin, with the church time window off so church's row tests the role, not the clock
+  await c.repos.settings.patchSingleton({ checkInDays: ['2026-09-28'], churchCheckinTimeRestricted: false });
 });
+// Re-saved before every call: DELETE /registrants/:id would otherwise leave later rows answering 404 on a missing person.
+const savePerson = (churchId = 'pc1', zone = 'Yellow') => c.repos.people.save({
+  id: PID, firstName: 'Walk', lastName: 'Test', kind: 'student', churchId, churchName: 'Walk Church', zone,
+  gender: 'female', grade: '10', lifecycle: 'arrived', atCamp: true, medicalConditions: [], dietaryRequirements: [],
+  consents: {}, checkInHistory: [], signOutHistory: [], createdAt: NOW, updatedAt: NOW,
+} as unknown as Person);
+const call = async (r: ReturnType<typeof buildRoutes>[number], l: keyof typeof LETTER, body: unknown): Promise<string> => {
+  const req: HttpRequest = { ctx: { actor: actorFor(l), token: 'walk' }, params: fillParams(r.path), query: {}, body: body ?? {} };
+  try { if ('bufferHandler' in r) await r.bufferHandler(req); else await r.handler(req); return 'ok'; }
+  catch (e) { return isAppError(e) ? String(e.statusCode) : 'throw ' + String((e as Error).message).replace(/\s+/g, ' ').slice(0, 160); }
+};
 
 describe('L7.1 route walk', () => {
   it('every non-GET route is driven as every role and matches the table', async () => {
@@ -153,15 +160,39 @@ describe('L7.1 route walk', () => {
         await c.repos.notifications.save({ id: 'walk-n', scope: 'zone', zone: 'Yellow', churchId: null, priority: 'normal', title: 't', body: 'b',
           senderId: 'walk-other', senderName: 'O', senderRole: 'director', leadersOnly: false, audienceEstimate: 0, expiresAt: null,
           scheduledFor: null, createdAt: NOW } as never);
-        const req: HttpRequest = { ctx: { actor: actorFor(l), token: 'walk' }, params: fillParams(r.path), query: {}, body: BODIES[key] ?? {} };
-        let code = 'ok';
-        try { if ('bufferHandler' in r) await r.bufferHandler(req); else await r.handler(req); }
-        catch (e) { code = isAppError(e) ? String(e.statusCode) : 'throw ' + String((e as Error).message).replace(/s+/g,' ').slice(0, 160); }
-        if (code !== '403') passed += l;
+        await savePerson();
+        if ((await call(r, l, BODIES[key])) !== '403') passed += l;
       }
       got[key] = [...ALL].filter((l) => passed.includes(l)).join('');
       const want = [...TABLE[key]!].sort().join('');
       if ([...got[key]!].sort().join('') !== want) bad.push(`${key}: want ${want} got ${got[key]}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('person routes refuse a person in another church and zone (403 or 404), first aid stays camp-wide', async () => {
+    // XW-38: church pc1/Yellow and zone leader Yellow must not reach a person in otherch/Blue.
+    const OUT: Record<string, string> = {
+      'PATCH /registrants/:id': 'AD',
+      'POST /campers/:id/reveal-medicare': 'ADF',
+      'POST /checkin': 'AD',
+      'POST /attendance/sign-in': 'ADF',
+      'POST /attendance/sign-out': 'ADF',
+      'POST /notes': 'AD',
+    };
+    const routes = buildRoutes(c.services).filter((r) => OUT[`${r.method} ${r.path}`]);
+    expect(routes.length).toBe(Object.keys(OUT).length);
+    const bad: string[] = [];
+    for (const r of routes) {
+      const key = `${r.method} ${r.path}`;
+      let passed = '';
+      for (const l of ORDER) {
+        await savePerson('otherch', 'Blue');
+        const code = await call(r, l, BODIES[key]);
+        if (code !== '403' && code !== '404') passed += l;
+      }
+      const got = [...passed].sort().join('');
+      if (got !== [...OUT[key]!].sort().join('')) bad.push(`${key}: want ${OUT[key]} got ${got}`);
     }
     expect(bad).toEqual([]);
   });

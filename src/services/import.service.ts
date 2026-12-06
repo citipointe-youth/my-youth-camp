@@ -20,6 +20,7 @@ import { BadRequestError, ImportDeleteConfirmError } from '../core/errors/app-er
 import { parseCsv } from '../utils/csv';
 import { newId } from '../utils/id';
 import { nowISO } from '../utils/date';
+import { stripControls } from '../core/validation/text';
 import {
   CARE_COLUMNS, CONSENT_COLUMNS, cleanCareText, field, isBlankRow, missingColumns, normalizeDate,
   parseGradeOrLeader, parseMedicationConsent, submissionSortKey, titleCaseName, yesToConsent,
@@ -187,7 +188,7 @@ export function makeImportService(
 
       const allPersons = await store.people.findAll();
       const nameChurchKey = (churchId: string, first: string, last: string): string =>
-        `${churchId}::${first.toLowerCase()}::${last.toLowerCase()}`;
+        `${churchId}::${stripControls(first).toLowerCase()}::${stripControls(last).toLowerCase()}`;
       const poolByNameChurch = new Map<string, Person[]>();
       for (const p of allPersons) {
         const k = nameChurchKey(p.churchId, p.firstName, p.lastName);
