@@ -22,6 +22,8 @@ const TOKEN_TTL_MS = 48 * 60 * 60 * 1000; // 48 hours — church leaders use thi
 // error message don't reveal whether a username is real (user-enumeration backstop — the login
 // limiter is keyed per ip+username, so an attacker CAN probe many usernames otherwise).
 const DUMMY_PASSWORD_HASH = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
+// IA-25: id for the unknown-username failed-login write; users.id is text and no real id has this form.
+const NO_USER_ID = '00000000-no-such-user';
 
 // Stateless HMAC-signed sessions (replaces the old in-memory token Map, which was
 // fatal on serverless / multi-instance hosting: each cold start began with an empty
@@ -215,17 +217,20 @@ export function makeAuthService(users: IUserRepository, settings?: ISettingsRepo
       const user = await users.findByUsername(username);
 
       /* L7.3 (EST-?13): a failed attempt on a KNOWN account is recorded beside loginHistory, with
-         its own cap. Unknown usernames are never stored. Fail-open like the success path: a
-         write failure never changes the answer. ponytail: the extra write makes a known
-         username's failure a few ms slower than an unknown one's (the dummy verify still
-         dominates); the login rate limiter is the backstop. */
+         its own cap. IA-25: every failure awaits exactly one saveFailedLogins, so known and unknown
+         usernames do the same work; an unknown one uses NO_USER_ID, matches no row and stores
+         nothing. Fail-open like the success path: a write failure never changes the answer.
+         ponytail: an unknown username sends the same UPDATE but it matches no row, so Postgres
+         skips the row write and commit flush (about a millisecond, inside network jitter).
+         Upgrade path if ever needed: a fixed response floor on failed logins. */
       const recordFailure = async (): Promise<never> => {
-        if (user) {
-          try {
-            await users.saveFailedLogins(user.id, [nowISO(), ...(user.failedLoginHistory ?? [])].slice(0, MAX_FAILED_LOGIN_HISTORY));
-          } catch {
-            // Never let tracking change a failed login's answer.
-          }
+        try {
+          await users.saveFailedLogins(
+            user ? user.id : NO_USER_ID,
+            user ? [nowISO(), ...(user.failedLoginHistory ?? [])].slice(0, MAX_FAILED_LOGIN_HISTORY) : [nowISO()],
+          );
+        } catch {
+          // Never let tracking change a failed login's answer.
         }
         throw new UnauthorizedError('Invalid credentials');
       };

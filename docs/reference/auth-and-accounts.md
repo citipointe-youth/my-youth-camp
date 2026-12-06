@@ -96,7 +96,8 @@ reach out and help.
 ### New tests in `auth.service.test.ts`
 - A login records a timestamp
 - History is capped at `MAX_LOGIN_HISTORY` (15) newest-first
-- A failed login does not record anything
+- A failed login records nothing in `loginHistory`; a known account gets it in `failedLoginHistory` (L7.3, own cap 20)
+- IA-25: an unknown username runs the same verify and the same UPDATE against an id that matches no row; nothing is stored
 - A `save()` failure during the write never blocks a successful login
 
 ## Optional per-church dual-gender login (`all-<slug>`) — migration `0024` — 2026-09-14
