@@ -422,7 +422,7 @@ async function downloads() {
     assert.ok(/sign-in page/.test(portal.toasts.at(-1)), portal.toasts.at(-1));
     // Gate B UX 3/5: a server outage is not called a wifi problem; a download says it is working.
     const down = await run(res('<html>503</html>', 503, 'text/html'), dl);
-    assert.ok(/server is having a problem/.test(down.toasts.at(-1)) && !/sign-in page/.test(down.toasts.at(-1)), down.toasts.at(-1));
+    assert.ok(/app is having a problem/.test(down.toasts.at(-1)) && !/sign-in page/.test(down.toasts.at(-1)), down.toasts.at(-1));
     assert.ok(/^Preparing the file/.test(portal.toasts[0]), 'working toast first: ' + portal.toasts[0]);
     const gone = await run(res(JSON.stringify({ code: 'UNAUTHORIZED', message: 'Session expired' }), 401, 'application/json'), dl);
     assert.deepStrictEqual(gone.events, ['ycp:session-ended'], 'a 401 ends the session (one event)');

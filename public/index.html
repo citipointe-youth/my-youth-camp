@@ -944,7 +944,7 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
 <body>
 <div class="app" id="app">
   <div id="previewBanner">
-    <span class="pb-label" id="pbLabel">PREVIEW — at-camp view is read-only</span>
+    <span class="pb-label" id="pbLabel">Preview: camp view is read-only</span>
     <button class="pb-exit" id="pbPhase" style="display:none" onclick="switchPreviewPhase()"></button>
     <button class="pb-exit" id="pbToggle" style="display:none" onclick="_togglePreviewMode()"></button>
     <button class="pb-exit" id="pbExit" onclick="_exitAnyPreview()">Exit ×</button>
@@ -1198,8 +1198,8 @@ async function _doFetch(path,opt){
   if(res.status!==204&&!_isAppAnswer(j,res)){
     // Gate B UX 3: a 5xx page is the server (or its host) failing, not a wifi sign-in page.
     const na=new Error(res.status===413?'That is too large to send. Try a smaller file.'
-      :res.status>=500?'The camp server is having a problem right now. Wait a minute, then try again.'
-      :'Can’t reach the camp server. If this wifi has a sign-in page, finish that first, then try again.');
+      :res.status>=500?'The app is having a problem right now. Wait a minute, then try again.'
+      :'Can’t connect. If this wifi has a sign-in page, finish that first, then try again.');
     na.transient=true;na.nonApp=true;throw na;
   }
   // S3: the transport raises events and never calls the UI. dispatchEvent is SYNCHRONOUS on purpose:
@@ -1207,7 +1207,7 @@ async function _doFetch(path,opt){
   // because drainQueue's gen!==_queueGen check relies on it. Never move it to a timer or microtask.
   if(res.status===401&&path.indexOf('/auth/login')!==0){
     if(TOKEN)window.dispatchEvent(new CustomEvent('ycp:session-ended'));
-    const se=new Error('Session expired — please sign in again.');se.sessionEnded=true;throw se;
+    const se=new Error('Session expired. Please sign in again.');se.sessionEnded=true;throw se;
   }
   if(res.status===204)return null;
   if(!res.ok){
@@ -1224,7 +1224,7 @@ async function _doFetch(path,opt){
 async function api(path,opt={}){
   const method=(opt.method||'GET').toUpperCase();
   if(method!=='GET'){
-    if(PREVIEW_MODE||ACCOUNT_PREVIEW){toast('Preview — this is read-only');throw new Error('Preview — read only');}
+    if(PREVIEW_MODE||ACCOUNT_PREVIEW){toast('This is a preview. Nothing is saved.');throw new Error('This is a preview. Nothing is saved.');}
     const r=await _doFetch(path,opt);
     _invalidate(path); // a write invalidates the resources it touched
     return r;
@@ -1443,7 +1443,7 @@ function promptInitials(force){
   if(!_isChurchAccount())return;
   if(!force&&LEADER_INITIALS)return;
   modal(`<h3>Your initials</h3>
-    <p class="sub" style="margin:4px 0 10px">Your initials tag every sign-in, sign-out, check-in and note you record. Saved on this device for this login — change anytime from the ✎ header badge.</p>
+    <p class="sub" style="margin:4px 0 10px">Your initials tag every sign-in, sign-out, check-in and note you record. Saved on this device for this login. Change anytime from the ✎ header badge.</p>
     <label>Initials</label><input class="fld" id="liInit" maxlength="6" value="${esc(LEADER_INITIALS||'')}" placeholder="e.g. SD" autocomplete="off" autocapitalize="characters">
     <button class="btn" style="margin-top:10px" onclick="_confirmInitials()">Save</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
@@ -1465,7 +1465,7 @@ function enforceInitials(){
   if(PREVIEW_MODE||ACCOUNT_PREVIEW)return;
   if(!_isChurchAccount()||LEADER_INITIALS)return;
   modal(`<h3>Set your initials to continue</h3>
-    <p class="sub" style="margin:4px 0 10px">Your church login is shared, so your initials tag every sign-in, sign-out, check-in and note you record. Enter them once — they're saved on this device and applied automatically. If someone else takes over, tap the ✎ badge in the header to switch.</p>
+    <p class="sub" style="margin:4px 0 10px">Your church login is shared, so your initials tag every sign-in, sign-out, check-in and note you record. Enter them once. They're saved on this device and applied automatically. If someone else takes over, tap the ✎ badge in the header to switch.</p>
     <label>Initials</label><input class="fld" id="liInit" maxlength="6" value="" placeholder="e.g. SD" autocomplete="off" autocapitalize="characters" onkeydown="if(event.key==='Enter')_confirmEnforceInitials()">
     <button class="btn" style="margin-top:10px" onclick="_confirmEnforceInitials()">Save &amp; continue</button>`);
   setTimeout(()=>{const e=document.getElementById('liInit');if(e)e.focus();},50);
@@ -1482,7 +1482,7 @@ function _confirmEnforceInitials(){
 function _ensureInitials(){
   // Gate B UX 2: a preview is read-only, so refuse before the sheet — an admin previewing a church
   // must never be asked for (or store over) that church's initials on this device.
-  if(PREVIEW_MODE||ACCOUNT_PREVIEW){toast('Preview — this is read-only');return false;}
+  if(PREVIEW_MODE||ACCOUNT_PREVIEW){toast('This is a preview. Nothing is saved.');return false;}
   if(!_isChurchAccount()||LEADER_INITIALS)return true;
   enforceInitials();return false;
 }
@@ -1815,7 +1815,7 @@ function leave(reason){
   document.getElementById('tabs').style.display='none';
   closeModal();
   const lg=document.getElementById('login');lg.style.display='flex';
-  const err=document.getElementById('loginErr');if(err){err.textContent='Session expired — please sign in again.';err.style.display='block';}
+  const err=document.getElementById('loginErr');if(err){err.textContent='Session expired. Please sign in again.';err.style.display='block';}
 }
 // S3: the transport's two events, wired at load before any request can be made.
 window.addEventListener('ycp:session-ended',()=>leave('expired'));
@@ -1878,8 +1878,8 @@ function _loginTips(){
   if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))return;
   const el=document.getElementById('loginTips');
   if(!el)return;
-  let html='Install as an app — <a href="/install.html">how to add to Home Screen</a>'
-    +'<br>Password not saving? — <a href="/save-password.html">how to save it manually</a>';
+  let html='Install as an app: <a href="/install.html">how to add to Home Screen</a>'
+    +'<br>Password not saving? <a href="/save-password.html">how to save it manually</a>';
   /* ⚠️ TRIED AND REMOVED — DON'T RE-ADD (added 2026-08-05, removed 2026-08-06, owner).
      A third line here explained that on iOS 18 the saved credential sits behind the key (🔑)
      button in the QuickType bar rather than being offered prominently as in Safari, so leaders
@@ -2137,7 +2137,7 @@ function confirmEnterAccountPreview(id){
   const u=_findUser(id);
   const who=esc(((u.firstName||'')+' '+(u.lastName||'')).trim()||u.username||'this account');
   modal(`<h3>Preview login</h3>
-    <p style="color:var(--ink-2);font-size:.85rem;margin:6px 0 4px">You'll see the app exactly as <b>${who}</b> sees it, scoped to their access. This is <b>read-only</b> — nothing is saved and nothing is written to the audit.</p>
+    <p style="color:var(--ink-2);font-size:.85rem;margin:6px 0 4px">You'll see the app exactly as <b>${who}</b> sees it, scoped to their access. This is <b>read-only</b>. Nothing is saved and nothing is written to the audit.</p>
     <button class="btn" style="margin-top:10px" onclick="closeModal();enterAccountPreview('${id}')">Start preview</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
 }
@@ -2195,12 +2195,12 @@ function _updatePreviewBanner(){
     const who=ACTOR?esc(ACTOR.displayName||''):'';
     const roleTxt=ACTOR?_previewRoleLabel(ACTOR.role):'';
     const modeTxt=PREVIEW_MODE?'at-camp preview':(CAMP_MODE==='at-camp'?'at-camp':'pre-camp');
-    lbl.innerHTML=ic('preview')+' Previewing: <b>'+who+'</b> ('+roleTxt+') — '+modeTxt+' · read-only';
+    lbl.innerHTML=ic('preview')+' Previewing: <b>'+who+'</b> ('+roleTxt+'). '+modeTxt+' · read-only';
     if((SETTINGS&&SETTINGS.campMode)==='pre-camp'){
       tog.style.display='';tog.textContent=PREVIEW_MODE?'Back to pre-camp view':'Switch to at-camp view';
     }else tog.style.display='none';
   }else{
-    lbl.innerHTML=ic('preview')+' PREVIEW — at-camp view is read-only';
+    lbl.innerHTML=ic('preview')+' Preview: camp view is read-only';
     tog.style.display='none';
   }
 }
@@ -3049,7 +3049,7 @@ RENDER.home=async function renderHome(skipModeSync){
       const rows=churches.map(c=>c.total===0
         ?`<div style="display:grid;${gcols};align-items:center;padding:7px 0;border-top:1px solid var(--line);color:var(--ink-2)">
         <span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span>
-        <span style="text-align:center">—</span><span></span><span style="text-align:center">—</span><span></span>
+        <span style="text-align:center">-</span><span></span><span style="text-align:center">-</span><span></span>
         <span style="text-align:center;font-weight:700">0</span>
       </div>`
         :`<div style="display:grid;${gcols};align-items:center;padding:7px 0;border-top:1px solid var(--line)">
@@ -3132,7 +3132,7 @@ async function renderHomeAtCamp(){
        line. An empty result after filtering falls through to "To be confirmed" below, the same
        string used when the fetch fails. Display-only: the endpoint was already access-gated. */
     if(ACTOR.genderScope==='male'||ACTOR.genderScope==='female')rooms=rooms.filter(r=>r.gender===ACTOR.genderScope);
-    myAccom=rooms.length?rooms.map(r=>r.name+' — '+(r.gender==='male'?'Guys':'Girls')+' ('+r.n+')').join(' · '):'To be confirmed';
+    myAccom=rooms.length?rooms.map(r=>r.name+': '+(r.gender==='male'?'Guys':'Girls')+' ('+r.n+')').join(' · '):'To be confirmed';
   }catch(e){myAccom='To be confirmed';}}
   // Item 8: First Day Sign In is a wide button (Day 1 only), enabled in the sign-in phase and greyed
   // after the switchover. In PREVIEW it is ALWAYS drawn so both faces show; real at-camp is Day-1-only.
@@ -3143,7 +3143,7 @@ async function renderHomeAtCamp(){
   const signinBtn=!isDay1?'':(function(){
     const disabled=phase!=='signin';
     const blockedMsg=PREVIEW_MODE?'Tap Through camp in the preview bar to switch to the sign-in view':'Sign-in closed. Sign late arrivals in on the Students screen';
-    return `<button class="btn wide-signin${disabled?' bdis':''}" onclick="${disabled?`toast('${blockedMsg}')`:"openCheckinFace('signin')"}">${icSm('check')} First Day Sign In</button>`;
+    return `<button class="btn wide-signin${disabled?' bdis':''}" onclick="${disabled?`toast('${blockedMsg}')`:"openCheckinFace('signin')"}">${icSm('check')} First day sign-in</button>`;
   })();
   // One list card, 1 px dividers. Oversight roles: the pulse first while a check-in window is open.
   const rows=_homeRow('calendar','Schedule',"go('schedule')")+_homeRow('book','Devotional',"go('devotional')")+_homeRow('star','Share a testimony',"go('testimonies')");
@@ -3179,7 +3179,7 @@ function _heroHtml(h,o){
   let mid='';
   if(CAMP_MODE==='pre-camp'){
     if(end&&today>end)mid=`<div class="hero-sub">Camp finished ${esc(_dm(end))}</div>`;
-    else mid=`<div class="cd"><div class="big">${h&&h.daysToGo!=null?Math.max(0,h.daysToGo):'—'}</div><div class="meta">days to go<br>${start?esc(dayFmt(start)):''}${end?' – '+esc(dayFmt(end)):''}</div></div>`;
+    else mid=`<div class="cd"><div class="big">${h&&h.daysToGo!=null?Math.max(0,h.daysToGo):'-'}</div><div class="meta">days to go<br>${start?esc(dayFmt(start)):''}${end?'-'+esc(dayFmt(end)):''}</div></div>`;
   }else if(end&&today>end&&!PREVIEW_MODE)mid=`<div class="hero-sub">Camp finished ${esc(_dm(end))}</div>`;
   return `<div class="hero flat">${heroMapBtn()}<div class="k">${esc(s.campName||(h&&h.campName)||'Youth Camp')}</div>${zone}${mid}${o.room?`<div class="hero-sub">${icSm('classroom')} Your accommodation: ${esc(o.room)}</div>`:''}${o.digest||''}</div>`;
 }
@@ -3634,8 +3634,8 @@ function drawPeople(){
   if(el)el.innerHTML=list.length?list.map(personRow).join(''):`<p class="note-hint">${none}</p>`;
 }
 function accDisplay(s){
-  if(['director','admin'].includes(ACTOR.role))return s.accommodationLabel||(s.accommodationKind==='tent'?'Tent':s.accommodationKind==='classroom'?'Classroom':'—');
-  return s.accommodationKind==='tent'?'Tent':s.accommodationKind==='classroom'?'Classroom':'—';
+  if(['director','admin'].includes(ACTOR.role))return s.accommodationLabel||(s.accommodationKind==='tent'?'Tent':s.accommodationKind==='classroom'?'Classroom':'Not recorded');
+  return s.accommodationKind==='tent'?'Tent':s.accommodationKind==='classroom'?'Classroom':'Not recorded';
 }
 function personRow(s){
   const isL=s.kind==='leader';
@@ -3652,7 +3652,7 @@ function personRow(s){
     <div class="sub">${esc(accDisplay(s))}${_isWideRole()?' · '+esc(s.churchName):''}</div>
     ${tags.length?'<div class="pills" style="margin-top:5px">'+tags.join('')+'</div>':''}${need.length?'<div class="needs">Needs: '+esc(need.join(', '))+'</div>':''}</div><span class="chev">›</span></div>`;
 }
-const _BLUE_CARD_HELP='A Blue Card (Working With Children Check) is the clearance every adult leader must hold. "Outstanding" means it isn\'t recorded yet — collect it before camp.';
+const _BLUE_CARD_HELP='A blue card (Working With Children Check) is the clearance every adult leader must hold. "Outstanding" means it isn\'t recorded yet. Collect it before camp.';
 /* The exact wording a parent/guardian agrees to at registration. ONE copy, read by the first-aid
    Student Info card and by the student profile below — they are answering the same question and a
    paraphrase drifting between them is how two screens end up disagreeing about what was consented
@@ -3886,7 +3886,7 @@ function _restoreQueue(keepAll,sessionId){
   CHECKIN_QUEUE.push(...fresh);
   _queuePurgeOld();
   _persistQueue();
-  if(dropped>0)toast(dropped+' queued check-in'+(dropped===1?'':'s')+' from an earlier session were discarded — check the paper sheet');
+  if(dropped>0)toast(dropped+' queued check-in'+(dropped===1?'':'s')+' from an earlier session were discarded. Check the paper sheet');
   if(CHECKIN_QUEUE.length&&!_draining)drainQueue();
 }
 let _queueWaiting=false,_drainRetry=null,_queueGen=0,_drainDelay=30000,_inFlight=null;
@@ -4213,7 +4213,7 @@ async function _renderDailyCheckin(){
   let closedReason=off?off.readOnly:(_allowed&&_allowed.reason)||null;
   if(!SEL_SESSION)SEL_SESSION=(churchRestricted?ALLOWED_ID:null)||CUR_ID||(SESSIONS[0]&&SESSIONS[0].id);
   let sessionLocked=off?!!off.readOnly:churchRestricted&&SEL_SESSION!==ALLOWED_ID;
-  if(!SEL_SESSION){_ciView=null;paint('checkin','<p class="note-hint">No check-in sessions configured. Set camp dates in admin settings.</p>','Daily Check-in','');return;}
+  if(!SEL_SESSION){_ciView=null;paint('checkin','<p class="note-hint">No check-in sessions configured. Set camp dates in admin settings.</p>','Check-in','');return;}
   // Against the session running now, not the one on screen, and only if the server said which.
   _queueLoad(!!off||!CUR_ID,CUR_ID);
   // Enriched RosterEntry now includes gender, grade, medicalFlag — no second /campers fetch needed.
@@ -4399,7 +4399,7 @@ function _ciPaint(){
     <div class="lcard">${doneList.map(c=>rowHtml(c)).join('')}</div></details>`:'';
   const html=`<div class="seg" id="dayseg">${dayBtns}</div>
     ${sessionLocked?`<div class="infobox" style="font-size:.8rem;margin-bottom:8px">${icSm('clock')} ${(V.ALLOWED_ID&&!off)
-      ?`Viewing ${esc(label)} — only the current session can be checked in. Tap the highlighted session (•) to check people in.`
+      ?`Viewing ${esc(label)}. Only the current session can be checked in. Tap the highlighted session (•) to check people in.`
       :esc(V.closedReason||'Check-in is closed right now. You can look through the roster, but nobody can be checked in until a check-in window opens on a camp day.')}</div>`:''}
     ${off&&off.savedFrom?`<div class="infobox" style="font-size:.8rem;margin-bottom:8px">${icSm('clock')} Names are from ${esc(off.savedFrom)}, so everyone starts as not checked in.</div>`:''}
     ${_nameSearchHtml('checkin')}
@@ -4419,7 +4419,7 @@ function _ciPaint(){
     <div class="ci-slot" aria-hidden="true"></div>`;
   // Keep the search box's focus and caret through a repaint (IA-7); a tap's flip then selects the name.
   let qf=null;try{const a=document.activeElement;if(a&&a.id==='nmQ_checkin')qf=[a.selectionStart,a.selectionEnd];}catch(_){}
-  paint('checkin',html,'Daily Check-in',label);
+  paint('checkin',html,'Check-in',label);
   _applyNameFilter('checkin',_ciQ); // re-apply the name search after the in-place re-render
   if(qf)try{const s=document.getElementById('nmQ_checkin');s.focus({preventScroll:true});s.setSelectionRange(qf[0],qf[1]);}catch(_){}
 }
@@ -4549,7 +4549,7 @@ function notePrompt(camperId,name,sessionId){
   modal(`<h3>Note · ${esc(name)}</h3>
     <label>Note</label><textarea id="noteBody" maxlength="1900" oninput="_noteDraftSave()" onkeydown="_ctrlEnter(event,'noteSave')" placeholder="e.g. left dinner early, looked unwell">${esc(d.body)}</textarea>
     <p class="sub" style="margin-top:10px">Their church can read this note unless you mark it sensitive.</p>
-    <div class="tglrow" style="margin-top:6px"><div><div class="tgl-l">Mark as sensitive</div><div class="sub">Hides this note from church logins, including yours — zone leaders, directors, admins and the prayer team still read it. Saving it does not alert anyone.</div></div>
+    <div class="tglrow" style="margin-top:6px"><div><div class="tgl-l">Mark as sensitive</div><div class="sub">Hides this note from church logins, including yours. Zone leaders, directors, admins and the prayer team still read it. Saving it does not alert anyone.</div></div>
     <label class="tgl"><input type="checkbox" id="noteSensitive" onchange="_noteDraftSave();_noteBtn()" ${d.sensitive?'checked':''}><span class="track"></span></label></div>
     <button class="btn" id="noteSave" style="margin-top:10px" onclick="reviewNote('${camperId}','${esc(jsq(name))}')">${d.sensitive?'Review '+icSm('arrowr'):'Save note'}</button>
     <button class="btn ghost" style="margin-top:6px" onclick="_ndPut('${camperId}',null);closeModal()">Cancel</button>`);
@@ -4571,7 +4571,7 @@ function reviewNote(camperId,name){
     <div class="sub">Student</div><div class="nm">${esc(name)}</div>
     ${leader?`<div class="sub" style="margin-top:7px">Logged by</div><div class="nm">${esc(leader)}</div>`:''}
     <div class="sub" style="margin-top:7px">Note</div><div style="font-size:var(--t-body)">${esc(body)}</div>
-    ${sensitive?`<div class="sub" style="margin-top:7px">Visibility</div><div style="font-size:var(--t-body)">${icSm('alert')} Sensitive — hidden from church logins. Zone leaders, directors, admins and the prayer team can read it. Saving it does not alert anyone.</div>`:''}</div>
+    ${sensitive?`<div class="sub" style="margin-top:7px">Visibility</div><div style="font-size:var(--t-body)">${icSm('alert')} Sensitive: hidden from church logins. Zone leaders, directors, admins and the prayer team can read it. Saving it does not alert anyone.</div>`:''}</div>
     <button class="btn" onclick="confirmNote('${camperId}')">Save note</button>
     <button class="btn ghost" style="margin-top:6px" onclick="notePrompt('${camperId}','${esc(jsq(name))}',window._draft&&window._draft.sessionId)">‹ Edit</button>`);
 }
@@ -4695,7 +4695,7 @@ async function revealMedicare(id){
   const el=document.getElementById('mcn');
   try{
     const res=await api('/campers/'+id+'/reveal-medicare',{method:'POST',body:{initials:LEADER_INITIALS}});
-    if(el)el.textContent=(res&&res.medicareNumber)||'—';
+    if(el)el.textContent=(res&&res.medicareNumber)||'Not recorded';
   }catch(e){toast(e.message,{error:1});}
 }
 /* Parse a first-aid record body (4 labelled lines) back into its parts for display.

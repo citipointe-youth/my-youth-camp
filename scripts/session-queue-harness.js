@@ -119,7 +119,7 @@ await T('1a offline tap, expiry, same user re-login: drains once under alice',as
   b.srv.offline=false;b.c.navigator.onLine=true;b.expire('alice');
   await b.r("api('/home',{noCache:true}).catch(()=>{})");await flush();
   assert.strictEqual(b.get('TOKEN'),null);assert.deepStrictEqual(b.q(),[]);assert.deepStrictEqual(b.disk('alice'),['k1']);
-  assert.strictEqual(b.el('loginErr').textContent,'Session expired — please sign in again.');
+  assert.strictEqual(b.el('loginErr').textContent,'Session expired. Please sign in again.');
   b.c.window.dispatchEvent(new Event('online'));await b.fireTimers();
   assert.deepStrictEqual(b.posts(),[]);
   await b.login('alice');
