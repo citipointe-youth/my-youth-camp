@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
-import { makeAuditExportService } from './audit-export.service';
+import { makeAuditExportService, checkInLogEntries } from './audit-export.service';
 import { isCheckedInFor } from './session-roster';
 import { toRosterEntry } from '../api/dto/person.dto';
 import { InMemoryNoteRepository, InMemoryPersonRepository, InMemoryIncidentRepository, InMemorySettingsRepository } from '../repositories/in-memory';
@@ -45,6 +45,11 @@ describe('L7.8 excluded check-in events', () => {
     expect(ex.getRow(2).getCell(8).value).toBe('dup');
     const csv = (await svc.exportCheckInLogCsv(actor)).trim().split(/\r?\n/);
     expect(csv.length).toBe(2); // header + the one counted row (the CSV loop)
+  });
+  it('R19b S2: one helper splits the log, counted and excluded, each newest first', () => {
+    const p = person([e('a1', 'in'), e('a3', 'in', { excluded: true }), e('a2', 'out'), e('a4', 'out', { excluded: true })]);
+    expect(checkInLogEntries([p], false).map((x) => x.ci.id)).toEqual(['a2', 'a1']);
+    expect(checkInLogEntries([p], true).map((x) => x.ci.id)).toEqual(['a4', 'a3']);
   });
   it('no excluded row: no Excluded check-in events sheet', async () => {
     const people = new InMemoryPersonRepository(); const notes = new InMemoryNoteRepository();

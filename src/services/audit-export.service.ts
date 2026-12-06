@@ -117,6 +117,13 @@ function buildSignInOutTimeline(people: Person[]): { noShows: Person[]; events: 
   return { noShows, events };
 }
 
+/** R19b S2: the one check-in log rule (L7.8): counted rows (excluded=false) or the excluded ones, newest first (item 24). */
+export function checkInLogEntries(people: Person[], excluded: boolean): { p: Person; ci: Person['checkInHistory'][number] }[] {
+  return people
+    .flatMap((p) => p.checkInHistory.filter((ci) => !!ci.excluded === excluded).map((ci) => ({ p, ci })))
+    .sort((a, b) => b.ci.timestamp.localeCompare(a.ci.timestamp));
+}
+
 function toLocalTs(isoTs: string, tz: string): string {
   try {
     return new Intl.DateTimeFormat('en-AU', {
@@ -231,15 +238,7 @@ export function makeAuditExportService(
       const checkinLog = wb.addWorksheet('Daily Check-in Log');
       checkinLog.addRow(['Student', 'Church', 'Zone', 'Session', 'Type', 'Timestamp (local)', 'Leader (Initials)']);
       checkinLog.getRow(1).font = { bold: true };
-      // Flatten across every person, then sort chronologically — a per-person nesting would
-      // group all of one student's entries together regardless of when they occurred.
-      const checkinEntries: { p: Person; ci: Person['checkInHistory'][number] }[] = [];
-      for (const p of people) {
-        for (const ci of p.checkInHistory) if (!ci.excluded) checkinEntries.push({ p, ci }); // L7.8
-      }
-      // Item 24 (2026-07-28): newest first — the most recent activity is at the top of the sheet.
-      checkinEntries.sort((a, b) => b.ci.timestamp.localeCompare(a.ci.timestamp));
-      for (const { p, ci } of checkinEntries) {
+      for (const { p, ci } of checkInLogEntries(people, false)) {
         checkinLog.addRow([
           `${p.firstName} ${p.lastName}`, p.churchName, p.zone,
           ci.sessionLabel, ci.type === 'in' ? 'Check-in' : 'Check-out',
@@ -250,12 +249,11 @@ export function makeAuditExportService(
 
       // IA-26: excluded rows are not in the log above, but a wipe deletes them, so the workbook keeps
       // them on their own sheet (only when one exists, so a normal year's workbook is unchanged).
-      const excludedEntries = people.flatMap((p) => p.checkInHistory.filter((ci) => ci.excluded).map((ci) => ({ p, ci })));
+      const excludedEntries = checkInLogEntries(people, true);
       if (excludedEntries.length) {
         const exSheet = wb.addWorksheet('Excluded check-in events');
         exSheet.addRow(['Student', 'Church', 'Zone', 'Session', 'Type', 'Timestamp (local)', 'Leader (Initials)', 'Excluded reason']);
         exSheet.getRow(1).font = { bold: true };
-        excludedEntries.sort((a, b) => b.ci.timestamp.localeCompare(a.ci.timestamp));
         for (const { p, ci } of excludedEntries) {
           exSheet.addRow([
             `${p.firstName} ${p.lastName}`, p.churchName, p.zone,
@@ -424,14 +422,7 @@ export function makeAuditExportService(
       assertCan(actor, 'export:compliance');
       const { tz, people } = await getAllData();
       const rows: string[][] = [];
-      // Flatten across every person, then sort chronologically — a per-person nesting would
-      // group all of one student's entries together regardless of when they occurred.
-      const checkinEntries: { p: Person; ci: Person['checkInHistory'][number] }[] = [];
-      for (const p of people) {
-        for (const ci of p.checkInHistory) if (!ci.excluded) checkinEntries.push({ p, ci }); // L7.8
-      }
-      checkinEntries.sort((a, b) => b.ci.timestamp.localeCompare(a.ci.timestamp)); // item 24: newest first
-      for (const { p, ci } of checkinEntries) {
+      for (const { p, ci } of checkInLogEntries(people, false)) {
         rows.push([
           p.firstName, p.lastName, p.churchName, p.zone,
           ci.sessionLabel, ci.type === 'in' ? 'Check-in' : 'Check-out',
