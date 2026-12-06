@@ -7,6 +7,7 @@ import {
 } from '../repositories/in-memory';
 import type { Actor } from '../core/entities/user';
 import type { Notification } from '../core/entities/notification';
+import { ForbiddenError } from '../core/errors/app-error';
 
 function actor(role: Actor['role'], over: Partial<Actor> = {}): Actor {
   return { id: 'u1', role, churchId: null, churchName: null, zone: null, displayName: role, ...over };
@@ -182,5 +183,50 @@ describe('B-6: an edit racing the push claim never un-claims it', () => {
     const after = await notifs.findById(n.id);
     expect(after?.title).toBe('Edited');
     expect(after?.pushSentAt).toBeTruthy();
+  });
+});
+
+/* INC-2 (ruled KEEP, 6 Dec): notice delete per role. A zone leader may delete any zone notice
+   for their own zone, a director's included; nothing else they did not create. The SPA's
+   `canDel(n)` (public/index.html, notices list) mirrors this table. */
+describe('notification.service: notice delete per role (INC-2)', () => {
+  const base = leadersOnlyCampNotice();
+  const notice = (id: string, over: Partial<Notification>): Notification =>
+    ({ ...base, id, leadersOnly: false, senderId: 'dir1', senderRole: 'director', ...over });
+  const cases = {
+    camp: notice('n-camp', { scope: 'camp' }),
+    ownZone: notice('n-yellow', { scope: 'zone', zone: 'Yellow' }),
+    otherZone: notice('n-blue', { scope: 'zone', zone: 'Blue' }),
+    own: notice('n-own', { scope: 'camp', senderId: 'u1' }),
+  };
+  const table: Array<[Actor['role'], Record<keyof typeof cases, boolean>]> = [
+    ['admin', { camp: true, ownZone: true, otherZone: true, own: true }],
+    ['director', { camp: true, ownZone: true, otherZone: true, own: true }],
+    ['zoneLeader', { camp: false, ownZone: true, otherZone: false, own: true }],
+    ['church', { camp: false, ownZone: false, otherZone: false, own: true }],
+    ['firstAid', { camp: false, ownZone: false, otherZone: false, own: true }],
+    ['prayer', { camp: false, ownZone: false, otherZone: false, own: true }],
+  ];
+  it.each(table)('%s', async (role, expected) => {
+    const who = actor(role, { zone: role === 'zoneLeader' ? 'Yellow' : null, churchId: role === 'church' ? 'c1' : null });
+    const got: Record<string, boolean> = {};
+    for (const [k, n] of Object.entries(cases)) {
+      await notifs.save(n);
+      got[k] = await svc.remove(who, n.id).then(() => true, (e) => {
+        expect(e).toBeInstanceOf(ForbiddenError);
+        return false;
+      });
+    }
+    expect(got).toEqual(expected);
+  });
+});
+
+describe('notification.service: leadersOnly alerts (INC-4)', () => {
+  it('a non-oversight login cannot edit a leadersOnly alert, even the zone leader who raised it', async () => {
+    const n = await notifs.save(leadersOnlyCampNotice());
+    const creator = actor('zoneLeader', { id: 'z1', zone: 'Yellow' });
+    await expect(svc.update(creator, n.id, { expiresAt: null })).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await notifs.findById(n.id))!.expiresAt).toBe(n.expiresAt);
+    await expect(svc.update(actor('director'), n.id, { title: 'Edited' })).resolves.toMatchObject({ title: 'Edited' });
   });
 });

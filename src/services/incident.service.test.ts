@@ -193,6 +193,13 @@ describe('incident.service — deletion (append-only)', () => {
     expect(await incidents.findRecent()).toHaveLength(0);
   });
 
+  it('INC-3: deleting a high-severity incident deletes its alert (id derived from the incident)', async () => {
+    const inc = await svc.log(actor('zoneLeader'), { summary: 'A camper fell', severity: 'high' });
+    expect((await notifs.findAll()).map((n) => n.id)).toEqual([`notif_${inc.id}`]);
+    await svc.remove(actor('director'), inc.id);
+    expect(await notifs.findAll()).toHaveLength(0);
+  });
+
   it('deleting a missing incident throws NotFound', async () => {
     await expect(svc.remove(actor('admin'), 'nope')).rejects.toBeInstanceOf(NotFoundError);
   });

@@ -5021,7 +5021,9 @@ RENDER.notifs=async function(sub){
   // `_noticeFeed` strips incident auto-alerts — owner decision 2026-07-26: an incident never
   // appears in a notice list, only on the Incidents screen / Notes record filter / Home banner.
   const canSend=['zoneLeader','director','admin'].includes(ACTOR.role);
-  const canDelete=canSend;
+  // INC-1/INC-2: Delete per card, matching notification.service remove: oversight, the sender, or a
+  // zone leader on a zone notice for their own zone (a director's included, ruled keep 6 Dec).
+  const canDel=n=>['director','admin'].includes(ACTOR.role)||n.senderId===ACTOR.id||(ACTOR.role==='zoneLeader'&&n.scope==='zone'&&n.zone===ACTOR.zone);
   // Only senders get the Scheduled tab — a church login has nothing pending to manage.
   const seg=canSend?_noticeSeg():'';
   if(canSend&&NOTICE_SUB==='scheduled'){
@@ -5040,7 +5042,7 @@ RENDER.notifs=async function(sub){
       ${n.priority==='urgent'?'<span class="ntag" style="background:#fdecec;color:var(--danger)">Urgent</span>':''}
       <span class="ntime">${dtFmt(n.createdAt)}</span></div>
       <div class="ntitle">${esc(n.title)}</div><div class="nbody">${esc(n.body)}</div>
-      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>${canDelete?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices',CAMP_MODE==='pre-camp'?'Pre-camp updates':'Camp & zone updates');
+      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>${canDel(n)?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices',CAMP_MODE==='pre-camp'?'Pre-camp updates':'Camp & zone updates');
   // Async, self-contained, and writes only into the `#pushCard` div painted above.
   _renderPushCard();
 };
