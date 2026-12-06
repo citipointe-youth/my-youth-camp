@@ -79,7 +79,7 @@ var FILTER={gender:'all',grade:'all',zone:'all',church:'all'},GRADES=[7,8,9,10,1
 var _offlineBootRecover=()=>{},_rosterSynced=()=>{},_rosterView=()=>null,_saveFilters=()=>{},_ciFilter=()=>FILTER;
 var _previewSimActive=()=>false,_ensureInitials=()=>true,_ciLabel=s=>s.label||s.id||'',dtFmt=s=>s;
 var contactPair=(ph)=>ph?'<span class="cp">CALL '+ph+'</span>':'<span class="cp cp-none">No number on file</span>',_filterActive=f=>Object.keys(f).some(k=>f[k]!=='all'),_filterBits=f=>[f.church!=='all'?f.church:'',f.gender!=='all'?(f.gender==='male'?'Guys':'Girls'):''].filter(Boolean).join(' · '),_scoped=p=>p,gbadge=()=>'',_medPill=()=>'',ic=()=>'',icSm=()=>'',helpTip=()=>'',_filterBanner=()=>'',_NM_NONE='',_applyNameFilter=()=>{};
-var _nameSearchHtml=()=>'<input id="nmQ_checkin">',_nmKey=s=>String(s).toLowerCase();
+var _nameSearchHtml=()=>'<input id="nmQ_checkin">',_nmKey=s=>String(s).toLowerCase(),_setTabDue=()=>{};
 var RENDER={};`, c);
   vm.runInContext(line('const esc=s=>') + '\n' + line('const jsq=s=>'), c);
   vm.runInContext(between('async function api(', '/* After login, warm'), c);
