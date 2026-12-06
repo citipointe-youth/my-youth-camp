@@ -127,6 +127,8 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .bar .ttl .t{font-weight:700;font-size:var(--t-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--navy);}
 .bar .ttl .s{font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 #barHelp{flex:none;min-width:0;display:flex;}
+.hdr-help{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink-2);border:1px solid var(--line-2);font:inherit;font-size:var(--t-sm);font-weight:700;flex:none;cursor:pointer;padding:0;margin:0 4px;}
+.tab .tab-dot{position:absolute;top:6px;right:50%;transform:translateX(14px);width:9px;height:9px;border-radius:50%;background:var(--bad);display:none;}
 .hdr-me{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent-tint);color:var(--accent-press);border:1px solid var(--line-2);font:inherit;font-size:var(--t-xs);font-weight:700;flex:none;cursor:pointer;padding:0;margin:0 4px;}
 .sign-out{background:none;border:0;color:var(--ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;min-height:44px;padding:0 10px;flex:none;cursor:pointer;white-space:nowrap;}
 /* PHONE: the stage is a plain flex child — no clip, no positioning. The active screen flows in
@@ -2229,13 +2231,13 @@ function switchPreviewPhase(){
   STACK=['home'];RENDER.home();}
 
 /* ===== ROUTER ===== */
-const TAB_OF={home:'home',people:'people',student:'people',help:'help',
+const TAB_OF={home:'home',people:'people',student:'people',help:'home',
   admin:'admin',adminAccounts:'admin',adminSettings:'admin',adminAccom:'admin',adminData:'admin',
   adminFaqEdit:'admin',atCampInfo:'admin',adminContacts:'admin',
   adminRecords:'admin',adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
   checkin:'checkin',search:'search',students:'students',allstudents:'allstudents',records:'records',notifs:'home',compose:'notifs',scheduled:'notifs',
   data:'data',
-  camper:'students',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'import',
+  camper:'students',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'data',
   // Item 8: reached from the Home hero, so Home stays the highlighted tab (firstAid has no home
   // tab — `gotoTab` maps home→search for them, and the sidebar falls back to the id itself).
   sitemap:'home',
@@ -2824,82 +2826,49 @@ function paint(id,html,t,s){
   _showScreen(id);
   _renderWideNav(id);
 }
-/* ── Single nav source (D3) ──────────────────────────────────────────────────
-   navModel(role, mode) is the ONE source of truth for navigation. It returns:
-     { tabs:[{id,icon,label}], extras:[{id,icon,label}] }
-   - `tabs`   = the bottom-nav set for this role×mode (matches debug.md "Role × mode").
-   - `extras` = extra items shown only in the desktop sidebar (admin/director sub-screens).
-   Both buildTabs() (bottom nav) and _renderWideNav() (sidebar) derive from this, so the two
-   can never drift apart again (fixes the empty church/zoneLeader sidebar — CH-1/D1 — and the
-   broken admin at-camp sidebar — AC-5/D2). The sidebar list = tabs ++ extras, in order. */
+/* ── Single nav source (D3, L2.1) ────────────────────────────────────────────
+   NAV is ONE data table: role -> [pre-camp, at-camp], each {tabs, more?, side?} (ids, space
+   separated). navModel(role,mode) maps it through NAV_ITEM and returns
+     { tabs:[{id,icon,label}], more:[...], side:[...] }
+   - `tabs` = the bottom tabs (phone). `more` = the Home "More" tiles (sidebar-only screens on a
+     phone; none for church or a pre-camp zone leader). `side` = the whole wide sidebar, in order
+     (the tabs when a cell has no `side`).
+   buildTabs() and _renderWideNav() both derive from this, so the two cannot drift. Help is the
+   header "?" (not a tab); Data Import is a button on the Data screen. */
+const NAV_ITEM={ // id: [icon, label]
+  home:['home','Home'],people:['users','My Youth'],notifs:['bell','Notices'],data:['note','Data'],
+  admin:['gear','Admin'],checkin:['check','Check-in'],students:['users','Students'],
+  search:['search','Search'],allstudents:['users','All Students'],records:['note','Records'],schedule:['clock','Schedule'],
+  budget:['dollar','Budget'],accom:['classroom','Accommodation'],notes:['note','Notes & testimonies'],
+  incidents:['alert','Incidents'],import:['upload','Data Import']};
+const _CARE={tabs:'search allstudents records schedule notifs'};
+const NAV={ // role: [pre-camp, at-camp]
+  church:    [{tabs:'home people notifs'},
+              {tabs:'home checkin students notifs'}],
+  zoneLeader:[{tabs:'home people notifs'},
+              {tabs:'home checkin students notifs',more:'incidents notes'}],
+  director:  [{tabs:'home people data notifs',more:'budget accom',side:'home people data notifs budget accom'},
+              {tabs:'home checkin students notifs',more:'incidents notes data budget accom',side:'home checkin students notifs notes budget accom'}],
+  admin:     [{tabs:'home people data notifs admin',more:'budget accom',side:'home people data import notifs budget accom admin'},
+              {tabs:'home students notifs admin',more:'checkin incidents notes data budget accom',side:'home checkin students notifs accom budget admin'}],
+  firstAid:  [_CARE,_CARE],
+  prayer:    [_CARE,_CARE]};
 // True when this screen is a bottom tab (or, wide, a sidebar item) for the signed-in role: no Back there.
 function _isTabRoot(id){
   if(!ACTOR)return false;
   const m=navModel(ACTOR.role,CAMP_MODE);
-  return m.tabs.some(t=>t.id===id)||(_isWide()&&m.extras.some(t=>t.id===id));
+  return m.tabs.some(t=>t.id===id)||(_isWide()&&m.side.some(t=>t.id===id));
 }
 function navModel(role,mode){
-  const T=(id,icon,label)=>({id,icon,label});
-  // Tab id stays 'checkin' regardless of phase — only the visible label swaps between
-  // 'Sign-in' and 'Check-in'. Intentional (keeps STACK/routing stable across the swap);
-  // don't assume a search for "sign-in" will find this tab by id.
-  const _ci=()=> (typeof campPhase==='function'&&campPhase()==='signin')
-    ? T('checkin','check','Sign-in') : T('checkin','check','Check-in');
-  if(role==='firstAid'){
-    // Phase 4: Search is the home (finding a student is the whole job); Records = the first-aider's
-    // logged actions; Schedule kept (owner). Medical Watch removed.
-    return {tabs:[T('search','search','Search'),T('allstudents','users','All Students'),T('records','note','Records'),T('schedule','clock','Schedule')],extras:[]};
-  }
-  if(role==='prayer'){
-    // Prayer team (2026-10): same shape as first aid — find a student, see their notes, record a prayer.
-    return {tabs:[T('search','search','Search'),T('allstudents','users','All Students'),T('records','note','Records'),T('schedule','clock','Schedule')],extras:[]};
-  }
-  if(mode==='pre-camp'){
-    if(role==='church'||role==='zoneLeader')
-      return {tabs:[T('home','home','Home'),T('people','users','My Youth'),T('help','help','Help'),T('notifs','bell','Notices')],extras:[]};
-    if(role==='director')
-      return {tabs:[T('home','home','Home'),T('people','users','My Youth'),T('data','note','Data'),T('help','help','Help'),T('notifs','bell','Notices')],
-              extras:[T('budget','star','Budget & Costings'),T('accom','classroom','Accommodation Allocations')]};
-    /* admin pre-camp — bottom nav (phone) keeps Data Import in Notices' old slot (bug 6).
-       The desktop sidebar (2026-07-20) gets a dedicated Notices extra — sidebar has room where
-       the 4-slot phone bottom nav doesn't.
-       ⚠ 2026-07-31: the Admin console's Notices tile (the old "bug 5" route) was removed and then
-       RESTORED the same day, now under the console's "Camp setup" group and gated to pre-camp.
-       It is the ONLY Notices route for an admin on a PHONE in pre-camp, because `extras` render
-       only in the >=980px sidebar — so don't remove it again without re-opening that gap. */
-    return {tabs:[T('home','home','Home'),T('people','users','My Youth'),T('data','note','Data'),T('import','upload','Data Import'),T('admin','gear','Admin')],
-            extras:[T('notifs','bell','Notices'),T('budget','star','Budget & Costings'),T('accom','classroom','Accommodation Allocations')]};
-  }
-  /* at-camp */
-  if(role==='church'||role==='zoneLeader')
-    return {tabs:[T('home','home','Home'),_ci(),T('students','users','Students'),T('notifs','bell','Notices')],extras:[]};
-  if(role==='director')
-    // Item B: director keeps Budget & Costings at-camp too (they hold `budget:manage`).
-    return {tabs:[T('home','home','Home'),_ci(),T('students','users','Students'),T('notifs','bell','Notices')],
-            extras:[T('notes','note','Notes'),T('budget','dollar','Budget & Costings'),T('accom','classroom','Accommodation Allocations')]};
-  /* admin at-camp — D2/AC-5: exactly these 6 in the sidebar, in this order.
-     Bottom tabs keep Admin (not Notices) to fit 4 slots; the sidebar shows the full 6. */
-  return {tabs:[T('home','home','Home'),_ci(),T('students','users','Students'),T('admin','gear','Admin')],
-          extras:[T('notifs','bell','Notices'),T('accom','classroom','Accommodation Allocations')]};
+  const cell=(NAV[role]||NAV.church)[mode==='pre-camp'?0:1];
+  // Tab id stays 'checkin' regardless of phase — only the visible label swaps to 'Sign-in'.
+  const signin=typeof campPhase==='function'&&campPhase()==='signin';
+  const map=str=>(str||'').split(' ').filter(Boolean).map(id=>{
+    const it=NAV_ITEM[id];return {id,icon:it[0],label:id==='checkin'&&signin?'Sign-in':it[1]};});
+  const tabs=map(cell.tabs);
+  return {tabs,more:map(cell.more),side:cell.side?map(cell.side):tabs};
 }
-/* Sidebar order for admin at-camp must be exactly:
-   Home, Check In, Search, Notices, Accommodation Allocations, Admin Settings (D2).
-   tabs=[Home,Check-in,Search,Admin] ++ extras=[Notices,Accommodation] would mis-order, so the
-   sidebar uses a dedicated order for that one case below. */
-function navSidebar(role,mode){
-  const m=navModel(role,mode);
-  if(role==='admin'&&mode==='at-camp'){
-    const T=(id,icon,label)=>({id,icon,label});
-    const ciLabel=(typeof campPhase==='function'&&campPhase()==='signin')?'Sign-in':'Check In';
-    // Item B (2026-07-28): Budget & Costings added to the at-camp admin sidebar, alongside
-    // Accommodation Allocations — it was pre-camp-only, so an admin on a laptop mid-camp had no
-    // route to it at all.
-    return [T('home','home','Home'),T('checkin','check',ciLabel),T('students','users','Students'),
-            T('notifs','bell','Notices'),T('accom','classroom','Accommodation Allocations'),
-            T('budget','dollar','Budget & Costings'),T('admin','gear','Admin Settings')];
-  }
-  return [...m.tabs,...m.extras];
-}
+function navSidebar(role,mode){return navModel(role,mode).side;}
 function _renderWideNav(activeId){
   let nav=document.getElementById('wideNav');
   if(!nav){
@@ -2926,14 +2895,24 @@ function _renderWideNav(activeId){
 }
 
 function buildTabs(){
-  // D3: bottom tabs derive from the single nav source (navModel). When no ACTOR yet
-  // (pre-login), render nothing — the shell is hidden until login anyway.
-  if(!ACTOR){document.getElementById('tabs').innerHTML='';return;}
+  // Bottom tabs derive from navModel. No ACTOR yet (pre-login): nothing to draw.
+  const hb=document.getElementById('barHelp');
+  if(!ACTOR){document.getElementById('tabs').innerHTML='';if(hb)hb.innerHTML='';return;}
   const items=navModel(ACTOR.role,CAMP_MODE).tabs;
   document.getElementById('tabs').innerHTML=items.map(t=>
-    `<button class="tab" data-tab="${t.id}" onclick="gotoTab('${t.id}')"><span class="ic">${ic(t.icon)}</span>${t.label}</button>`
+    `<button class="tab" data-tab="${t.id}" onclick="gotoTab('${t.id}')"><span class="ic">${ic(t.icon)}</span>${t.label}${t.id==='checkin'?'<span class="tb" id="tabDue"></span>':''}${t.id==='notifs'?'<span class="tab-dot" id="tabDot"></span>':''}</button>`
   ).join('');
+  _applyTabMarks();
+  if(hb)hb.innerHTML='<button type="button" class="hdr-help" aria-label="Help and words" onclick="openHelp()">?</button>';
 }
+function openHelp(){if(STACK[STACK.length-1]!=='help')go('help');}
+// Tab marks survive a rebuild: module values re-applied after every buildTabs.
+let _tabDueN=0,_noticeUnread=false;
+function _applyTabMarks(){
+  const tb=document.getElementById('tabDue');if(tb){tb.style.display=_tabDueN>0?'grid':'none';tb.textContent=_tabDueN||'';}
+  const td=document.getElementById('tabDot');if(td)td.style.display=_noticeUnread?'block':'none';
+}
+function _setTabDue(n){_tabDueN=n||0;_applyTabMarks();}
 
 const RENDER={};
 
@@ -3142,7 +3121,7 @@ async function _renderDirectorDigest(){
 async function renderHomeAtCamp(){
   const [d,feed]=await Promise.all([api('/home'),api('/notifications')]);
   const DUE=d.checkInsDue||0;
-  const tb=document.getElementById('tabDue');if(tb){if(DUE>0){tb.style.display='grid';tb.textContent=DUE;}else tb.style.display='none';}
+  _setTabDue(DUE);
   // Church allocated room(s) — only visible in real at-camp mode, never in preview.
   let myAccom='';
   if(ACTOR.role==='church'&&ACTOR.churchId&&!PREVIEW_MODE){try{const cr=await api('/accommodation/church-rooms/'+ACTOR.churchId);
@@ -4163,7 +4142,7 @@ async function _renderDailyCheckin(){
   _lastRoster=roster;
   if(!off&&!previewSim&&SEL_SESSION===CUR_ID)_rosterSave(st);
   const DUE=roster.filter(c=>!c.present).length;
-  const tb=document.getElementById('tabDue');if(tb){if(DUE>0){tb.style.display='grid';tb.textContent=DUE;}else tb.style.display='none';}
+  _setTabDue(DUE);
   // 2026-09-28 (owner): no zone filter here any more — admin/director pick a CHURCH from the whole
   // camp. A zone saved on a phone before this would otherwise narrow the roster invisibly (no
   // dropdown left to clear it), so it's dropped.
@@ -10510,9 +10489,10 @@ RENDER.data=async function(){
      pre-camp and at-camp. Admin reaches both from the Admin console, so for admin they are
      duplication and the owner asked for them gone — hence the role gate rather than a delete.
      If you ever need to remove them for director too, give director a nav route FIRST. */
-  const navCard=(ACTOR&&ACTOR.role==='director')?`<div class="card" style="display:flex;gap:8px;flex-wrap:wrap">
+  // shared: L2.1 — Data Import folds into Data for director AND admin (no Data Import tab any more); Records & Export stays director only.
+  const navCard=(ACTOR&&['director','admin'].includes(ACTOR.role))?`<div class="card" style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn ghost" style="flex:1;min-width:160px" onclick="go('import')">${icSm('upload')} Data Import</button>
-    <button class="btn ghost" style="flex:1;min-width:160px" onclick="go('adminData')">${icSm('download')} Records &amp; Export</button>
+    ${ACTOR.role==='director'?`<button class="btn ghost" style="flex:1;min-width:160px" onclick="go('adminData')">${icSm('download')} Records &amp; Export</button>`:''}
   </div>`:'';
   paint('data',`${navCard}<div class="card">
     <div class="h3" style="margin-top:0">Registration data</div>

@@ -88,7 +88,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
 {
   let wide = false;
   const w = world({ ACTOR: { role: 'church' }, CAMP_MODE: 'at-camp', _isWide: () => wide, campPhase: () => 'checkin' });
-  w.load(['function navModel', 'function _isTabRoot', 'function _agoText']);
+  w.load(['const NAV_ITEM={', 'const _CARE=', 'const NAV={', 'function navModel', 'function _isTabRoot', 'function _agoText']);
   const r = w.ctx._isTabRoot;
   ok(r('home') && r('checkin') && r('students') && r('notifs') && !r('camper') && !r('budget'), 'tab roots for church at camp');
   w.ctx.ACTOR = { role: 'director' }; ok(!r('budget'), 'extras are not roots on a phone'); wide = true; ok(r('budget'), 'sidebar extras are roots when wide');
