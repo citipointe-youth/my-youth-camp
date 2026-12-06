@@ -62,7 +62,7 @@ function world(apiImpl, extra) {
   vm.createContext(ctx);
   for (const n of ['let _confirmResolver=null;', 'let _modalWipe=false;', 'let _modalCloseT;', 'function _reducedMotion',
     'function modal(', 'function closeModal', 'function _showNewLogins', 'function _sendLogin', 'async function addChurch',
-    'async function _createPhantomChurches']) vm.runInContext(n.startsWith('let ') ? n : extract(n), ctx);
+    'async function _createPhantomChurches', 'async function addDualLogin', 'function _settingsFail']) vm.runInContext(n.startsWith('let ') ? n : extract(n), ctx);
   return { ctx, sheet, modalEl, buttons, logs, stored, toasts, shared, bodies };
 }
 // After close: no password anywhere it could outlive the sheet.
@@ -134,6 +134,28 @@ function noLeak(w, label) {
     w.ctx.document.getElementById = (id => (id === 'pzUser_0' ? { value: 'no spaces' } : null));
     await w.ctx._createPhantomChurches(['Eastgate Church']);
     ok(w.bodies.length === 0 && w.toasts[0].startsWith('Username base for "Eastgate Church"'), 'bad base: nothing sent');
+  }
+  // ---- Dual-gender login (R15 SF-2): password shown once, never in an attribute, wiped on close
+  {
+    const w = world(async () => ({ credential: { username: 'all-northside', password: 'Birch.907' } }));
+    await w.ctx.addDualLogin('c1');
+    ok(w.sheet.innerHTML.includes('Birch.907') && !/value="/.test(w.sheet.innerHTML), 'dual login shows the password, not in an attribute');
+    w.ctx.closeModal(); noLeak(w, 'dual login after close');
+    ok(!w.sheet.innerHTML.includes('Birch.907'), 'dual login sheet wiped on close');
+  }
+  // ---- Settings 409 (R16 SF-1): Reload action refetches and refreshes the version
+  {
+    const calls = [], gos = []; let act = null;
+    const w = world(async p => { calls.push(p); return { updatedAt: 'NEW' }; }, {
+      toast: (m, o) => { act = o && o.action; }, go: id => gos.push(id),
+    });
+    w.ctx.window._stUpdatedAt = 'OLD';
+    w.ctx._settingsFail(Object.assign(new Error('stale'), { code: 'SETTINGS_STALE' }));
+    ok(act && act.label === 'Reload', '409 toast has a Reload action');
+    await act.fn();
+    ok(calls[0] === '/settings' && w.ctx.window._stUpdatedAt === 'NEW' && gos[0] === 'adminSettings', 'Reload refetches settings, refreshes the version, re-renders');
+    act = null; w.ctx._settingsFail(new Error('other'));
+    ok(!act, 'other errors get no Reload');
   }
   // ---- An ordinary sheet is not wiped (only {wipe:1} sheets are)
   {

@@ -8550,9 +8550,8 @@ async function addDualLogin(churchId){
   await _rAccts();
   modal(`<h3>Dual-gender login created</h3>
     <p class="sub" style="margin:2px 0 10px">Sees both boys and girls for this church. The existing logins are untouched. Write this down now — the “Start of season: new passwords for everyone” card will regenerate it later, but this is the only time it's shown here.</p>
-    <label>Username</label><input class="fld" value="${esc(res.credential.username)}" readonly onclick="this.select()">
-    <label>Password</label><input class="fld" value="${esc(res.credential.password)}" readonly onclick="this.select()">
-    <button class="btn" style="margin-top:10px" onclick="closeModal()">Done</button>`);
+    <div>Username <b>${esc(res.credential.username)}</b></div><div>Password <b>${esc(res.credential.password)}</b></div>
+    <button class="btn" style="margin-top:10px" onclick="closeModal()">Done</button>`,{wipe:1});
 }
 /* Feature 6: re-randomise EVERY church login's password and download the list as a CSV
    (username, church, gender, password). Also creates any missing b-/g- account and retires the
@@ -8922,7 +8921,7 @@ async function doNewYear(){
     modal(`<h3>Year ${esc(String(s.year||year))} — rolled over</h3>
       <p>Camp data purged. Baseline restored. Mode set to pre-camp.</p>
       ${pwHtml}
-      <button class="btn" style="margin-top:12px" onclick="closeModal();RENDER.admin()">Done</button>`);
+      <button class="btn" style="margin-top:12px" onclick="closeModal();RENDER.admin()">Done</button>`,{wipe:1});
   }catch(e){
     // S1 (Phase 6): newYear throws "No defaults snapshot saved…" if Save Defaults was never run.
     // Surface it as an actionable modal that routes to Save Defaults (mirrors adminReset's
@@ -9282,7 +9281,12 @@ async function saveSettings(){
     // for THIS session immediately (other sessions pick it up on their next home visit).
     _syncNavPhase();
     toast('Settings saved');
-  }catch(e){toast(e.message,{error:1});}
+  }catch(e){_settingsFail(e);}
+}
+// L6.6: a stale-tab 409 gets a Reload button (refetch + new version + re-render); typing is dropped only by that choice.
+function _settingsFail(e){
+  if(e&&e.code==='SETTINGS_STALE')toast(e.message,{error:1,action:{label:'Reload',fn:async()=>{try{const s=await api('/settings',{noCache:true});window._stUpdatedAt=s&&s.updatedAt;go('adminSettings');}catch(x){toast(x.message,{error:1});}}}});
+  else toast(e.message,{error:1});
 }
 
 /* ===== MULTI-FILE IMPORT (auto-detect Form / Ticket List / Invoice) =====
@@ -9588,7 +9592,7 @@ RENDER.adminData=async function(){
       <button class="btn outred" onclick="adminResetLogs()">Reset logs</button>
       <p class="note-hint" style="text-align:left">Clears check-ins, sign-ins, notes, first-aid records and incidents. People, churches, logins and setup stay.</p>
       <button class="btn outred" style="margin-top:12px" onclick="adminReset()">Full reset</button>
-      <p class="note-hint" style="text-align:left">Deletes everything except this login and the camp settings. Signs you out.</p>
+      <p class="note-hint" style="text-align:left">Deletes everything except admin logins and the camp settings. Signs you out.</p>
       <p class="note-hint" style="text-align:left">Both need a fresh audit export and the typed phrase.</p></div></details>`:'';
   // Item B (2026-07-28): a route to Budget & Costings from here (admin + director both hold
   // `budget:manage`, and this screen is a director's main landing point for records).
@@ -11017,7 +11021,7 @@ const _CONFIRM_PHRASE='I understand this cannot be undone';
 const _confirmPhraseOk=v=>String(v||'').trim().toLowerCase()===_CONFIRM_PHRASE.toLowerCase();
 function adminReset(){
   modal(`<h3>Full reset</h3>
-    <p class="sub" style="margin:8px 0 6px">Deletes every church, every login except this one, and all people, notes, incidents, notices and saved setup. Only this login and the camp settings stay. You are signed out. This cannot be undone.</p>
+    <p class="sub" style="margin:8px 0 6px">Deletes every church, every login except admin logins, and all people, notes, incidents, notices and saved setup. Admin logins and the camp settings stay. You are signed out. This cannot be undone.</p>
     <p class="sub" style="margin:0 0 6px">Accommodation overrides, refunds and cancellations are kept and put back when you import the registrations again. New Year starts clean and does not keep them.</p>
     <p class="sub" style="margin:0 0 14px">Needs an audit export newer than the latest check-in, sign-in or sign-out, note, first-aid record or incident.</p>
     <label>Type: ${esc(_CONFIRM_PHRASE)}</label>
@@ -11278,7 +11282,7 @@ const WIZARD_STEPS=[
   // L6.4: steps 9 to 11 are the start-of-season and close-out steps (DR-Q6). Done = the state they leave behind.
   {key:'passwords',label:'Hand out passwords',icon:'key',screen:'adminAccounts',summary:'Send each church its logins. Done once every church login has signed in.',check:async()=>{try{const u=await api('/accounts/users');const c=(u||[]).filter(x=>x.role==='church');return c.length>0&&c.every(x=>x.loginHistory&&x.loginHistory.length);}catch(e){return false;}}},
   {key:'defaults',label:'Save as next year’s starting point',icon:'download',screen:'adminData',summary:'Save defaults, once camp is set up.',check:async()=>{try{const s=await api('/settings');return !!(s&&s.defaultsSavedAt);}catch(e){return false;}}},
-  {key:'switch',label:'Switch to At-Camp on day 1',icon:'swap',screen:'admin',summary:'Use Switch to At-Camp on the Admin screen.',check:()=>CAMP_MODE==='at-camp'},
+  {key:'switch',label:'Switch to camp mode on day 1',icon:'swap',screen:'admin',summary:'Use Switch to camp mode on the Admin screen.',check:()=>CAMP_MODE==='at-camp'},
 ];
 // Item 5b: tapping a step remembers it (1-based) so _wizardChipHtml can show "Back to
 // setup (step N of 11)" on wherever that step sends the admin (11 steps: the At-Camp-Info merge

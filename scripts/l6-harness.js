@@ -47,7 +47,9 @@ const steps = SRC.slice(SRC.indexOf('const WIZARD_STEPS=['), SRC.indexOf('functi
 ok('wizard has 11 steps, 9-11 are the close-out ones', (steps.match(/\{key:'/g) || []).length === 11 && /key:'passwords'[^]*key:'defaults'[^]*key:'switch'/.test(steps));
 ok('L6.6: settings form sends the version it loaded and has no dev history', /expectedUpdatedAt:window._stUpdatedAt/.test(extract('async function saveSettings(')) && !/Since 2026-08-02/.test(SRC));
 const pre = extract('function _prefetch(');
-ok('L6.7: director prefetch skips /accounts/users, admin keeps it', /ACTOR.role==='admin'?['/accounts/churches','/accounts/users']:ACTOR&&ACTOR.role==='director'?['/accounts/churches']/.test(pre.replace(/s+/g, ' ')) || /role==='director'?['/accounts/churches']/.test(pre));
+ok('L6.7: director prefetch skips /accounts/users, admin keeps it', pre.includes("ACTOR.role==='admin'?['/accounts/churches','/accounts/users']:ACTOR&&ACTOR.role==='director'?['/accounts/churches']") && !/director[^:]*accounts\/users/.test(pre.replace(/\/\/.*$/gm, '')));
+ok('F40: wizard says camp mode, not At-Camp', !/Switch to At-Camp on day 1/.test(SRC) && /Switch to camp mode on day 1/.test(SRC));
+ok('SF-1: reset copy says admin logins stay', !/except this login|Only this login/.test(SRC));
 ok('L6.7: CSP meta has no frame-ancestors (X-Frame-Options header carries it)', !/<meta[^>]*Content-Security-Policy[^>]*frame-ancestors/.test(SRC));
 ok('L6.7: notes call is gated on arrival', /const notesOk=q=>/.test(SRC) && !SRC.includes("jobs.push(api('/notes/camper/'+id)"));
 console.log('l6-harness: ' + n + ' checks passed');
