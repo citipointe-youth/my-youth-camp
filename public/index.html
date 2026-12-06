@@ -275,14 +275,6 @@ h3.sec{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;color:var(--in
 .la-row>summary .la-when::after{content:' ⌄';opacity:.6;}
 .la-row[open]>summary .la-when::after{content:' ⌃';}
 .la-hist{padding:0 12px 8px;color:var(--ink-2);font-size:var(--t-micro);line-height:1.6;}
-/* Notification delivery: phones nested inside an account row, each opening its own history. */
-.la-devs{padding:0 8px 8px;}
-.la-devline{display:block;padding:6px 8px;font-size:var(--t-micro);color:var(--ink-2);line-height:1.45;border-top:1px solid var(--line);}
-.la-dev>summary{list-style:none;cursor:pointer;}
-.la-dev>summary::-webkit-details-marker{display:none;}
-.la-dev>summary::after{content:' ⌄';opacity:.6;}
-.la-dev[open]>summary::after{content:' ⌃';}
-.la-devhist{padding:2px 8px 8px 20px;color:var(--ink-2);font-size:var(--t-micro);line-height:1.6;}
 .setg[open]>summary{border-bottom:1px solid var(--line);}
 .setg .card{border:none;box-shadow:none;border-radius:0;margin:0;}
 .setg .pill.ok{background:#dcfce7;color:#166534;}
@@ -989,8 +981,7 @@ input,select,textarea,.fld{font-size:max(16px,var(--t-body));} /* 16 px so iOS d
     <section class="screen" id="accom"></section>
     <section class="screen" id="admin"></section>
     <section class="screen" id="adminAccounts"></section>
-    <section class="screen" id="loginActivity"></section>
-    <section class="screen" id="pushActivity"></section>
+    <section class="screen" id="whosReady"></section>
     <section class="screen" id="adminAccom"></section>
     <section class="screen" id="adminSettings"></section>
     <section class="screen" id="adminData"></section>
@@ -8116,8 +8107,7 @@ RENDER.admin=function(){
     <div class="h3" style="margin:16px 0 6px">People &amp; churches</div>
     <div class="tiles">
       ${_adminTile('key','Accounts &amp; churches',"go('adminAccounts')")}
-      ${isAdmin?_adminTile('clock','Login activity',"go('loginActivity')"):''}
-      ${isAdmin?_adminTile('bell','Notification delivery',"go('pushActivity')"):''}
+      ${isAdmin?_adminTile('clock','Who’s ready',"go('whosReady')"):''}
       ${_adminTile('phone','Ministry contacts',"go('adminContacts')")}
     </div>
     <div class="h3" style="margin:16px 0 6px">Data</div>
@@ -8304,39 +8294,47 @@ function _loginActivityOrder(users){
     return String(a.churchName||'').localeCompare(String(b.churchName||''))||String(a.username).localeCompare(String(b.username));
   }).map(u=>({u,leader:isL(u),label:(isL(u)?(LBL[u.role]||u.role)+': ':'')+u.username+(u.status==='inactive'?' · inactive':'')}));
 }
-// "All | <missing> (N)" filter shared by Login activity and Notification delivery (owner,
+// "All | <missing> (N)" filter on Who’s ready (owner,
 // 2026-09-22): reveals only the accounts that still need chasing. Module-level state per
 // screen so the choice survives the re-render the toggle triggers. Empty filtered list gets
 // its own message — a blank screen would read as "failed to load".
-let _laOnlyMissing=false,_paOnlyMissing=false;
+let _wrOnlyMissing=false;
 function _missingSeg(on,label,n,fn){
   return `<div class="seg" style="margin:0 0 10px"><button class="${on?'':'on'}" onclick="${fn}(false)">All</button><button class="${on?'on':''}" onclick="${fn}(true)">${esc(label)} (${n})</button></div>`;
 }
-function setLaFilter(v){_laOnlyMissing=!!v;RENDER.loginActivity();}
-function setPaFilter(v){_paOnlyMissing=!!v;RENDER.pushActivity();}
-RENDER.loginActivity=async function(){
-  const users=await api('/accounts/users');
-  const never=u=>!(u.loginHistory&&u.loginHistory.length);
-  const churchAccts=users.filter(u=>u.role==='church');
-  const churchNotIn=churchAccts.filter(never);
-  const summary=churchAccts.length
-    ?`<p class="sub" style="margin:0 0 12px">${churchNotIn.length} of ${churchAccts.length} church logins haven't logged in yet</p>`
-    :'';
-  const row=({u,label})=>{
-    const history=u.loginHistory||[];
-    if(!history.length)return `<div class="la-row never"><div class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">Never logged in</span></div></div>`;
-    return `<details class="la-row"><summary class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">${esc(_relTime(history[0]))}</span></summary>
-        <div class="la-hist">${history.map(h=>esc(dtFmt(h))).join('<br>')}</div></details>`;
+function setWrFilter(v){_wrOnlyMissing=!!v;RENDER.whosReady();}
+/* L6.5 "Who's ready": one row per login. Pure, extracted BY NAME by scripts/l6-harness.js.
+   failedLoginHistory (L7.3) rides along on GET /accounts/users (SafeUser), admin only, so no
+   server change. Not ready = never signed in, or no phone receiving alerts. */
+function _readyState(u,devs){
+  const hist=u.loginHistory||[],failed=u.failedLoginHistory||[];
+  const alerts=_pushReached(devs);
+  const reasons=[];
+  if(!hist.length)reasons.push('never logged in');
+  if(!alerts)reasons.push('alerts off');
+  return {lastLogin:hist[0]||null,failed:failed.length,failedTimes:failed,alerts,reasons,ready:!reasons.length};
+}
+RENDER.whosReady=async function(){
+  const [users,dev]=await Promise.all([api('/accounts/users'),api('/push/devices',{noCache:true})]);
+  const by=(dev&&dev.byUser)||{};
+  const rows=_loginActivityOrder(users).map(r=>({...r,st:_readyState(r.u,by[r.u.id]||[])}));
+  const notReady=rows.filter(r=>!r.st.ready);
+  const seg=_missingSeg(_wrOnlyMissing,'Not ready',notReady.length,'setWrFilter');
+  const row=({label,st})=>{
+    const bits=[st.lastLogin?'logged in '+esc(dtFmt(st.lastLogin)):'never logged in',st.alerts?'alerts on':'alerts off'];
+    if(st.failed)bits.push(st.failed+' failed sign-in'+(st.failed===1?'':'s'));
+    const when=bits.join(' · ');
+    const cls=st.ready&&!st.failed?'':' never';
+    if(!st.failed)return `<div class="la-row${cls}"><div class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">${when}</span></div></div>`;
+    return `<details class="la-row${cls}"><summary class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when" style="color:var(--warn)">${when}</span></summary>
+      <div class="la-hist">Failed: ${st.failedTimes.map(h=>esc(dtFmt(h))).join(', ')}</div></details>`;
   };
-  const all=_loginActivityOrder(users);
-  const rows=_laOnlyMissing?all.filter(r=>never(r.u)):all;
-  const seg=_missingSeg(_laOnlyMissing,'Not logged in',all.filter(r=>never(r.u)).length,'setLaFilter');
-  const body=rows.length?rows.map(row).join('')
-    :emptyState('users',_laOnlyMissing?'Every account has logged in.':'No accounts yet.');
-  paint('loginActivity',`${summary}${seg}${body}`,'Login activity','Who has logged in, and when');
+  const shown=_wrOnlyMissing?notReady:rows;
+  const body=shown.length?shown.map(row).join(''):emptyState('users',_wrOnlyMissing?'Everyone is ready.':'No logins yet.');
+  paint('whosReady',`<p class="note-hint" style="margin:0 0 10px">Alerts on means Apple or Google accepted an alert for that login. Only urgent notices, incidents and check-in warnings are sent.</p>${seg}${body}`,'Who’s ready','Logins and alerts');
 };
 
-/* ===== NOTIFICATION DELIVERY ===== */
+/* ===== PUSH HELPERS (the Notification delivery screen became Who’s ready, L6.5) ===== */
 // Owner request 2026-09-22: which accounts' phones are actually getting alerts, and how many
 // phones each. Same order/labels/rows as Login activity (_loginActivityOrder). CURRENT STATE
 // ONLY — see summariseDevices() in push.service.ts for the two limits the note below states:
@@ -8383,60 +8381,6 @@ async function _pushLabelSync(force){
     try{localStorage.setItem(_PUSH_LABELLED_KEY,'1');if(r&&r.owner)localStorage.setItem(_PUSH_OWNER_KEY,r.owner);}catch(_){}
   }catch(_){}
 }
-RENDER.pushActivity=async function(){
-  const [users,dev]=await Promise.all([api('/accounts/users'),api('/push/devices',{noCache:true})]);
-  const by=(dev&&dev.byUser)||{};
-  const devsOf=u=>by[u.id]||[];
-  const churchAccts=users.filter(u=>u.role==='church');
-  const churchNot=churchAccts.filter(u=>!_pushReached(devsOf(u)));
-  const phoneTotal=users.reduce((n,u)=>n+devsOf(u).length,0);
-  const summary=`<p class="sub" style="margin:0 0 4px">${churchAccts.length?`${churchNot.length} of ${churchAccts.length} church logins have no phone receiving alerts yet · `:''}${phoneTotal} phone${phoneTotal===1?'':'s'} registered</p>
-    <p class="note-hint" style="margin:0 0 12px">Only urgent notices, high-priority incidents and check-in warnings are sent to phones. "Delivered" means Apple/Google accepted the alert — phones can't confirm it was seen. Phones that stop working are removed automatically.</p>`;
-  const plural=n=>n+' phone'+(n===1?'':'s');
-  // Account row → phones (one nested dropdown each) → that phone's delivery history. A phone
-  // with no deliveries yet is a plain line: nothing to open, so no dead chevron.
-  /* Naming a phone, best first (2026-09-23):
-       1. the leader's own initials — the only thing that separates four leaders sharing one
-          church login, and already on their device, so nothing is ever prompted for;
-       2. the ACCOUNT HOLDER'S first name, for leadership logins (admin/director/zone leader/
-          first aid). Those are one person each and never set initials, so the account itself
-          names the phone. ⚠ Not used for a church login: its holder name is the CHURCH, which
-          is already the row heading and would name all four leaders' phones identically;
-       3. the phone type alone.
-     Two phones on ONE leadership account still read alike — only the added date and history
-     separate them. Said plainly to the owner rather than papered over. */
-  const devLine=(d,fallbackName)=>{
-    const named=d.initials||fallbackName||'';
-    const who=named?`${esc(named)} · ${esc(d.device||'phone')}`:esc(d.device||'Unknown device');
-    const bits=[`<b>${who}</b>`,'added '+esc(dtFmt(d.addedAt)),
-      d.lastSuccessAt?'last delivered '+esc(_relTime(d.lastSuccessAt)):'not yet delivered'];
-    if(d.failureCount)bits.push(`<b>${d.failureCount} failed in a row</b>`);
-    const line=bits.join(' · ');
-    const h=d.history||[];
-    if(!h.length)return `<div class="la-devline">${line}</div>`;
-    return `<details class="la-dev"><summary class="la-devline">${line}</summary>
-        <div class="la-devhist">${h.map(t=>esc(dtFmt(t))).join('<br>')}</div></details>`;
-  };
-  const row=({u,label,leader})=>{
-    const devs=devsOf(u);
-    // Leadership only — see devLine. Falls back to the username when the account has no first
-    // name recorded, which still beats a bare "iPhone".
-    const fallbackName=leader?((u.firstName||'').trim()||u.username):'';
-    if(!devs.length)return `<div class="la-row never"><div class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">No phones</span></div></div>`;
-    const last=_pushLastSuccess(devs);
-    const failing=devs.some(d=>d.failureCount>0);
-    const when=`${plural(devs.length)} · ${last?'delivered '+_relTime(last):'not yet delivered'}${failing?' · ⚠':''}`;
-    return `<details class="la-row"><summary class="la-line"><span class="la-name">${esc(label)}</span><span class="la-when">${esc(when)}</span></summary>
-        <div class="la-devs">${devs.map(d=>devLine(d,fallbackName)).join('')}</div></details>`;
-  };
-  const all=_loginActivityOrder(users);
-  const missing=r=>!_pushReached(devsOf(r.u));
-  const rows=_paOnlyMissing?all.filter(missing):all;
-  const seg=_missingSeg(_paOnlyMissing,'Not receiving',all.filter(missing).length,'setPaFilter');
-  const body=rows.length?rows.map(row).join('')
-    :emptyState('bell',_paOnlyMissing?'Every account has a phone receiving alerts.':'No accounts yet.');
-  paint('pushActivity',`${summary}${seg}${body}`,'Notification delivery','Which accounts’ phones are getting alerts');
-};
 function aRoleChange(){
   const r=document.getElementById('aR').value;
   const zw=document.getElementById('aZoneWrap');if(zw)zw.style.display=r==='zoneLeader'?'block':'none';
