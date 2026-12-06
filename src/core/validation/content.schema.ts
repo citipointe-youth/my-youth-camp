@@ -1,17 +1,18 @@
 import { z } from 'zod';
+import { requiredText } from './text';
 import { SCHEDULE_ITEM_TYPES, CAMP_MODES } from '../types/enums';
 
 export const CreateFaqSchema = z.object({
-  question: z.string().min(1),
-  answer: z.string().min(1),
+  question: requiredText(500),
+  answer: requiredText(5000),
   order: z.number().int().min(0).optional().default(0),
 });
 
 export type CreateFaqInput = z.infer<typeof CreateFaqSchema>;
 
 export const UpdateFaqSchema = z.object({
-  question: z.string().min(1).optional(),
-  answer: z.string().min(1).optional(),
+  question: requiredText(500).optional(),
+  answer: requiredText(5000).optional(),
   order: z.number().int().min(0).optional(),
 });
 
@@ -19,10 +20,10 @@ export type UpdateFaqInput = z.infer<typeof UpdateFaqSchema>;
 
 export const SetDevotionalSchema = z.object({
   day: z.string().min(1),
-  verse: z.string().min(1),
-  reference: z.string().min(1),
-  reflection: z.string().min(1),
-  prayer: z.string().min(1),
+  verse: requiredText(2000),
+  reference: requiredText(200),
+  reflection: requiredText(10000),
+  prayer: requiredText(5000),
 });
 
 export type SetDevotionalInput = z.infer<typeof SetDevotionalSchema>;
@@ -31,7 +32,7 @@ export const CreateScheduleItemSchema = z.object({
   day: z.string().min(1),
   startTime: z.string().min(1),
   endTime: z.string().nullable().optional(),
-  title: z.string().min(1),
+  title: requiredText(200),
   location: z.string().nullable().optional(),
   type: z.enum(SCHEDULE_ITEM_TYPES),
 });
@@ -42,7 +43,7 @@ export const UpdateScheduleItemSchema = z.object({
   day: z.string().optional(),
   startTime: z.string().optional(),
   endTime: z.string().nullable().optional(),
-  title: z.string().min(1).optional(),
+  title: requiredText(200).optional(),
   location: z.string().nullable().optional(),
   type: z.enum(SCHEDULE_ITEM_TYPES).optional(),
 });
@@ -56,7 +57,7 @@ export const ReplaceScheduleDaySchema = z.object({
     z.object({
       startTime: z.string().min(1),
       endTime: z.string().nullable().optional(),
-      title: z.string().min(1),
+      title: requiredText(200),
       location: z.string().nullable().optional(),
       type: z.enum(SCHEDULE_ITEM_TYPES).default('activity'),
     }),
@@ -80,7 +81,9 @@ const isRealDate = (v: string) => {
 const campDate = z.string().refine((v) => v === '' || isRealDate(v), 'Enter a real date');
 
 export const UpdateSettingsSchema = z.object({
-  campName: z.string().min(1).optional(),
+  campName: requiredText(120).optional(),
+  /** R19 S3: the stale-save guard (409 SETTINGS_STALE); read by SettingsService, never stored. */
+  expectedUpdatedAt: z.string().optional(),
   year: z.number().int().optional(),
   startDate: campDate.optional(),
   endDate: campDate.optional(),

@@ -35,6 +35,8 @@ describe('L6.6: stale settings save', () => {
     const svc = makeSettingsService(repo);
     const saved = await svc.update(admin, { campName: 'Fresh', expectedUpdatedAt: T0 });
     expect(saved.campName).toBe('Fresh');
+    expect(saved).not.toHaveProperty('expectedUpdatedAt'); // R19 S3: the guard is never stored
+    expect((await repo.getSingleton()) as object).not.toHaveProperty('expectedUpdatedAt');
     await expect(svc.update(admin, { campName: 'Again', expectedUpdatedAt: saved.updatedAt })).resolves.toMatchObject({ campName: 'Again' });
   });
 

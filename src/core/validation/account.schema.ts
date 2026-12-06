@@ -26,7 +26,7 @@ export const CreateUserSchema = z.object({
 export type CreateUserInput = z.infer<typeof CreateUserSchema>;
 
 export const UpdateUserSchema = z.object({
-  firstName: z.string().min(1).optional(),
+  firstName: requiredText(100).optional(),
   lastName: z.string().optional(),
   username: usernameField.optional(),
   role: z.enum(USER_ROLES).optional(),
@@ -62,7 +62,7 @@ export const ImportPasswordsSchema = z.object({
 export type ImportPasswordsInput = z.infer<typeof ImportPasswordsSchema>;
 
 export const CreateChurchWithAccountSchema = z.object({
-  churchName: z.string().min(1),
+  churchName: requiredText(100),
   zone: z.enum(ZONE_NAMES),
   // Feature 2: a church now always gets TWO gender-scoped logins — b-<slug> (boys) and
   // g-<slug> (girls). `accountUsername`, when supplied, is the SLUG BASE for those two
@@ -97,7 +97,7 @@ const ChurchContactsSchema = z.object({
 });
 
 export const UpdateChurchSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: requiredText(100).optional(),
   zone: z.enum(ZONE_NAMES).optional(),
   contacts: ChurchContactsSchema.optional(),
   // Applied to STUDENTS at import time only (see Church.accommodationOverride).

@@ -137,12 +137,11 @@ export function makeSettingsService(repo: ISettingsRepository, deps: SettingsSer
 
     async update(actor, patch) {
       assertCan(actor, 'admin:manage');
-      const parsed = UpdateSettingsSchema.parse(patch);
+      const { expectedUpdatedAt: expected, ...parsed } = UpdateSettingsSchema.parse(patch);
       const current = await get();
       // L6.6 (XW-36): a form that sends the updatedAt it loaded is refused when the row has moved
       // on (another device saved, or an export/import/mode switch stamped it). Compared before any write.
-      const expected = (patch as { expectedUpdatedAt?: unknown } | null)?.expectedUpdatedAt;
-      if (typeof expected === 'string' && expected !== current.updatedAt) {
+      if (expected !== undefined && expected !== current.updatedAt) {
         throw new AppError(409, 'SETTINGS_STALE', 'Settings changed on another device. Reload.');
       }
       const now = nowISO();

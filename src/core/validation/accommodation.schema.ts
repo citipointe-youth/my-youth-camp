@@ -1,13 +1,14 @@
 import { z } from 'zod';
+import { requiredText } from './text';
 
 export const CreateClassroomSchema = z.object({
-  name: z.string().min(1),
+  name: requiredText(100),
   capacity: z.number().int().min(1),
 });
 export type CreateClassroomInput = z.infer<typeof CreateClassroomSchema>;
 
 export const UpdateClassroomSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: requiredText(100).optional(),
   capacity: z.number().int().min(1).optional(),
 });
 export type UpdateClassroomInput = z.infer<typeof UpdateClassroomSchema>;
