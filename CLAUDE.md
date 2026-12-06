@@ -21,7 +21,7 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
   dev server or drive a browser (flag CSS/layout for Tom to eyeball on a phone); only `node scripts/screenshot-run.js` drives a
   browser, on its own memory-mode instances (ports 4293/4294), never prod or the shared demo ports. No need to poll Vercel after a push,
   but confirm `/sw.js` shows the new `CACHE` label before asking Tom to test on a device.
-- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v159 (Ship A, round 2026-12-06)**; rollback: revert commit + new label).
+- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v160 (Ship B, round 2026-12-06; Ship A was camp-v159)**; rollback: revert commit + new label).
   Round spec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md`.
   Find a label with `git log -S"camp-vNNN" -- public/sw.js`, not commit messages.
 - Apply a migration to prod **before** pushing code that needs it; reconcile its history label to `'00NN'`.

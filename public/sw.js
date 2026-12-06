@@ -1,4 +1,4 @@
-const CACHE = 'camp-v159';
+const CACHE = 'camp-v160';
 const APP_SHELL = ['/', '/fonts/PlusJakartaSans.woff2'];
 
 // API paths that must NEVER be served from cache. GOTCHA (from connection-made-simple):
