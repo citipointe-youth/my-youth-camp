@@ -32,15 +32,16 @@ const REGION = SRC.slice(start, SRC.indexOf(patch) + patch.length);
 assert.ok(start > 0 && REGION.length > 1000, 'person screen region found');
 
 const HELPERS = [line('const esc='), line('const jsq='), line('const _ALLERGY_RE='), line('const _FA_KEYS='),
-  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='),
+  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='), line('const _faKeepGet='),
   ...['fmtPhone', 'contactPair', 'helpTip', '_medAlertRows', '_medAlertHtml', '_missingItems', '_paymentMissing',
     '_missingCardHtml', '_paidOrCostRow', '_noteBodyHtml', '_faParse', '_faIsAmend', '_faGroup', '_faAmendsHtml',
     '_faOrphanHtml', '_faAmendBtn', '_prParse', '_prCardHtml', '_prOrphanCardHtml', '_prAmendsHtml', '_prAmendBtn',
-    '_prCanAmend'].map((f) => extract('function ' + f + '('))].join('\n');
+    '_prCanAmend', '_faKeepKey', '_faKeepAll', '_faKeepPut', '_faKeepRowsHtml'].map((f) => extract('function ' + f + '('))].join('\n');
+function store() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; }
 function context(extra) {
   const c = {
     String, Array, Object, Number, JSON, Promise, Date,
-    window: {}, ACTOR: null, RENDER: {}, TAB_OF: {}, STACK: ['home'], CAMP_MODE: 'at-camp', PREVIEW_MODE: false, ALLREG: [],
+    window: {}, localStorage: store(), ACTOR: null, RENDER: {}, TAB_OF: {}, STACK: ['home'], CAMP_MODE: 'at-camp', PREVIEW_MODE: false, ALLREG: [],
     ic: (n) => '<svg data-ic="' + n + '"></svg>', icSm: (n) => '<svg data-ic="' + n + '"></svg>', dtFmt: (s) => 'when:' + s,
     ...extra,
   };
@@ -157,7 +158,7 @@ function field(html, f) { // the element carrying data-pf="f", whole
   }
   throw new Error('unclosed ' + f);
 }
-const LATER = { 'notes.unsent': 'L4.6 draws the kept first-aid log line' };
+const KEPT = { name: 'Ava Hartley', problem: 'keptMARK', treatment: 'Ice', who: 'Sam', brought: '', at: 1 };
 const MARK = {
   'medical.alert': ['Asthma', 'Ventolin'], 'medical.medicare': ['revealMedicare'],
   'contact.leaders': ['Victory M1', '0433 555 401', '0433555401'], 'contact.parentName': ['Dana Hartley'],
@@ -167,7 +168,7 @@ const MARK = {
   'slot.blueCardExpiry': ['STUBEXP'], 'facts.paid': ['$77'], 'slot.payment': ['STUBPAY'], 'facts.stillNeeded': ['Still needed'],
   'action.note': ['notePrompt('], 'action.firstAid': ['openFirstAidLog('], 'action.prayer': ['openPrayerLog('],
   'attendance.detail': ['dentist', 'Rhea Okafor'], 'attendance.button': ['signInPrompt(', 'signOutPrompt('],
-  'slot.registration': ['STUBREG'],
+  'slot.registration': ['STUBREG'], 'notes.unsent': ['not sent'],
 };
 const CARE = ['firstAid', 'prayer'];
 const runs = (role) => (CARE.includes(role) ? ['camper'] : ['camper', 'registrant']);
@@ -187,13 +188,12 @@ for (const role of PERSON_ROLES) {
     for (const kind of ['student', 'leader']) {
       const p = shape(person(kind), role);
       const notes = NOTES.filter(([k]) => PERSON_NOTES[role][k] === S).map(([, n]) => n);
-      const x = { mode: 'at-camp', fresh: true, leaders: LEADERS, notes, rooms: ['C4', 'C5'], reg: p };
+      const x = { mode: 'at-camp', fresh: true, leaders: LEADERS, notes, rooms: ['C4', 'C5'], reg: p, kept: KEPT };
       const html = render(p, x, role, src), label = `A ${role}/${src}/${kind}`;
       for (const f of Object.keys(PERSON_VIEW)) {
         const want = ctx.pv(f, role, p, src), got = field(html, f);
         cells++;
         if (want === H) { assert.ok(!got, `${label}: ${f} hidden`); continue; }
-        if (LATER[f]) continue;
         assert.ok(got, `${label}: ${f} shown`);
         if (want === M) {
           assert.ok(/reveal/i.test(got), `${label}: ${f} masked with a Reveal`);
@@ -222,7 +222,7 @@ for (const role of PERSON_ROLES) {
   for (const src of runs(role)) {
     for (const kind of ['student', 'leader']) {
       const p = person(kind);
-      const x = { mode: 'at-camp', fresh: true, leaders: LEADERS, notes: NOTES.map(([, n]) => n), rooms: ['C4', 'C5'], reg: p };
+      const x = { mode: 'at-camp', fresh: true, leaders: LEADERS, notes: NOTES.map(([, n]) => n), rooms: ['C4', 'C5'], reg: p, kept: KEPT };
       const html = render(p, x, role, src), label = `B ${role}/${src}/${kind}`;
       for (const f of Object.keys(PERSON_VIEW)) {
         if (ctx.pv(f, role, p, src) !== H) continue;
@@ -249,6 +249,21 @@ for (const role of PERSON_ROLES) {
   assert.ok(!ch({}).includes('detail-hd'), 'no hero');
   const notes = render(shape(person('student'), 'director'), { mode: 'at-camp', fresh: true, notes: [{ ...NOTES[2][1] }, { id: 't', category: 'testimony', body: 'x', authorName: 'VC', createdAt: '' }] }, 'director', 'camper');
   assert.ok(notes.includes('First aid · ') && notes.includes('Testimony · ') && !notes.includes('firstaid ·') && !notes.includes('testimony ·'), 'PE-B6 category words');
+}
+
+// 5b. L4.5 / L4.6: the notes feed and the kept first-aid log line.
+{
+  const fa = render(shape(person('student'), 'firstAid'), { mode: 'at-camp', fresh: true, leaders: [], notes: [NOTES[2][1]], kept: KEPT }, 'firstAid', 'camper');
+  assert.ok(fa.includes('1 log not sent · <button') && fa.includes('openFirstAidLog('), 'first aid: "1 log not sent · Open"');
+  assert.ok(!fa.includes('keptMARK'), 'the kept text itself is not on the person screen');
+  assert.ok(render(shape(person('student'), 'firstAid'), { mode: 'at-camp', fresh: true, leaders: [], notes: [] }, 'firstAid', 'camper').indexOf('not sent') < 0, 'no kept log, no line');
+  // Count counts cards: a prayer record with two amendments is one card (PE-B5); the tag is lavender, no triangle.
+  const pr = { id: 'r1', camperId: 'p_ava', category: 'prayer', sensitive: true, body: 'Recorded by: Jo\nrecMARK', authorName: 'PT', createdAt: '2026-12-01T04:00:00Z' };
+  const am = (i) => ({ id: 'a' + i, camperId: 'p_ava', category: 'prayer', sensitive: true, body: 'Amends: r1\nRecorded by: Jo\nam' + i, authorName: 'PT', createdAt: '2026-12-01T05:0' + i + ':00Z' });
+  const prayer = render(shape(person('student'), 'prayer'), { mode: 'at-camp', fresh: true, leaders: [], notes: [pr, am(1), am(2), NOTES[0][1]] }, 'prayer', 'camper');
+  assert.ok(prayer.includes('Notes (2)'), 'two cards, not four notes: ' + (/Notes \(\d+\)/.exec(prayer) || [])[0]);
+  assert.ok(prayer.includes('class="pill pray">Prayer<') && !prayer.includes('Leader note') && !prayer.includes('Student note'), 'lavender Prayer tag, no "Leader note"');
+  assert.ok(!/class="pill warn"[^>]*>[^<]*<svg[^>]*><\/svg> Prayer/.test(prayer), 'no red warning triangle on a prayer record');
 }
 
 // 6. Calls: opening the screen fires exactly PERSON_CALLS, nothing else.
