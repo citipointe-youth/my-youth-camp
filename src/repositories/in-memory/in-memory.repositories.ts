@@ -7,6 +7,7 @@ import type { Church } from '../../core/entities/church';
 import type { Person } from '../../core/entities/person';
 import { isCamper } from '../../core/entities/person';
 import type { AllocationOverride } from '../../core/entities/allocation-override';
+import type { ResetKeep } from '../../core/entities/reset-keep';
 import type { Classroom, RoomAllocation, ClassroomFreeze } from '../../core/entities/accommodation';
 import type { StudentNote } from '../../core/entities/note';
 import type { Notification } from '../../core/entities/notification';
@@ -23,6 +24,7 @@ import type {
   IUserRepository,
   IChurchRepository,
   IAllocationOverrideRepository,
+  IResetKeepRepository,
   IPersonRepository,
   IClassroomRepository,
   IAllocationRepository,
@@ -99,6 +101,9 @@ export class InMemoryAllocationOverrideRepository
     return null;
   }
 }
+
+/** L7.7: manual work a Full reset saved for the next Form import. */
+export class InMemoryResetKeepRepository extends InMemoryBaseRepository<ResetKeep> implements IResetKeepRepository {}
 
 // ---------------------------------------------------------------------------
 // Churches

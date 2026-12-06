@@ -28,10 +28,10 @@ export function overrideMobileKey(mobile: string | null | undefined): string {
  * - A candidate without a mobileKey matches only a row that also has no mobile.
  * Exactly one match → that override; zero matches → null; >1 → 'ambiguous' (skip, don't guess).
  */
-export function matchOverride(
-  candidates: AllocationOverride[],
+export function matchOverride<T extends Pick<AllocationOverride, 'mobileKey'>>(
+  candidates: T[],
   rowMobileKey: string,
-): AllocationOverride | 'ambiguous' | null {
+): T | 'ambiguous' | null {
   if (candidates.length === 0) return null;
   const matches = candidates.filter((c) => (c.mobileKey ? c.mobileKey === rowMobileKey : rowMobileKey === ''));
   if (matches.length === 1) return matches[0]!;

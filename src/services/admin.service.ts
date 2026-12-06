@@ -16,6 +16,7 @@ import type {
   IIncidentRepository,
   IRevealAuditRepository,
   IPushSubscriptionRepository,
+  IResetKeepRepository,
 } from '../repositories/interfaces/entity-repositories';
 import type { CampSettings } from '../core/entities/settings';
 import type { Church } from '../core/entities/church';
@@ -35,6 +36,7 @@ import { makeSettingsService } from './settings.service';
 import { generateTempPassword } from '../utils/temp-password';
 import { hashPassword } from '../utils/crypto';
 import { transition, writeOf } from './presence';
+import { overrideNameKey, overrideMobileKey } from './church-allocation';
 
 export interface TempPasswordEntry {
   username: string;
@@ -104,6 +106,8 @@ export function makeAdminService(
   // cleared by reset and newYear alongside the allocations it refers to. Optional so older test
   // wiring builds unchanged.
   classroomFreezeRepo?: IClassroomFreezeRepository,
+  // L7.7 (EST Q-7): Full reset saves manual work here for the next Form import; New Year clears it.
+  resetKeepRepo?: IResetKeepRepository,
 ): AdminService {
   const settingsService = makeSettingsService(settingsRepo);
 
@@ -161,6 +165,25 @@ export function makeAdminService(
       if (actor.role !== 'admin') throw new ForbiddenError('Only admin can reset data');
       await assertExported(opts);
       await clearExportStamp();
+
+      // L7.7: save each person's accommodation/amount-paid override, refund and cancellation
+      // before the people go, keyed like allocation_overrides. Saved first, so a failure here
+      // stops the reset before anything is deleted.
+      if (resetKeepRepo) {
+        const now = nowISO();
+        const keeps = (await personRepo.findAll())
+          .filter((p) => p.accommodationOverride != null || p.amountPaidOverride != null || p.refundAmount != null || p.lifecycle === 'cancelled')
+          .map((p) => {
+            const [firstNameKey = '', lastNameKey = ''] = overrideNameKey(p.firstName, p.lastName).split('::');
+            return {
+              id: newId('keep'), firstNameKey, lastNameKey, mobileKey: overrideMobileKey(p.mobile),
+              accommodationOverride: p.accommodationOverride ?? null, amountPaidOverride: p.amountPaidOverride ?? null,
+              refundAmount: p.refundAmount ?? null, refundedAt: p.refundedAt ?? null,
+              cancelled: p.lifecycle === 'cancelled', cancelledAt: p.cancelledAt ?? null, createdAt: now,
+            };
+          });
+        await resetKeepRepo.saveMany(keeps);
+      }
 
       await Promise.all([
         personRepo.deleteAll(),
@@ -289,6 +312,8 @@ export function makeAdminService(
         allocationRepo.deleteAll(),
         classroomFreezeRepo?.deleteAll() ?? Promise.resolve(0),
         overrideRepo.deleteAll(),
+        // L7.7: New Year starts clean; a Full reset's saved manual work does not cross years.
+        resetKeepRepo?.deleteAll() ?? Promise.resolve(0),
         // Last year's leaders must not carry alerts into a new camp with a partly different
         // team. `reset()` already did this (bug 16); newYear did not, and was relying by
         // accident on the users FK cascade below — which does clean up on Supabase but not

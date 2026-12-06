@@ -1,4 +1,6 @@
-import type { IPersonRepository, IChurchRepository, IAllocationOverrideRepository } from '../repositories/interfaces/entity-repositories';
+import type { IPersonRepository, IChurchRepository, IAllocationOverrideRepository, IResetKeepRepository } from '../repositories/interfaces/entity-repositories';
+import type { ResetKeep } from '../core/entities/reset-keep';
+import { transition } from './presence';
 import type { Person } from '../core/entities/person';
 import type { Church } from '../core/entities/church';
 import type { AllocationOverride } from '../core/entities/allocation-override';
@@ -70,10 +72,24 @@ function parseGender(val: string): Person['gender'] | null {
   return 'other';
 }
 
+/** L7.7: put a Full reset's saved manual work back on a newly created person. A cancel goes
+ *  through presence `transition` like any other; the original cancel stamp is kept. */
+function restoreKept(p: Person, k: ResetKeep, actor: Actor, now: string): Person {
+  const next: Person = {
+    ...p, accommodationOverride: k.accommodationOverride, amountPaidOverride: k.amountPaidOverride,
+    refundAmount: k.refundAmount, refundedAt: k.refundedAt,
+  };
+  if (!k.cancelled) return next;
+  const o = transition(next, { kind: 'cancel' }, { actor, campMode: null, now });
+  return o.result === 'applied' ? { ...o.next, cancelledAt: k.cancelledAt ?? now } : next;
+}
+
 export function makeImportService(
   personRepo: IPersonRepository,
   churchRepo: IChurchRepository,
   overrideRepo: IAllocationOverrideRepository,
+  /** L7.7: Full reset's side table. Optional so existing wiring builds unchanged. */
+  keepRepo?: IResetKeepRepository,
 ): ImportService {
   const real: ImportStore = { people: personRepo, churches: churchRepo, overrides: overrideRepo };
   return {
@@ -190,6 +206,14 @@ export function makeImportService(
         if (list) list.push(o);
         else overridesByName.set(k, [o]);
       }
+
+      // L7.7: manual work a Full reset saved, put back on the person this file creates again.
+      const keepsByName = new Map<string, ResetKeep[]>();
+      for (const k of keepRepo ? await keepRepo.findAll() : []) {
+        const key = `${k.firstNameKey}::${k.lastNameKey}`;
+        keepsByName.set(key, [...(keepsByName.get(key) ?? []), k]);
+      }
+      const keepsUsed: string[] = [];
 
       // Resolve a church name to an id, creating a minimal church on a miss (phantom). The church
       // goes into the stage like any other write, so a preview resolves the same way a commit
@@ -466,7 +490,7 @@ export function makeImportService(
             seenIds.add(merged.id);
             if (isExisting && firstTouch) updated++;
           } else {
-            const person: Person = {
+            let person: Person = {
               id: newId('person'),
               firstName,
               lastName,
@@ -514,6 +538,13 @@ export function makeImportService(
               createdAt: now,
               updatedAt: now,
             };
+            const keepKey = overrideNameKey(firstName, lastName);
+            const keep = matchOverride(keepsByName.get(keepKey) ?? [], rowMobileKey);
+            if (keep && keep !== 'ambiguous') {
+              person = restoreKept(person, keep, actor, now);
+              keepsUsed.push(keep.id);
+              keepsByName.set(keepKey, keepsByName.get(keepKey)!.filter((k) => k !== keep));
+            }
             touched.set(person.id, person);
             createdIds.add(person.id);
             seenIds.add(person.id);
@@ -648,7 +679,11 @@ export function makeImportService(
       for (const o of overrides) {
         if (absentSet.has(o.personId)) await store.overrides.delete(o.id);
       }
-      if (!opts.dryRun) await staged?.flush();
+      if (!opts.dryRun && staged) {
+        await staged.flush();
+        // L7.7: consumed, so a later import never re-applies them over a change made since.
+        for (const id of keepsUsed) await keepRepo?.delete(id);
+      }
 
       return { created, updated, skipped, deleted, retained, dryRun: opts.dryRun, deleteConfirmRequired, deleteLimit, campTotal, errors, warnings, churchesCreated, phantomChurches };
     },
