@@ -1440,7 +1440,7 @@ function enforceInitials(){
 }
 function _confirmEnforceInitials(){
   const v=(val('liInit')||'').trim();
-  if(!v){const e=document.getElementById('liInit');if(e){e.style.borderColor='#e11d48';e.focus();}toast('Please enter your initials');return;}
+  if(!v){const e=document.getElementById('liInit');if(e){e.style.borderColor='var(--zone-red)';e.focus();}toast('Please enter your initials');return;}
   _saveLeaderInitials(v);closeModal();toast('Initials set: '+LEADER_INITIALS);
   // The main path: a church leader setting initials for the first time on this device.
   setTimeout(_maybeOfferAlerts,600);
