@@ -269,7 +269,7 @@ export function makeAdminService(
         // loginHistory is excluded for the same class of reason: it's per-year login activity,
         // not part of what a new year starts from.
         users: users.filter((u) => !u.isDualGenderLogin).map((u) => {
-          const { passwordHash: _pw, loginHistory: _lh, ...rest } = u;
+          const { passwordHash: _pw, loginHistory: _lh, failedLoginHistory: _fl, ...rest } = u;
           return rest;
         }),
         classrooms,

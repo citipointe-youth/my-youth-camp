@@ -68,6 +68,11 @@ export class InMemoryUserRepository
       .map((u) => this.clone(u));
   }
 
+  async saveFailedLogins(id: string, history: string[]): Promise<void> {
+    const u = this.store.get(id);
+    if (u) await this.save({ ...u, failedLoginHistory: [...history] });
+  }
+
   async findByRole(role: UserRole): Promise<User[]> {
     return Array.from(this.store.values())
       .filter((u) => u.role === role)

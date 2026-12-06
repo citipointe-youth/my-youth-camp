@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { verifyPassword, hashPassword } from '../utils/crypto';
 import type { IUserRepository, ISettingsRepository } from '../repositories/interfaces/entity-repositories';
-import { MAX_LOGIN_HISTORY } from '../core/entities/user';
+import { MAX_LOGIN_HISTORY, MAX_FAILED_LOGIN_HISTORY } from '../core/entities/user';
 import type { Actor, User, SafeUser } from '../core/entities/user';
 import type { ZoneName } from '../core/types/enums';
 import { UnauthorizedError, BadRequestError, NotFoundError, ForbiddenError } from '../core/errors/app-error';
@@ -213,15 +213,32 @@ export function makeAuthService(users: IUserRepository, settings?: ISettingsRepo
 
       const { username, password } = parsed.data as LoginInput;
       const user = await users.findByUsername(username);
+
+      /* L7.3 (EST-?13): a failed attempt on a KNOWN account is recorded beside loginHistory, with
+         its own cap. Unknown usernames are never stored. Fail-open like the success path: a
+         write failure never changes the answer. ponytail: the extra write makes a known
+         username's failure a few ms slower than an unknown one's (the dummy verify still
+         dominates); the login rate limiter is the backstop. */
+      const recordFailure = async (): Promise<never> => {
+        if (user) {
+          try {
+            await users.saveFailedLogins(user.id, [nowISO(), ...(user.failedLoginHistory ?? [])].slice(0, MAX_FAILED_LOGIN_HISTORY));
+          } catch {
+            // Never let tracking change a failed login's answer.
+          }
+        }
+        throw new UnauthorizedError('Invalid credentials');
+      };
+
       if (!user || user.status !== 'active' || !user.passwordHash) {
         // Equal-cost dummy verify so a missing / inactive / passwordless account can't be told
         // apart — by timing OR message — from a wrong password (user-enumeration backstop).
         await verifyPassword(password, DUMMY_PASSWORD_HASH);
-        throw new UnauthorizedError('Invalid credentials');
+        return recordFailure();
       }
 
       const valid = await verifyPassword(password, user.passwordHash);
-      if (!valid) throw new UnauthorizedError('Invalid credentials');
+      if (!valid) return recordFailure();
 
       // Admin-controlled login locks (manual toggles in Settings). Blocks ONLY at login —
       // existing sessions keep working until their token TTL. Credentials are verified first

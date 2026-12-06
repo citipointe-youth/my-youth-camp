@@ -14,6 +14,8 @@ export type GenderScope = 'male' | 'female';
  * trail, not a full audit log — see auth.service.ts's login() for where it's written.
  */
 export const MAX_LOGIN_HISTORY = 15;
+/** L7.3: cap on `failedLoginHistory`, its own so a run of bad passwords never pushes out successes. */
+export const MAX_FAILED_LOGIN_HISTORY = 20;
 
 export interface User {
   id: ID;
@@ -60,6 +62,13 @@ export interface User {
    * (see the "Login activity" screen), not a full audit log.
    */
   loginHistory?: string[];
+  /**
+   * L7.3 (EST-?13): failed login timestamps for this account (wrong password, or an inactive /
+   * passwordless account), newest first, capped at {@link MAX_FAILED_LOGIN_HISTORY}. Written only
+   * through `IUserRepository.saveFailedLogins` (that column alone), never by a full-row save.
+   * Unknown usernames are never stored anywhere.
+   */
+  failedLoginHistory?: string[];
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }

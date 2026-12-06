@@ -1,0 +1,12 @@
+-- 0034: failed login history per account (L7.3, EST-?13, 6 Dec 2026), beside login_history (0026).
+--
+-- auth.service.ts login() records a failed attempt on a KNOWN account (wrong password, or an
+-- inactive / passwordless account): newest first, capped in the app at 20 entries. Unknown
+-- usernames are never stored. Written only by `update users set failed_login_history = ...`
+-- (SupabaseUserRepository.saveFailedLogins); the full-row user save never writes it.
+--
+-- Additive, idempotent, default '[]': no existing row changes. Must be applied to prod BEFORE the
+-- code deploys (every users read maps it; a failed login writes it). Then reconcile the label to '0034'.
+--
+-- ROLLBACK (only after the code is rolled back): alter table users drop column if exists failed_login_history;
+alter table users add column if not exists failed_login_history jsonb not null default '[]'::jsonb;
