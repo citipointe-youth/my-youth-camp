@@ -37,11 +37,12 @@ const HELPERS = [line('const esc='), line('const jsq='), line('const _ALLERGY_RE
   ...['_money', 'fmtPhone', 'contactPair', 'helpTip', '_medAlertRows', '_medAlertHtml', '_missingItems', '_paymentMissing',
     '_missingCardHtml', '_blueCardState', '_paidOrCostRow', '_noteBodyHtml', '_faParse', '_faIsAmend', '_faGroup', '_faAmendsHtml',
     '_faOrphanHtml', '_faAmendBtn', '_prParse', '_prCardHtml', '_prOrphanCardHtml', '_prAmendsHtml', '_prAmendBtn',
-    '_prCanAmend', '_faKeepKey', '_faKeepAll', '_faKeepPut', '_faKeepRowsHtml'].map((f) => extract('function ' + f + '('))].join('\n');
+    '_prCanAmend', '_faKeepKey', '_faKeepAll', '_faKeepPut', '_faKeepRowsHtml',
+    '_budgetPaid', '_budTags', '_budPrices', '_classifyTicket', '_discountTagFor', '_resolveTicketPrice', '_budTicketPrices', '_priceForTicket', '_normTicketType', '_personValueBase'].map((f) => extract('function ' + f + '('))].join('\n');
 function store() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; }
 function context(extra) {
   const c = {
-    String, Array, Object, Number, JSON, Promise, Date,
+    String, Array, Object, Number, JSON, Promise, Date, Map, Math, isFinite, SETTINGS: {}, _allocState: { regsAll: [] },
     window: {}, localStorage: store(), ACTOR: null, RENDER: {}, TAB_OF: {}, STACK: ['home'], CAMP_MODE: 'at-camp', PREVIEW_MODE: false, ALLREG: [],
     ic: (n) => '<svg data-ic="' + n + '"></svg>', icSm: (n) => '<svg data-ic="' + n + '"></svg>', dtFmt: (s) => 'when:' + s,
     ...extra,
@@ -178,7 +179,7 @@ const MARK = {
   'contact.leaders': ['Victory M1', '0433 555 401', '0433555401'], 'contact.parentName': ['Dana Hartley'],
   'contact.parentPhone': ['0411 222 301', '0411222301', '0411****01'], 'contact.mobile': ['0400 111 201', '0400111201'],
   'contact.email': ['ava@example.test'], 'consents.medical': ['Medical consent'], 'consents.painMeds': ['Pain meds'],
-  'facts.dietary': ['Vegetarian'], 'facts.sleeping': ['Sleeping', 'C4'], 'facts.blueCard': ['Blue card', 'Mark collected'],
+  'facts.dietary': ['Vegetarian'], 'facts.sleeping': ['Sleeping', 'C4'], 'facts.blueCard': ['Outstanding', 'Mark collected'],
   'slot.blueCardExpiry': ['STUBEXP'], 'facts.paid': ['$77'], 'slot.payment': ['STUBPAY'], 'facts.stillNeeded': ['Still needed'],
   'action.note': ['notePrompt('], 'action.firstAid': ['openFirstAidLog('], 'action.prayer': ['openPrayerLog('],
   'attendance.detail': ['dentist', 'Rhea Okafor'], 'attendance.button': ['signInPrompt(', 'signOutPrompt('],

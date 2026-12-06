@@ -23,9 +23,10 @@ function extract(decl) {
   throw new Error('unbalanced extraction for ' + decl);
 }
 const line = (decl) => { const i = SRC.indexOf(decl); if (i < 0) throw new Error(decl); return SRC.slice(i, SRC.indexOf('\n', i)); };
-const ctx = { String, Number, Math, isFinite };
+const ctx = { String, Number, Math, isFinite, Map, SETTINGS: { discountCodeTags: { CASH: 'inperson', SPON: 'sponsor' } } };
 vm.createContext(ctx);
-vm.runInContext([line('const esc='), line('const _owes='), ...['_money', '_owedSummary', '_owedLine', '_owedRows', '_refundWords'].map((f) => extract('function ' + f + '('))].join('\n'), ctx);
+vm.runInContext([line('const esc='), line('const _owes='), ...['_money', '_owedSummary', '_owedLine', '_owedRows', '_refundWords', '_budPrices', '_budTags', '_discountTagFor', '_classifyTicket',
+  '_normTicketType', '_budTicketPrices', '_priceForTicket', '_resolveTicketPrice', '_personValueBase', '_budgetPaid'].map((f) => extract('function ' + f + '('))].join('\n'), ctx);
 
 // Fictional demo: two churches. Amounts chosen so a wrong sum cannot land on the right total by luck.
 const ps = (state, owing) => ({ state, owing });
@@ -55,6 +56,17 @@ assert.ok(rows.includes('$120 owing') && rows.includes('$240.5 owing') && rows.i
 assert.ok(!rows.includes('Ben') && !rows.includes('Mia'), 'cancelled and paid not listed');
 assert.strictEqual(ctx._owedLine(ctx._owedSummary([], 'all')), 'Nothing owed.');
 assert.strictEqual(ctx._owedLine(ctx._owedSummary([R('A', 'c1', ps('owing', 50))], 'all')), 'Still owed $50 · 1 person');
+// At camp the list holds only people not yet arrived (CamperDto has no standing): the words say so (R13-3).
+assert.strictEqual(ctx._owedLine(c1, true), 'Still owed $360.5 + 1 amount unknown · 3 people not yet arrived');
+assert.strictEqual(ctx._owedLine(ctx._owedSummary([], 'all'), true), 'Nothing owed by anyone not yet arrived.');
+
+// Paid figure on the Registration card and refund flag = the Budget's own figure (_personValueBase), not amountPaid (R13-1).
+const others = [{ registrationType: 'Tent', registrationCost: 250 }];
+const cash = { accommodationKind: 'tent', discountCode: 'CASH', registrationType: 'Tent', amountPaid: null };
+assert.strictEqual(ctx._budgetPaid(cash, others.concat(cash)), 250, 'in-person ticket: the ticket price, as the Budget counts it');
+assert.strictEqual(ctx._budgetPaid({ accommodationKind: 'tent', discountCode: 'SPON', amountPaid: 120 }, []), 0, 'sponsor code: $0, as the Budget counts it');
+assert.strictEqual(ctx._budgetPaid({ amountPaid: 120, amountPaidOverride: 90 }, []), 90, 'override wins');
+assert.strictEqual(ctx._budgetPaid({}, []), null, 'nothing on record');
 
 // Refund confirm (HB-Q10): over the paid figure is flagged; it is never refused.
 const w = (raw, paid) => ctx._refundWords(raw, paid);
@@ -63,6 +75,10 @@ assert.strictEqual(w('250', 200).over, 'That is more than the $200 on record.');
 assert.strictEqual(w('250', 200).ok, true, 'a flag, not a block');
 assert.strictEqual(w('200', 200).over, '', 'equal to paid is not over');
 assert.strictEqual(w('10', 0).over, 'That is more than the $0 on record.', 'none on record: any refund is flagged');
+assert.strictEqual(w('10', null).over, '', 'no paid figure at all: no flag');
+// The server stores the refund as a total: a second refund replaces the first, and the sheet says so (R13-2).
+assert.strictEqual(ctx._refundWords('80', 200, 50).label, 'Change refund to $80 (was $50)');
+assert.strictEqual(ctx._refundWords('80', 200, null).label, 'Record $80 refund');
 for (const bad of ['', ' ', '-5', 'abc']) assert.strictEqual(w(bad, 200).ok, false, 'invalid: ' + JSON.stringify(bad));
 
 console.log('money-harness: OK');

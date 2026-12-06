@@ -3226,16 +3226,15 @@ async function _renderNowNext(){
 }
 // S6 slot: L5.2 replaces this body only. It gets the one /registrants result and the /home DTO and must not fetch.
 function _stillNeededHtml(regs,h){
-  if(!ACTOR||['firstAid','prayer'].includes(ACTOR.role)||!regs)return '';
+  if(!ACTOR||['firstAid','prayer'].includes(ACTOR.role)||!regs||!regs.length)return '';
   const c=_needsCounts(regs),n=(k,one,many)=>c[k]+' '+(c[k]===1?one:many);
   const link=(k,t)=>'<button type="button" class="linkbtn" onclick="stillNeededGo(&#39;'+esc(jsq(k))+'&#39;)">'+t+'</button>';
   const parts=[];
   if(c.blue)parts.push(link('blue',n('blue','leader needs a blue card','leaders need a blue card')));
   if(ACTOR.role==='church'&&!regs.some(r=>r.kind==='leader'&&r.status!=='cancelled'))parts.push(link('all','no leaders registered yet'));
   if(c.pay)parts.push(link('pay',n('pay','payment','payments')));
-  if(c.consent)parts.push(link('consent',n('consent','medical consent','medical consents')));
-  if(c.other)parts.push(link('other',n('other','other detail','other details')));
-  return '<p class="remind">Still needed: '+(parts.length?parts.join(' · '):'nothing outstanding.')+'</p>';
+  // HB-?1: minimised. Consent and other details stay My Youth filters only (the form forces them). Nothing to say = no line.
+  return parts.length?'<p class="remind">Still needed: '+parts.join(' · ')+'</p>':'';
 }
 /* Mode reminder row (admin, director). No auto switch. A director cannot switch modes, so theirs before
    camp is plain text with no action (IA-5). */
@@ -3303,8 +3302,9 @@ function _contactsLine(ct){
   return 'Guys: '+names((ct||{}).male)+' · Girls: '+names((ct||{}).female);
 }
 async function _fillContactsCard(){
-  try{const c=((await api('/accounts/churches'))||[]).find(x=>x.id===(ACTOR&&ACTOR.churchId)),el=document.getElementById('homeContactsSub');
-    if(c&&el)el.textContent=_contactsLine(c.contacts);}catch(e){}
+  const el=document.getElementById('homeContactsSub');if(!el)return; // card only drawn for a church login before camp
+  try{const c=((await api('/accounts/churches'))||[]).find(x=>x.id===(ACTOR&&ACTOR.churchId));
+    if(c)el.textContent=_contactsLine(c.contacts);}catch(e){}
 }
 const _isIncidentNotice=n=>!!(n&&n.leadersOnly);
 /* Every notice LIST renders through this — keeps the "incidents never appear in a notice feed"
@@ -3590,6 +3590,7 @@ RENDER.people=async function renderPeople(){
 };
 /* L5.2: the stats card folds to one line; Stats opens the split card in a sheet. */
 function buildPeopleSnap(regs){
+  regs=regs.filter(r=>r.status!=='cancelled'); // cancelled people count nowhere (as _needItems)
   const nS=regs.filter(r=>r.kind==='camper').length,nL=regs.filter(r=>r.kind==='leader').length,bad=regs.filter(r=>r.kind==='leader'&&_blueCardState(r)!=='ok').length;
   return `<div class="rowsb snapline"><span>${nS} ${nS===1?'student':'students'} · ${nL} ${nL===1?'leader':'leaders'} · <button type="button" class="linkbtn" onclick="openPeopleStats()">Stats ›</button></span>
     <button type="button" class="btn ghost sm" id="contactExportBtn" onclick="exportStudentContacts()">${icSm('download')} Export student contact</button></div>
@@ -3597,6 +3598,7 @@ function buildPeopleSnap(regs){
 }
 function openPeopleStats(){modal(_statsCardHtml(scopeRegs())+'<button class="btn ghost" onclick="closeModal()">Close</button>');}
 function _statsCardHtml(regs){
+  regs=regs.filter(r=>r.status!=='cancelled');
   const campers=regs.filter(r=>r.kind==='camper'),leaders=regs.filter(r=>r.kind==='leader');
   const g={male:campers.filter(c=>c.gender==='male').length,female:campers.filter(c=>c.gender==='female').length};
   const gtot=(g.male+g.female)||1;
@@ -3643,7 +3645,7 @@ function accDisplay(s){
 }
 function personRow(s){
   const isL=s.kind==='leader';
-  const bc=isL?_blueCardState(s):'ok',flag=bc!=='ok',need=_needItems(s).map(i=>i[1]);
+  const bc=isL&&s.status!=='cancelled'?_blueCardState(s):'ok',flag=bc!=='ok',need=_needItems(s).map(i=>i[1]);
   const dot=flag?`<span style="width:8px;height:8px;border-radius:50%;background:var(--bad);display:inline-block;margin-left:6px"></span>`:'';
   const tags=[];
   if(isL&&bc==='ok')tags.push('<span class="pill ok">'+icSm('check')+' Blue card'+(s.blueCardExpiry?' · expires '+esc(_dmy(s.blueCardExpiry)):'')+'</span>');
@@ -3764,21 +3766,31 @@ function regSleepSave(id){const v=document.getElementById('regSleepSel').value;c
 /* HB-Q10 / HB-B3: one refund confirm, for the person screen and the Data Import card. A refund over
    the paid figure is a red flag, not a block: it still saves after the tap (budget-money.md). */
 let _refundSave=null,_refundPaid=0;
-const _paidOnRecord=p=>p.amountPaidOverride!=null?Number(p.amountPaidOverride):p.amountPaid!=null?Number(p.amountPaid):null;
+/* R13: the paid figure is the one the Budget counts for this person (its own _personValueBase cascade, ticket
+   prices learned from the same people), so the card and the flag never disagree with the Budget. Display only. */
+function _budgetPaid(p,regs){
+  const tags=_budTags();
+  return _personValueBase(p,_classifyTicket(p,tags),_budPrices(),_resolveTicketPrice(p,_budTicketPrices(regs)),_discountTagFor(p,tags));
+}
+const _paidOnRecord=p=>_budgetPaid(p,[window._budgetRegs,ALLREG,_allocState.regsAll].find(a=>a&&a.length)||[p]);
+let _refundPrev=null;
 function _refundSheet(p,prefill,onSave){
-  const paid=_paidOnRecord(p);_refundSave=onSave;_refundPaid=paid||0;
-  modal('<h3>Record a refund</h3><p class="sub">'+esc(_regName(p))+' · Paid on record: '+(paid==null?'none':_money(paid))+'</p>'
-    +'<input class="fld" id="refAmt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Refund amount" value="'+esc(prefill||'')+'" oninput="_refundCheck()">'
+  const paid=_paidOnRecord(p);_refundSave=onSave;_refundPaid=paid;_refundPrev=p.refundAmount!=null?Number(p.refundAmount):null;
+  // refundAmount is a total on the server: a new amount replaces the one recorded before.
+  modal('<h3>Record a refund</h3><p class="sub">'+esc(_regName(p))+' · Paid on record: '+(paid==null?'none':_money(paid))
+    +(_refundPrev!=null?' · Refunded so far: '+_money(_refundPrev)+'. The amount you enter replaces it.':'')+'</p>'
+    +'<input class="fld" id="refAmt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Total refund" value="'+esc(prefill||(_refundPrev!=null?String(_refundPrev):''))+'" oninput="_refundCheck()">'
     +'<p id="refWarn"></p><button class="btn" id="refGo" onclick="_refundGo()">Record refund</button><button class="btn ghost" onclick="closeModal()">Cancel</button>');
   _refundCheck();
 }
 // Pure part (money-harness): what the confirm says for a typed amount.
-function _refundWords(raw,paid){
+function _refundWords(raw,paid,prev){
   const n=Number(raw),ok=String(raw).trim()!==''&&isFinite(n)&&n>=0;
-  return {ok,n,label:ok?'Record '+_money(n)+' refund':'Record refund',over:ok&&n>paid?'That is more than the '+_money(paid)+' on record.':''};
+  const label=!ok?'Record refund':prev!=null?'Change refund to '+_money(n)+' (was '+_money(prev)+')':'Record '+_money(n)+' refund';
+  return {ok,n,label,over:ok&&paid!=null&&n>paid?'That is more than the '+_money(paid)+' on record.':''};
 }
 function _refundCheck(){
-  const w=_refundWords(document.getElementById('refAmt').value,_refundPaid),el=document.getElementById('refWarn');
+  const w=_refundWords(document.getElementById('refAmt').value,_refundPaid,_refundPrev),el=document.getElementById('refWarn');
   document.getElementById('refGo').textContent=w.label;el.className=w.over?'err err-line':'';el.textContent=w.over;
 }
 async function _refundGo(){
@@ -5965,16 +5977,16 @@ function _owedSummary(regs,scope){
   const total=Math.round(owing.reduce((s,r)=>s+Number(r.paymentStanding.owing),0)*100)/100;
   return {total,owing,unknown,count:owing.length+unknown.length};
 }
-function _owedLine(o){ // the hero line, in WORDS.md 31 words
-  if(!o.count)return 'Nothing owed.';
-  return 'Still owed '+_money(o.total)+(o.unknown.length?' + '+o.unknown.length+' amount unknown':'')+' · '+o.count+' '+(o.count===1?'person':'people');
+function _owedLine(o,atCamp){ // the hero line, in WORDS.md 31 words. atCamp: arrived people carry no standing, so say who it covers (R13-3)
+  if(!o.count)return atCamp?'Nothing owed by anyone not yet arrived.':'Nothing owed.';
+  return 'Still owed '+_money(o.total)+(o.unknown.length?' + '+o.unknown.length+' amount unknown':'')+' · '+o.count+' '+(o.count===1?'person':'people')+(atCamp?' not yet arrived':'');
 }
 function _owedRows(o){
   const n=r=>esc(((r.firstName||'')+' '+(r.lastName||'')).trim());
   return o.owing.map(r=>`<div class="buddet"><span class="buddet-k">${n(r)}</span><span class="buddet-n"></span><b class="buddet-v">${_money(r.paymentStanding.owing)} owing</b></div>`)
     .concat(o.unknown.map(r=>`<div class="buddet"><span class="buddet-k">${n(r)}</span><span class="buddet-n">amount unknown (no price on record)</span><b class="buddet-v"></b></div>`)).join('');
 }
-async function _goOwedData(){await go('data');const r=document.getElementById('dfReview');if(r){r.value='owing';dataApply();}}
+async function _goOwedData(){const ch=sel('budChurch')||'all';await go('data');const r=document.getElementById('dfReview'),c=document.getElementById('dfCh');if(c&&ch!=='all')c.value=ch;if(r){r.value='owing';dataApply();}}
 function drawBudget(){
   const scope=sel('budChurch')||'all';
   const rep=computeBudgetClient(window._budgetRegs,scope);
@@ -5983,7 +5995,7 @@ function drawBudget(){
   const cxN=(window._budgetRegs||[]).filter(r=>r.status==='cancelled'&&r.kind!=='leader'&&(scope==='all'||r.churchId===scope)).length;
   const head=`<div class="hero" style="margin-bottom:14px"><div class="k">Total registration fees received</div>
     <div class="big" style="font-size:var(--t-xl);margin-top:6px">${_money(rep.grandTotal)}</div>
-    <div class="meta">${owed.count?`<button type="button" class="linkbtn" onclick="_goOwedData()">${esc(_owedLine(owed))} ›</button>`:esc(_owedLine(owed))} ${helpTip('People with a ticket or invoice who still owe, as the server works it out. Cancelled registrations are left out. Amounts with no price on record are counted as people but not added to the total.')}</div>
+    <div class="meta">${owed.count?`<button type="button" class="linkbtn" onclick="_goOwedData()">${esc(_owedLine(owed,CAMP_MODE==='at-camp'))} ›</button>`:esc(_owedLine(owed,CAMP_MODE==='at-camp'))} ${helpTip('People with a ticket or invoice who still owe, as the server works it out. Cancelled registrations are left out. Amounts with no price on record are counted as people but not added to the total.')}</div>
     <div class="cd" style="margin-top:8px"><div class="meta">${rep.camperCount} students${cxN?` (${cxN} cancelled)`:''} · ${rep.leaderCount} ${rep.leaderCount===1?'leader':'leaders'} · ${rep.churchCount} ${rep.churchCount===1?'church':'churches'}</div></div></div>`;
   /* Item 1/2 (2026-08-01) — fixed 3-track row (label | qty | amount), no wrapping, and the
      old "N × —" placeholder for a mixed-value row is replaced by a real breakdown sub-line
@@ -10819,7 +10831,7 @@ RENDER.data=async function(){
   _dataSortKey=null;_dataSortDir=1;
   // "Unallocated" (2026-09-23): only offered when someone is actually unallocated. The sentinel id
   // works unchanged in both dataApply's client filter and the server's /export/registrants churchId.
-  const unallocN=_dataCache.filter(r=>r.churchId===UNALLOCATED_ID).length;
+  const unallocN=_dataCache.filter(r=>r.churchId===UNALLOCATED_ID&&r.status!=='cancelled').length;
   const chOpts=['<option value="">All churches</option>']
     .concat(unallocN?[`<option value="${UNALLOCATED_ID}">Unallocated (${unallocN})</option>`]:[])
     .concat((churches||[]).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`)).join('');
@@ -10990,6 +11002,7 @@ function openReviewModal(id){
 async function dataClearReviews(){
   const ids=(window._dataRevIds||[]).slice();if(!ids.length)return;
   if(!await confirmSheet({title:'Mark '+(ids.length===1?'1 record':ids.length+' records')+' reviewed?',body:'This only clears the Needs review flag. No other data changes.',confirmLabel:'Mark reviewed'}))return;
+  window._dataRevIds=null; // a second tap while this runs starts no second loop (dataApply rebuilds it)
   let done=0;
   for(const id of ids){
     try{await api('/registrants/'+id,{method:'PATCH',body:{needsReview:false,needsReviewReason:null}});done++;
