@@ -66,4 +66,29 @@ for (const k in OLD) {
 }
 // 3. every id in the table has an item
 for (const r in vm.runInContext('NAV', ctx)) for (const m of ['pre-camp', 'at-camp']) { const n = nm(r, m); [...n.tabs, ...n.more, ...n.side].forEach(x => ok(x.icon && x.label, 'item ' + x.id)); }
+
+// 4. Home parts: _nowNext (pure), More tiles, mode reminder, header identity
+{
+  let today = '2026-07-02';
+  const c2 = { campPhase: () => 'checkin', String, esc: x => String(x), ic: n => '[' + n + ']', dayFmt: d => 'Thu 1 Jul', _dm: d => '4 Jul', localDateISO: () => today, _realCampDayNumber: () => 2,
+    ACTOR: { role: 'church' }, CAMP_MODE: 'at-camp', PREVIEW_MODE: false, SETTINGS: { startDate: '2026-07-01', endDate: '2026-07-04' }, Date, Math };
+  vm.createContext(c2);
+  ['const NAV_ITEM={', 'const _CARE=', 'const NAV={', 'function navModel', 'function _nowNext', 'function _homeMoreHtml', 'function _modeReminderHtml', 'function _hdrIdentity', 'function _hdrSubText'].forEach(n => vm.runInContext(extract(n), c2));
+  const day = [{ startTime: '09:00', title: 'Worship' }, { startTime: '12:30', title: 'Lunch' }, { startTime: '14:00', title: 'Team challenge' }];
+  const nn = (t) => { const r = c2._nowNext(day, t); return (r.now && r.now.title) + '|' + (r.next && r.next.title); };
+  ok(nn('08:00') === 'null|Worship' && nn('09:00') === 'Worship|Lunch' && nn('12:45') === 'Lunch|Team challenge' && nn('15:00') === 'Team challenge|null', 'now/next');
+  ok(c2._nowNext([], '10:00').now === null, 'now/next empty');
+  for (const m of ['pre-camp', 'at-camp']) { c2.CAMP_MODE = m; c2.ACTOR = { role: 'church' }; ok(c2._homeMoreHtml() === '', 'church: no More ' + m); }
+  c2.CAMP_MODE = 'pre-camp'; c2.ACTOR = { role: 'zoneLeader' }; ok(c2._homeMoreHtml() === '', 'zone pre-camp: no More');
+  c2.ACTOR = { role: 'director' }; ok((c2._homeMoreHtml().match(/class="tile"/g) || []).length === 2, 'director pre-camp: 2 tiles');
+  c2.CAMP_MODE = 'at-camp'; c2.ACTOR = { role: 'admin' }; ok((c2._homeMoreHtml().match(/class="tile"/g) || []).length === 6 && /gotoTab\('checkin'\)/.test(c2._homeMoreHtml()), 'admin at camp: 6 tiles, check-in first');
+  c2.CAMP_MODE = 'pre-camp'; today = '2026-06-27'; c2.ACTOR = { role: 'admin' }; ok(c2._modeReminderHtml() === '', 'reminder: not before 3 days');
+  today = '2026-06-28'; ok(/switchMode\(\)/.test(c2._modeReminderHtml()), 'admin reminder acts');
+  c2.ACTOR = { role: 'director' }; const dr = c2._modeReminderHtml(); ok(/An admin switches/.test(dr) && !/onclick|button/.test(dr), 'director reminder is plain text');
+  c2.ACTOR = { role: 'church' }; ok(c2._modeReminderHtml() === '', 'church: no reminder');
+  c2.CAMP_MODE = 'at-camp'; today = '2026-07-05'; c2.ACTOR = { role: 'admin' }; ok(/adminData/.test(c2._modeReminderHtml()), 'after camp: export row');
+  c2.ACTOR = { role: 'director' }; ok(/adminData/.test(c2._modeReminderHtml()), 'after camp: director too');
+  c2.ACTOR = { role: 'church', churchName: 'Grace Point' }; ok(c2._hdrSubText('') === 'Grace Point · Day 2' && c2._hdrSubText('3 remaining') === '3 remaining', 'identity + own sub');
+  c2.ACTOR = { role: 'admin' }; c2.CAMP_MODE = 'pre-camp'; ok(c2._hdrSubText('') === 'All churches', 'admin identity');
+}
 console.log('l2-nav-harness: ' + pass + ' checks passed');
