@@ -1356,8 +1356,7 @@ function _restoreFilters(){
   }catch(_){}
 }
 function _clearFilters(which){
-  // shared: L2.3 (EST-9) Show all on a pulse church clears only that church, never the saved filters.
-  if(which==='checkin'&&_ciPulseChurch){_ciPulseChurch=null;RENDER.checkin();return;}
+  // shared: L2.3 Show all also drops a pulse church and clears the saved filters (spec; R23).
   if(which!=='my'){FILTER={gender:'all',grade:'all',church:'all',zone:'all'};_ciPulseChurch=null;}
   if(which!=='checkin')MY_FILTER={church:'all',gender:'all',grade:'all'};
   _saveFilters();

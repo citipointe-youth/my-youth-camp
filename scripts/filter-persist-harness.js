@@ -184,6 +184,13 @@ console.log('\n6. Pulse tap gives a temporary church filter');
   check('an explicit church pick replaces it and is saved', [eff().church, JSON.parse(store['ycp_filters_zone1']).checkin.church], ['Grace', 'Grace']);
   checkTrue('leaving Check-in drops it (_navTo)', /if\(id!=='checkin'\)_ciPulseChurch=null;/.test(extract('async function _navTo(')));
   checkTrue('Show all drops it', /_ciPulseChurch=null/.test(extract('function _clearFilters(')));
+  // R23 L2.3: Show all on a pulse church also clears the saved filters (spec), not only the church.
+  vm.runInContext(extract('function _clearFilters('), c);
+  c._pulseGoToChurch('Victory');
+  c._clearFilters('checkin');
+  check('Show all on a pulse church clears the view and the saved filters',
+    [eff().church, c.FILTER.gender, c.FILTER.grade, JSON.parse(store['ycp_filters_zone1']).checkin.church, c._ciPulseChurch],
+    ['all', 'all', 'all', 'all', null]);
 }
 // ── 7. S4: a mode change picked up on Home refetches sessions (as _applyModeChange does) ──────
 console.log('\n7. Home mode re-sync resets SESSIONS');
