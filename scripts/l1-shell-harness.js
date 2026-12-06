@@ -52,5 +52,18 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   w.els.modal.classList.add('show'); w.ctx.toast('x'); ok(t.classList.contains('over-sheet'), 'over a sheet');
   w.els.modal.classList.remove('show'); w.els.undoToast = { style: { display: 'flex' } }; w.ctx.toast('x'); ok(t.classList.contains('above-undo'), 'above the undo bar');
 }
+// ---- sheets
+{
+  let reduced = false;
+  const w = world({ window: { matchMedia: () => ({ matches: reduced }) }, matchMedia: () => ({ matches: reduced }), _confirmResolver: null, _modalReturnFocus: null, _focusFirstInModal() {} });
+  const sheet = mkEl('div'); sheet.innerHTML = ''; sheet.insertAdjacentHTML = (_, h) => { sheet.innerHTML += h; };
+  w.els.sheet = sheet;
+  w.load(['let _modalCloseT;', 'function _reducedMotion', 'function modal', 'function closeModal']);
+  const m = w.els.modal;
+  w.ctx.modal('<h3>Hi</h3>'); ok(m.classList.contains('show') && sheet.innerHTML.startsWith('<h3>Hi</h3><button type="button" class="sheet-x"'), 'close button follows the content');
+  w.ctx.closeModal(); ok(!m.classList.contains('show') && m.classList.contains('closing'), 'show gone in the same tick, closing added');
+  w.ctx.modal('<p>next</p>'); ok(m.classList.contains('show') && !m.classList.contains('closing'), 'close-then-open shows the new sheet');
+  reduced = true; w.ctx.closeModal(); ok(!m.classList.contains('closing'), 'no closing motion under reduced motion');
+}
 // ---- END
 console.log("l1-shell-harness: "+pass+" checks passed");

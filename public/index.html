@@ -697,8 +697,15 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
   border-radius:0 0 8px 0;max-width:62vw;}
 .modal{position:fixed;inset:0;background:rgba(14,10,30,.6);display:none;align-items:flex-end;z-index:120;}
 .modal.show{display:flex;}
-.sheet{background:var(--surface);width:100%;border-radius:24px 24px 0 0;padding:20px 17px max(20px,env(safe-area-inset-bottom));animation:rise .2s;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
-.sheet::before{content:"";display:block;width:36px;height:4px;background:#e4e2f5;border-radius:2px;margin:0 auto 14px;}
+.sheet{position:relative;background:var(--surface);width:100%;border-radius:var(--r-3) var(--r-3) 0 0;padding:20px 17px max(20px,env(safe-area-inset-bottom));animation:sheet-up .2s;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.sheet::before{content:"";display:block;width:36px;height:4px;background:var(--line-2);border-radius:2px;margin:0 auto 14px;}
+.sheet-x{display:none;position:absolute;top:6px;right:6px;width:44px;height:44px;place-items:center;background:none;border:0;border-radius:var(--r-2);color:var(--ink-2);font-size:1.6rem;line-height:1;cursor:pointer;}
+.modal.closing{display:flex;pointer-events:none;animation:fade-out .15s forwards;}
+@keyframes sheet-up{from{transform:translateY(100%);}to{transform:none;}}
+@keyframes fade-in{from{opacity:0;}to{opacity:1;}}
+@keyframes fade-out{from{opacity:1;}to{opacity:0;}}
+/* From 600 px a sheet is a centred dialog (L1.7). */
+@media(min-width:600px){.modal{align-items:center;justify-content:center;}.sheet{width:min(520px,calc(100% - 48px));border-radius:var(--r-3);max-height:min(88dvh,720px);animation:fade-in .15s;}.sheet::before{display:none;}.sheet-x{display:grid;}}
 .sheet h3{font-size:var(--t-h3);color:var(--navy);margin-bottom:8px;font-weight:800;}
 /* Elvanto export guide (import screen) — full-screen step viewer, swipeable on phone */
 .ig-wrap{position:fixed;inset:0;background:rgba(14,10,30,.72);display:none;z-index:120;align-items:center;justify-content:center;padding:12px;}
@@ -1598,7 +1605,9 @@ function modal(html){
   // Only capture the return-focus target on the FIRST open — multi-step modals (note→review→note,
   // sign-out prompt→review→prompt) re-call modal() while already shown; keep the original opener.
   if(!m.classList.contains('show'))_modalReturnFocus=document.activeElement;
-  document.getElementById('sheet').innerHTML=html;
+  clearTimeout(_modalCloseT);m.classList.remove('closing');
+  const sh=document.getElementById('sheet');sh.innerHTML=html;sh.style.transform='';
+  sh.insertAdjacentHTML('beforeend','<button type="button" class="sheet-x" aria-label="Close" onclick="_dismissModal()">&times;</button>'); // after the content so focus lands on the first real control
   m.classList.add('show');
   _focusFirstInModal();
 }
@@ -1620,12 +1629,28 @@ function _trapModalTab(e){
 /* QA item 17: a stray backdrop tap, Escape or Back must not throw away typed text. Buttons in the
    sheet still call closeModal directly, so Cancel stays the deliberate way out. */
 function _typed(sel){return [...document.querySelectorAll(sel)].some(el=>el.value.trim()&&el.value!==el.defaultValue);}
+// Swipe down on the grabber zone (top 40 px) closes a sheet below 600 px. Passive listeners, added once.
+(function(){
+  const sh=document.getElementById('sheet');if(!sh)return;let y0=null,dy=0;
+  const wide=()=>window.matchMedia&&matchMedia('(min-width:600px)').matches;
+  sh.addEventListener('touchstart',e=>{y0=null;if(wide()||e.touches.length!==1)return;const t=e.touches[0];if(t.clientY-sh.getBoundingClientRect().top<40){y0=t.clientY;dy=0;}},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(!_reducedMotion())sh.style.transform='translateY('+dy+'px)';},{passive:true});
+  sh.addEventListener('touchend',()=>{if(y0===null)return;y0=null;
+    if(dy>80)_dismissModal();
+    if(sh.style.transform){sh.style.transition='transform .15s';sh.style.transform='';setTimeout(()=>{sh.style.transition='';},170);}
+    dy=0;},{passive:true});
+})();
 function _dismissModal(){
   if(_typed('#sheet textarea,#sheet input[type=text],#sheet input:not([type])')){toast('Kept what you typed. Tap Cancel to discard it.');return;}
   closeModal();
 }
+let _modalCloseT;
+function _reducedMotion(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);}
 function closeModal(){
-  document.getElementById('modal').classList.remove('show');
+  const m=document.getElementById('modal');
+  const was=m.classList.contains('show');
+  m.classList.remove('show');
+  if(was&&!_reducedMotion()){m.classList.add('closing');clearTimeout(_modalCloseT);_modalCloseT=setTimeout(()=>m.classList.remove('closing'),160);}
   // If a confirmSheet() is awaiting a decision and the modal was dismissed some other way
   // (Escape, backdrop click, a plain closeModal in a button handler), treat it as "cancel".
   if(_confirmResolver){const r=_confirmResolver;_confirmResolver=null;r(false);}
