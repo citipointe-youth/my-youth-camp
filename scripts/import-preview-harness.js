@@ -40,7 +40,7 @@ function sandbox(api, batch) {
     'function _warnMeta(', 'function _warnGroupHtml(', 'function _importExtraLine(', 'function _nameRow(', 'function _deleteListHtml(', 'async function _renderImportPreview(', 'async function _confirmImport(']) {
     vm.runInContext(extract(decl), ctx);
   }
-  vm.runInContext(SRC.match(/^const WARN_ROW_CAP=.*$/m)[0] + SRC.match(/^const _WARN_OPEN_CODES=.*$/m)[0] + SRC.match(/^const _WARN_HEAD=.*$/m)[0] + 'let _importPreview=null;let _importBatch=' + JSON.stringify(batch) + ';', ctx);
+  vm.runInContext(SRC.match(/^const WARN_ROW_CAP=.*$/m)[0] + SRC.match(/^const _WARN_HEAD=.*$/m)[0] + 'let _importPreview=null;let _importBatch=' + JSON.stringify(batch) + ';', ctx);
   return { ctx, box };
 }
 

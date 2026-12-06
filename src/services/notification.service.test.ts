@@ -225,7 +225,7 @@ describe('notification.service: leadersOnly alerts (INC-4)', () => {
   it('a non-oversight login cannot edit a leadersOnly alert, even the zone leader who raised it', async () => {
     const n = await notifs.save(leadersOnlyCampNotice());
     const creator = actor('zoneLeader', { id: 'z1', zone: 'Yellow' });
-    await expect(svc.update(creator, n.id, { expiresAt: null })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(svc.update(creator, n.id, { expiresAt: '2099-01-01T00:00:00.000Z' })).rejects.toBeInstanceOf(ForbiddenError);
     expect((await notifs.findById(n.id))!.expiresAt).toBe(n.expiresAt);
     await expect(svc.update(actor('director'), n.id, { title: 'Edited' })).resolves.toMatchObject({ title: 'Edited' });
   });

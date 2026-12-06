@@ -704,6 +704,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .ig-dots i{width:8px;height:8px;border-radius:999px;background:var(--line);display:block;transition:.15s;}
 .ig-dots i.on{background:var(--blue);width:20px;}
 label{display:block;font-size:var(--t-xs);font-weight:700;color:var(--muted);margin:12px 2px 5px;letter-spacing:.04em;text-transform:uppercase;}
+button,input,select,textarea{font:inherit}
 .fld,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;}
 .fld:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(79,70,229,.1);}
 textarea{min-height:84px;resize:vertical;}
@@ -711,7 +712,8 @@ textarea{min-height:84px;resize:vertical;}
 .btn:active{transform:scale(.98);opacity:.92;}.btn.alt{background:#fff;color:var(--blue);border:1.5px solid var(--blue);background:none;}
 .btn.sm{width:auto;padding:8px 13px;margin:0;font-size:var(--t-xs);border-radius:10px;}
 .btn.red{background:linear-gradient(135deg,#e11d48,#9f1239);}
-button,input,select,textarea{font:inherit}.btn.ghost{background:#f1f0ff;color:var(--violet-dd);}
+
+.btn.ghost{background:#f1f0ff;color:var(--violet-dd);}
 .detail-hd{background:linear-gradient(135deg,#9333ea,#1e1b4b);color:#fff;border-radius:22px;padding:20px 18px;margin-bottom:14px;text-align:center;}
 .detail-hd .av-lg{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:var(--t-h1);font-weight:800;margin:0 auto 10px;}
 .detail-hd h2{font-size:var(--t-h1);}
@@ -9189,7 +9191,6 @@ const _WARN_SEV_COLOR={critical:'var(--danger)',review:'var(--warn,#b45309)',inf
 const WARN_ROW_CAP=25;
 // Gate A UX 2: these groups render expanded, since the names exist nowhere else after the import.
 // W0.3: kept collapses; people to be deleted open on their own red line (_deleteListHtml). Keep the const on ONE line: the harness reads it.
-const _WARN_OPEN_CODES=new Set([]);
 // W0.4: the sentence once per group, naming the real place to act.
 const _WARN_HEAD={'absent-kept-needs-review':'No longer in this file. Kept because they have a ticket or payment. If any have withdrawn, cancel them under Registration cancels.'};
 // "Mia Lane (Victory Church) is no longer in this file…" -> "Mia Lane · Victory Church"; short server rows pass through.
@@ -9229,7 +9230,7 @@ function _warnGroupHtml(r,key){
     const rows=list.slice(0,WARN_ROW_CAP).map(w=>
       `<div style="font-size:.74rem;color:var(--muted);padding:1px 0">${w.row?'Row '+w.row+': ':''}${esc(_nameRow(w.message))}</div>`).join('');
     const more=list.length>WARN_ROW_CAP?`<div class="sub" style="font-size:.72rem">+${list.length-WARN_ROW_CAP} more</div>`:'';
-    return `<details style="margin:3px 0 3px 8px" ${_WARN_OPEN_CODES.has(code)?'open':''}>
+    return `<details style="margin:3px 0 3px 8px">
       <summary style="cursor:pointer;font-size:.78rem;color:${_WARN_SEV_COLOR[sev]||'var(--muted)'}"><b>${list.length}</b> · ${esc(label)}</summary>
       <div style="margin:2px 0 4px 10px">${_WARN_HEAD[code]?`<div class="sub" style="font-size:.74rem;margin-bottom:3px">${_WARN_HEAD[code]}</div>`:''}${rows}${more}</div></details>`;
   }).join('');
@@ -10988,7 +10989,7 @@ async function _createPhantomChurches(names){
 async function _confirmImport(){
   if(!_importBatch||!_importBatch.length){toast('No import pending');return;}
   const pv=_importPreview;
-  if(pv&&pv.required&&!await confirmSheet({title:`Delete ${pv.deleted} people?`,body:`This file has ${pv.people} people. The camp has ${pv.campTotal}. Importing deletes ${pv.deleted} who are not in it and have no ticket or payment. Is this the full Form export?`,confirmLabel:`Delete ${pv.deleted} and import`,danger:true}))return;
+  if(pv&&pv.required&&!await confirmSheet({title:`Delete ${pv.deleted} ${pv.deleted===1?'person':'people'}?`,body:`This file has ${pv.people} people. The camp has ${pv.campTotal}. Importing deletes ${pv.deleted} who are not in it and have no ticket or payment. Is this the full Form export?`,confirmLabel:`Delete ${pv.deleted} and import`,danger:true}))return;
   const box=document.getElementById('impResult');
   if(box){box.innerHTML='<div class="loading"><div class="spin"></div><div class="lt">Importing…</div></div>';}
   const done=[];let flagged=0,unmatched=0;
