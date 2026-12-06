@@ -1,5 +1,5 @@
 // LS.1: screenshot run. Memory-mode instances of THIS worktree only (4293 Hub pre-camp, 4294 Portal camp mode).
-// node scripts/screenshot-run.js [outDir] [--only=role:width]   (default outDir C:/Users/ThomasPC/wt/camp-run/shots/)
+// node scripts/screenshot-run.js [outDir] [--only=role[,role]:width]   (default outDir C:/Users/ThomasPC/wt/camp-run/shots/)
 // Files: <role>-<hub|portal>-<screen>-<width>.png, plus index.json. Servers are stopped by PID at the end / on error.
 process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH || 'C:/Users/ThomasPC/AppData/Local/ms-playwright';
 const { chromium } = require('C:/dev/e2e-console/node_modules/playwright');
@@ -12,11 +12,14 @@ const args = process.argv.slice(2);
 const only = (args.find((a) => a.startsWith('--only=')) || '').slice(7); // role:width
 const OUT = (args.find((a) => !a.startsWith('--')) || 'C:/Users/ThomasPC/wt/camp-run/shots/').replace(/\\/g, '/').replace(/\/?$/, '/');
 const ROLES = ['victory', 'gracepoint', 'riverbend', 'yellowzone', 'director', 'admin', 'firstaid', 'prayer'];
-const WIDTHS = { 390: 844, 820: 1180, 1366: 900 }; // Thomas's ruling: 1180 wide dropped
+const WIDTHS = { 390: 844, 430: 932, 1366: 900 }; // layout round: 430 added, 820 dropped
 const APPS = [{ name: 'hub', port: 4293, mode: 'pre-camp' }, { name: 'portal', port: 4294, mode: 'at-camp' }];
 const PW = 'demo1234'; // seed password, src/data/seed.ts
 const procs = [];
 const index = [];
+const HARD = {}; // port -> ids of the hard fictional people (layout round)
+const lint = []; // layout-lint findings, every screen
+const { layoutLint } = require('./layout-lint');
 
 function start(port) {
   const p = spawn(process.execPath, [path.join(ROOT, 'node_modules/tsx/dist/cli.mjs'), 'src/index.ts'], {
@@ -53,10 +56,23 @@ async function seed(port, mode) { // a few fictional people, signed in; Portal f
       if (p && p.id) ids.push(p.id);
     }
   }
+  // Layout round: hard fictional people through the form import (the only API path for meds, relation, blue card).
+  const H = "Date Submitted,Submission Status,Person,Person Status,First Name,Last Name,Gender,Date of Birth,School Grade,Mobile Number,Email Address,Suburb,Postcode,State,Medicare Number,Medical Conditions,Dietary Requirements,List Other Medical Conditions or Medication Taken,Attendee's Church,\"If from a church not listed, please specify church name & Youth Pastor\",Blue Card/Working with Children Card Number,Blue Card/Working with Children Card Expiry,I give medical consent for my child as listed above.,I give photography and video consent for my child as listed above.,I understand and agree to the Supervision policy.,Parent/Guardian Name,Relation to Child,Parent/Guardian Phone Number,Today's Date";
+  const c0 = ch[0].name, d = '01/12/2026';
+  const rows = [
+    `${d},Pending,,Pending,Maximilian-Alexander,Featherstonehaugh-Whitley,Male,12/03/2013,8,0400 555 101,mf@example.test,Noosaville,4566,QLD,,Asthma (severe; uses a spacer),Peanut allergy - carries an EpiPen,Ventolin inhaler as needed and hayfever tablets each morning,${c0},,,,Yes,Yes,Yes,Bartholomew Featherstonehaugh-Whitley,Father,0411 555 102,${d}`,
+    `${d},Pending,,Pending,Anastasia-Gwendolyn,Kowalczyk-Ramaswamy,Female,05/07/2012,9,0400 555 103,ak@example.test,Tewantin,4565,QLD,,Type 1 diabetes,,,${c0},,,,Yes,Yes,Yes,Rosalind Kowalczyk-Ramaswamy,Mother,0411 555 104,${d}`,
+    `${d},Pending,,Pending,Josephine,Van der Westhuizen-Okonkwo,Female,02/02/1995,18+ Leader,0400 555 105,jv@example.test,Noosa Heads,4567,QLD,,,,,${c0},,1234567/1,30/04/2029,Yes,Yes,Yes,,,,${d}`,
+  ];
+  await call('/import/csv', 'POST', { csvData: [H, ...rows].join('\n') }, tok);
+  const all = await call('/registrants', 'GET', null, tok);
+  const hard = (Array.isArray(all) ? all : []).filter((p) => /Featherstonehaugh|Kowalczyk|Westhuizen/.test(p.lastName || ''));
+  HARD[port] = hard.map((p) => p.id);
+  ids.unshift(...HARD[port]);
   if (mode === 'at-camp') {
     await call('/settings', 'PATCH', { startDate: today, endDate: today, checkInDays: [today] }, tok);
     await call('/admin/mode', 'POST', { campMode: 'at-camp' }, tok);
-    for (const id of ids.slice(0, 3)) await call('/attendance/sign-in', 'POST', { camperId: id, leaderName: 'Staff' }, tok);
+    for (const id of ids.slice(0, 3 + HARD[port].length)) await call('/attendance/sign-in', 'POST', { camperId: id, leaderName: 'Staff' }, tok);
   }
 }
 async function login(page, base, user) {
@@ -73,6 +89,7 @@ async function shot(page, role, app, screen, w, how) {
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
   await page.waitForTimeout(150);
   await page.screenshot({ path: OUT + file, fullPage: true });
+  for (const f of await page.evaluate(layoutLint).catch((e) => [{ rule: 'error', sel: String(e).slice(0, 120) }])) lint.push({ shot: file, screen, width: w, role, ...f });
   index.push({ file, role, app, screen, width: w, how });
 }
 const wrap = async (what, fn) => { try { await fn(); } catch (e) { index.push({ error: what, message: String(e).split('\n')[0].slice(0, 200) }); } };
@@ -91,7 +108,7 @@ async function runRole(browser, app, role, w) {
         await page.evaluate((i) => gotoTab(i), id); await page.waitForTimeout(900);
         await shot(page, role, app.name, id, w, `gotoTab('${id}')`);
         if (!personDone) { // person screen (L4): first row that opens one on a list screen
-          const row = page.locator('[onclick*="openPerson("]').first();
+          const row = page.locator('[onclick*="openPerson("]:visible').first();
           if (!(await row.count()) && id === 'search') { // search-first roles (firstaid, prayer): find a seed surname
             const box = page.locator(`#${id} input`).first();
             if (await box.count()) { await box.fill('Hartley'); await page.waitForTimeout(1500); }
@@ -104,6 +121,11 @@ async function runRole(browser, app, role, w) {
         }
       });
     }
+    if (w !== 1366) for (const [n, id] of (HARD[app.port] || []).entries()) await wrap(`${role}/${app.name}/person-hard${n + 1}/${w}`, async () => {
+      if (!(await page.evaluate((i) => { try { openPerson(i, { src: CAMP_MODE === 'at-camp' ? 'camper' : 'registrant' }); return true; } catch { return false; } }, id))) return;
+      await page.waitForTimeout(1500);
+      if (await page.locator('#person .card, #person .fa-alert').count()) await shot(page, role, app.name, `person-hard${n + 1}`, w, `openPerson(hard ${n + 1})`);
+    });
   } finally { await ctx.close(); }
 }
 // L3: one throttled check-in run (Portal, victory, phone): slow network via CDP, tap a row, before/after
@@ -136,14 +158,17 @@ async function throttledCheckin(browser, app) {
     for (const a of APPS) { await waitUp(a.port); await seed(a.port, a.mode); }
     browser = await chromium.launch();
     for (const app of APPS) for (const role of ROLES) for (const w of Object.keys(WIDTHS).map(Number)) {
-      if (only && (role !== oRole || (oWidth && String(w) !== oWidth))) continue;
+      if (only && (!oRole.split(',').includes(role) || (oWidth && String(w) !== oWidth))) continue;
       await wrap(`${role}/${app.name}/${w}`, () => runRole(browser, app, role, w));
     }
-    if (!only || (oRole === 'victory' && (!oWidth || oWidth === '390'))) await wrap('throttled check-in', () => throttledCheckin(browser, APPS[1]));
+    if (!only || (oRole.split(',').includes('victory') && (!oWidth || oWidth === '390'))) await wrap('throttled check-in', () => throttledCheckin(browser, APPS[1]));
   } finally {
     if (browser) await browser.close().catch(() => {});
     stopAll();
     fs.writeFileSync(OUT + 'index.json', JSON.stringify(index, null, 1));
+    fs.writeFileSync(OUT + 'layout-lint.json', JSON.stringify(lint, null, 1));
+    const by = {}; for (const f of lint) by[f.rule] = (by[f.rule] || 0) + 1;
+    console.log(`layout-lint: ${lint.length} findings ${JSON.stringify(by)}, person screens ${lint.filter((f) => /^person/.test(f.screen)).length}`);
     console.log(`${index.filter((i) => i.file).length} shots, ${index.filter((i) => i.error).length} errors -> ${OUT}`);
   }
 })().catch((e) => { console.error(e); process.exitCode = 1; });
