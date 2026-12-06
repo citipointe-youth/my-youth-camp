@@ -145,7 +145,7 @@ async function tapDuringAccountPreview() {
   await s.run('drainQueue()');
   assert.deepStrictEqual(s.state(), { q: 0, failed: 0, names: [], retry: false }, 'preview tap is not queued and not counted as failed');
   assert.strictEqual(s.out.posts.length, 0, 'nothing sent');
-  assert.ok(s.out.toasts.includes('Preview — this is read-only'), 'the read-only toast is shown');
+  assert.ok(s.out.toasts.includes('This is a preview. Nothing is saved.'), 'the read-only toast is shown');
   s.run('exitAccountPreview()');
   await settle();
   assert.strictEqual(s.state().failed, 0, 'no stale banner after Exit');
@@ -161,7 +161,7 @@ async function churchPreviewNoInitialsGate() {
   s.run("LEADER_INITIALS=''");
   s.run("_performCheck('c9','in','Kid Nine')");
   assert.strictEqual(s.run('_sheets'), 0, 'no initials sheet during a preview');
-  assert.ok(s.out.toasts.includes('Preview — this is read-only'), 'the read-only toast is the first thing shown');
+  assert.ok(s.out.toasts.includes('This is a preview. Nothing is saved.'), 'the read-only toast is the first thing shown');
   assert.ok(!Object.keys(s.store).some((k) => k.startsWith('ycp_initials_')), 'nothing written to the initials keys');
   assert.strictEqual(s.out.posts.length, 0);
 }
