@@ -4,6 +4,16 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Camp round, December 2026: current behaviour of the at-camp screens
+
+- **Check-in list:** `_ciPaint` draws the list from `_lastRoster` and the queue. A tapped row holds green, then folds out (`_ciFold`); with reduced motion, or a list over 200 rows, the row is removed at once. Row state comes from the queue (`_optimisticState`) so a tap shows before the server answers. Status words (`stHtml`: Sending / Waiting / Not sent) sit on the row and in the offline line. The tap path never disables the button (`busy()` is not used there).
+- **Tab badge:** the red count on the Check-in tab is `#tabDue`, set only through `_setTabDue(n)`; `_applyTabMarks` redraws it after every tab rebuild (module values `_tabDueN`, `_noticeUnread`). `_ciPaint` and the Home pulse load both call `_setTabDue`; `leave()` (logout / session expiry) clears the counts so the next login never sees the last one's.
+- **First day sign-in:** the arrive list and the person screen offer **Sign out of camp** (`signOutPrompt`) as an outline button, the way a parent collecting a student is recorded. Help names it by the same words.
+- **Pulse "Show all":** `_clearFilters(which)` resets the check-in filters, drops the pulse church (`_ciPulseChurch`) and the saved filters (`_saveFilters`). `which==='my'` resets only the My Youth selects in place.
+- **Person screen:** one screen, `openPerson` driven by the `PERSON_VIEW` role matrix (columns church, zoneLeader, director, admin, firstAid, prayer; `PV_H` hidden, `PV_S` shown). The old `#student` / `#camper` renderers are gone. Money slots are hidden for church, zoneLeader, firstAid and prayer.
+- **Notices for firstAid and prayer (L7.4):** both read camp-wide notices only, whatever zone or church their login carries (`isCareRole` in `access-control.ts`, used by `notification-visibility.ts`). Leaders-only notices and zone notices never reach them. They can turn push on (urgent camp-wide only) but never send or delete a notice. The Notices tab dot (`_noticeUnread`) works for them.
+- **Excluded check-ins (L7.8):** a check-in entry flagged `excluded` stays on the row but pulse, totals and roster state skip it (`countedEntryFor` in `session-roster.ts`; `lastEntryFor` is unchanged for the queue dedupe).
+
 ## Phase B architecture round — `camp-v152` — 7 Nov 2026
 
 Round folder `src/camp-arch-2026-11-07` (`build/b-*.md`, `build/phase-b-merge.md`). Tests are in-memory plus vm harnesses; the new Supabase SQL was checked with read-only SELECTs on production (`build/phase-b-merge.md`). No migration.

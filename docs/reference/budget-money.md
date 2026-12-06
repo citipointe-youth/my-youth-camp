@@ -4,6 +4,14 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Camp round, December 2026: money screens as they now work
+
+- **`_paidOnRecord(p)`** is the one "Paid on record" figure for the Registration card, the refund flag and the refund sheet. It runs the Budget's own cascade (`_personValueBase` with `_classifyTicket`, `_budPrices`, `_resolveTicketPrice`), so the card and the Budget never disagree. Ticket prices are learned only from `window._budgetRegs` (the Budget's own list). Until that list has loaded it returns `undefined` ("open the Budget for the figure") unless the office set `amountPaidOverride`. `null` means none paid.
+- **Refund sheet (`_refundSheet`):** loads the Budget list first (`_budLoadRegs`) when it is missing, then shows Paid on record and any refund so far. `refundAmount` is a total, so a new amount replaces the old one; the button says "Change refund to $X (was $Y)". `_refundWords` (pure, pinned in `money-harness`) warns "That is more than the $N on record." when the amount is over the paid figure. The warning is advisory: the save still goes through.
+- **Export filters:** the existing `/export/registrants` takes `payment=owing` (registered and `paymentStanding(p).state==='owing'`, the Data "Payment owing" filter) and `status=cancelled` (cancelled registrations only). Both are read in `export.controller.ts` and applied in `export.service.ts`. "Export filtered" on the Data screen sends them. Unknown values are ignored (no filter).
+- **Money fields are hidden from some logins.** The server nulls payment, refund, discount and blue-card fields on the camper routes for firstAid and prayer (`MONEY_HIDDEN_ROLES` in `person.dto.ts`). Church and zoneLeader still receive the numbers on the wire (ruling Q4) but the SPA never draws them: the `PERSON_VIEW` payment slot is hidden for church, zoneLeader, firstAid and prayer. Treat any money figure on those screens as a bug.
+- **Cancelled leaders** are not counted on Home; the "Still needed" Home line is blue cards first, then payment, and only before camp (`CAMP_MODE` guard).
+
 ## "Still needed" payment worked out on the server — architecture round Phase C (I5) — 2026-11-07
 
 The rule below now lives in `src/services/payment-standing.ts`: `paymentStanding(p)` returns

@@ -4,6 +4,15 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Camp round, December 2026: shared SPA parts
+
+- **`toast(msg,opts)`:** `opts.error` (assertive, stays until dismissed or acted on), `opts.ms` (duration), `opts.action={label,fn}` for a one-line action toast (used for Undo on the check-in tap and Reload on a stale settings save). It sits above a save bar (`.setg-save`, `.fd-confirm`) and above an open sheet. There is one toast element; a new toast replaces the old.
+- **Sheets:** `modal(html,{wipe:1})` empties the sheet on close (password sheets). `modal` keeps the first opener as the return-focus target across multi-step sheets. `confirmSheet` is the promise form. Never put a typed secret in a sheet without `wipe:1`.
+- **`busy(btn,label,fn)`:** disables the button, sets `aria-busy` and the label, runs `fn`, restores in `finally` if the button is still in the page. Not for the check-in tap (a disabled button there is a refused tap). A repeat tap while busy is ignored.
+- **`--r-pill` token:** the pill radius is `var(--r-pill)` (999px) in `:root`; badges, chips, dots and bars use it, not a literal `999px`.
+- **`leave()`** (logout, expiry, refused session) clears screen state and the last login's lists, counts and kept logs so a shared phone never shows them to the next login.
+- **Screenshot runs:** use `node scripts/screenshot-run.js` only (CLAUDE.md rule). It starts and stops its own server on its own port and writes PNGs per role and width (390 and 1366); never start a dev server or drive a browser by hand. Confirm ports are free afterwards.
+
 ## Service worker 5xx fallback, `?nav=`, first-install reload; downloads via `_doFetch` — `camp-v152` — 7 Nov 2026 (Phase B)
 
 - **The shell branch of `sw.js` serves the cached shell on a 5xx** (B-12a): a server outage on opening the app shows the cached app in offline mode instead of Vercel's error page. A 5xx is never cached (the `res.ok` guard on `cache.put` is unchanged); with an empty cache the 5xx passes through.

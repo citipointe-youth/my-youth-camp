@@ -621,6 +621,18 @@ tolerate absence via `?? false`.
 
 ## Symptom router (fastest path)
 
+### 2026-12-07 — camp round (`camp-v160`): new behaviours likely to be reported
+
+| Symptom | Go to |
+|---|---|
+| **Check-in tab badge shows an old or wrong count** | The badge is `#tabDue`, written only by `_setTabDue(n)` (from `_ciPaint` and the Home pulse load) and redrawn by `_applyTabMarks`. It is the count for the list last painted; open Check-in to refresh it. After logout, `leave()` clears it. Do not write `#tabDue` directly. |
+| **Saving Settings says "Settings changed on another device. Reload."** | By design: 409 `SETTINGS_STALE` from `settings.service.ts` when `expectedUpdatedAt` is older than the stored `updatedAt`. Tap Reload on the toast, then redo the change. If it appears on one device with no other open, an export, import or mode switch bumped `updatedAt`. |
+| **Save fails with "Validation failed" (422) on a text field** | A field is over its cap or blank after cleaning (`requiredText` in `core/validation/text.ts`): names/church 100, FAQ question 500, FAQ answer 5000, verse 5000, reflection 10000, titles 200. Check the pasted text length and invisible characters. |
+| **Refund sheet shows no "more than on record" warning** | The warning needs the Paid on record figure (`_paidOnRecord`). The sheet loads the Budget list first; if that load failed it says "open the Budget for the figure" and cannot warn. Open the Budget, then retry. It is a warning only; the save still goes through. |
+| **Export filtered returns everyone** | `payment=owing` and `status=cancelled` are the only export filters added; an unknown value is ignored. Check the `payment` and `status` params the Data screen sends (the needsReview=owing branch). |
+| **First aid or prayer login sees no zone or church notices** | By design (L7.4): care roles read camp-wide notices only (`isCareRole` in `notification-visibility.ts`). |
+| **A password stays in a sheet after closing** | The sheet was opened without `{wipe:1}`; add it to the `modal()` call. |
+
 ### 2026-11-07 — architecture round (`camp-v151` to `camp-v158`): known behaviours, not bugs (source: round `REPORT.md` section 7)
 
 | Symptom | Go to |

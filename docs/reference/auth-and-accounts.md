@@ -4,6 +4,14 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Camp round, December 2026: login timing, stale settings, length caps, password sheets
+
+- **Failed login timing (IA-25):** every failed login awaits exactly one `saveFailedLogins` write (`recordFailure` in `auth.service.ts`). A known account stores the attempt (capped by `MAX_FAILED_LOGIN_HISTORY`); an unknown username uses `NO_USER_ID`, matches no row and stores nothing. Both answer "Invalid credentials" and a write failure never changes the answer. A write error here must stay swallowed.
+- **Stale settings save:** `PATCH /settings` carries `expectedUpdatedAt` (in the schema, never stored). If settings changed since the page loaded, the server refuses with 409 `SETTINGS_STALE`, message "Settings changed on another device. Reload." The SPA shows it as an error toast with a Reload action (re-reads `/settings`, refreshes `_stUpdatedAt`, re-opens Settings). Saving without `expectedUpdatedAt` is not refused.
+- **Text rule and length caps (L7.2, `core/validation/text.ts`):** typed text goes through `requiredText(max)`: invisible direction characters are stripped (`stripControls`), the ends trimmed, then it must be non-empty and at most `max`. Imported text is only cleaned (`cleanText`). Caps in use: names, church name and account name 100; FAQ question 500, FAQ answer 5000; devotional verse 5000, reference 200, reflection 10000, prayer 5000; titles 200; camp name 120. Over a cap the API answers 422 "Validation failed". Raise a cap in the schema only; the SPA has no matching counters.
+- **Password sheets use `modal(html,{wipe:1})`:** every sheet that shows or takes a one-time or typed password (new admin, reset, church login ready sheet, dual-gender login) is opened with `wipe:1`, so `closeModal` empties the sheet DOM and the typed or shown password does not stay in the page. Any new password sheet must pass `{wipe:1}`.
+- **New church logins (L6.1):** the sheet makes the username from the base, sets no password at entry, then shows a ready sheet with Send (`navigator.share`, `mailto:` fallback). `MUST_CHANGE_PASSWORD_ENFORCED` is still `false`.
+
 ## Phase A architecture round — `camp-v151` — 7 Nov 2026
 
 Round folder `src/camp-arch-2026-11-07` (`ITEMS.md`, `RULINGS.md`, `build/*.md`). Tests are in-memory only; the Supabase adapter was checked by reading the code. No migration.
