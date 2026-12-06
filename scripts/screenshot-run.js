@@ -92,6 +92,10 @@ async function runRole(browser, app, role, w) {
         await shot(page, role, app.name, id, w, `gotoTab('${id}')`);
         if (!personDone) { // person screen (L4): first row that opens one on a list screen
           const row = page.locator('[onclick*="openPerson("]').first();
+          if (!(await row.count()) && id === 'search') { // search-first roles (firstaid, prayer): find a seed surname
+            const box = page.locator(`#${id} input`).first();
+            if (await box.count()) { await box.fill('Hartley'); await page.waitForTimeout(1500); }
+          }
           if (await row.count()) {
             await row.click(); await page.waitForTimeout(1200);
             await shot(page, role, app.name, 'person', w, `tap first person row on ${id}`);
