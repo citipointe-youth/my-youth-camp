@@ -119,6 +119,24 @@ export function makeAdminService(
     if (!settings?.lastExportedAt) {
       throw new WipeGuardError();
     }
+    // L7.6 (DR-?2): an export from before camp must not back a wipe of what camp recorded. The
+    // export must be at least as new as the newest check-in, sign event, note (first-aid and
+    // prayer records are notes) or incident. Client timestamps (offline taps) are taken as stored.
+    // ponytail: reads every person, note and incident; fine for one camp (~1,500 people) on a rare admin action.
+    const [people, notes, incidents] = await Promise.all([personRepo.findAll(), noteRepo.findAll(), incidentRepo.findAll()]);
+    // Date.parse, not string order: a client timestamp may carry an offset instead of Z.
+    const stamps = [
+      ...people.flatMap((p) => [...(p.checkInHistory ?? []), ...(p.signOutHistory ?? [])].map((e) => e.timestamp)),
+      ...notes.map((n) => n.createdAt),
+      ...incidents.map((i) => i.createdAt),
+    ];
+    const exportedAt = Date.parse(settings.lastExportedAt);
+    if (stamps.some((t) => Date.parse(t) > exportedAt)) {
+      throw new WipeGuardError(
+        'There are check-ins, notes, first-aid records or incidents newer than the last audit export. ' +
+          'Download the audit workbook export again (Records & Export), then retry.',
+      );
+    }
   }
 
   const clearExportStamp = () => settingsService.clearExportStamp();
