@@ -8926,7 +8926,7 @@ async function doNewYear(){
 function _addDays(dateStr,n){const d=new Date(dateStr+'T12:00:00Z');if(isNaN(d))return'';d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 function _datesBetween(start,end){const out=[];if(!start)return out;const s=new Date(start+'T12:00:00Z');let e=end?new Date(end+'T12:00:00Z'):s;if(isNaN(s)||isNaN(e)||e<s)return start&&!isNaN(s)?[start]:[];let cur=new Date(s);let guard=0;while(cur<=e&&guard++<60){out.push(cur.toISOString().slice(0,10));cur.setUTCDate(cur.getUTCDate()+1);}return out;}
 RENDER.adminSettings=async function(){
-  const s=SETTINGS||await api('/settings');
+  const s=await api('/settings',{noCache:true});window._stUpdatedAt=s&&s.updatedAt; // L6.6: the version this form was loaded from
   // Item 4: a flat, grouped settings page (collapsible sections, done-state ticks) instead of a
   // forced wizard flow. Every input still lives in the DOM (inside <details>), so the single
   // Save button at the bottom writes them all in one PATCH exactly as before. Notices are NO
@@ -9004,7 +9004,7 @@ RENDER.adminSettings=async function(){
     </details>
     <details class="setg"><summary>${icSm('dollar')} Ticket prices <span class="sub">(optional)</span></summary>
       <div class="card">
-        <p class="note-hint" style="text-align:left"><b>You usually do not need these.</b> Since 2026-08-02 the budget reads each ticket type's price straight from its invoices — see the <b>Ticket prices</b> card on <b>Budget &amp; Costings</b> for what it has learned, including a separate figure for an early-bird and a standard ticket. These two fields are only a <b>fallback</b>, for a ticket type that nobody has an invoice for (e.g. one whose every holder paid in person). The Budget screen tells you if that ever happens. Neither field changes any student's recorded cost.</p>
+        <p class="note-hint" style="text-align:left">Leave blank. Used only for a ticket type nobody has an invoice for.</p>
         <div class="two-col">
           <div><label>Tent ticket ($)</label><input class="fld" id="stTentPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${s.tentPrice==null?'':esc(String(s.tentPrice))}"></div>
           <div><label>Classroom ticket ($)</label><input class="fld" id="stClassroomPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${s.classroomPrice==null?'':esc(String(s.classroomPrice))}"></div>
@@ -9258,8 +9258,8 @@ async function saveSettings(){
       if(v==null||String(v).trim()==='')return null;
       const n=Number(v);return isFinite(n)&&n>=0?n:null;};
     const tentPrice=_price('stTentPrice'),classroomPrice=_price('stClassroomPrice');
-    await api('/settings',{method:'PATCH',body:{campName:val('stName'),year:Number(val('stYear'))||new Date().getFullYear(),startDate:val('stStart'),endDate:val('stEnd'),timezone:'Australia/Brisbane',checkInDays:days,churchLoginLocked:churchLock,zoneLeaderLoginLocked:zoneLock,churchCheckinTimeRestricted:churchCheckinRestrict,checkinSwitchoverTime:switchover,checkinPhaseOverride:phaseOverride,checkinWindowAmStart:amStart,checkinWindowAmEnd:amEnd,checkinWindowPmStart:pmStart,checkinWindowPmEnd:pmEnd,tentPrice:tentPrice,classroomPrice:classroomPrice}});
-    SETTINGS=await api('/settings',{noCache:true});SESSIONS=[];SEL_SESSION=null;SCHED_DAY=null;DEVO_DAY=null;
+    await api('/settings',{method:'PATCH',body:{expectedUpdatedAt:window._stUpdatedAt,campName:val('stName'),year:Number(val('stYear'))||new Date().getFullYear(),startDate:val('stStart'),endDate:val('stEnd'),timezone:'Australia/Brisbane',checkInDays:days,churchLoginLocked:churchLock,zoneLeaderLoginLocked:zoneLock,churchCheckinTimeRestricted:churchCheckinRestrict,checkinSwitchoverTime:switchover,checkinPhaseOverride:phaseOverride,checkinWindowAmStart:amStart,checkinWindowAmEnd:amEnd,checkinWindowPmStart:pmStart,checkinWindowPmEnd:pmEnd,tentPrice:tentPrice,classroomPrice:classroomPrice}});
+    SETTINGS=await api('/settings',{noCache:true});window._stUpdatedAt=SETTINGS.updatedAt;SESSIONS=[];SEL_SESSION=null;SCHED_DAY=null;DEVO_DAY=null;
     // The phase override / switchover time just changed under us — re-label the Check-in tab
     // for THIS session immediately (other sessions pick it up on their next home visit).
     _syncNavPhase();

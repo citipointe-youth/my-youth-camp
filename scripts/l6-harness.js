@@ -45,4 +45,5 @@ ok('Account tile has no Delete; Edit has one', !/onDel/.test(acc) && /Delete thi
 ok('passwords card collapsed, renamed, below the lists', /<details class="setg"[^>]*><summary>[^<]*Start of season: new passwords for everyone/.test(acc) && acc.indexOf('Start of season') > acc.indexOf('Leadership accounts') && !/All login passwords/.test(SRC));
 const steps = SRC.slice(SRC.indexOf('const WIZARD_STEPS=['), SRC.indexOf('function _wizardGo('));
 ok('wizard has 11 steps, 9-11 are the close-out ones', (steps.match(/\{key:'/g) || []).length === 11 && /key:'passwords'[^]*key:'defaults'[^]*key:'switch'/.test(steps));
+ok('L6.6: settings form sends the version it loaded and has no dev history', /expectedUpdatedAt:window._stUpdatedAt/.test(extract('async function saveSettings(')) && !/Since 2026-08-02/.test(SRC));
 console.log('l6-harness: ' + n + ' checks passed');
