@@ -45,25 +45,34 @@ phase = 'checkin';
 ok(nm('church', 'at-camp').tabs[1].label === 'Check-in' && nm('church', 'at-camp').tabs[1].id === 'checkin', 'Check-in label, id stays');
 
 // 2. nothing lost, only the ruled gains
-const OLD = { // 5118d1b nav-level screens (tabs, sidebar, Home tiles and cards), help included where it was a tab
-  'church pre-camp': 'home people help notifs', 'zoneLeader pre-camp': 'home people help notifs',
-  'director pre-camp': 'home people data help notifs budget accom import', 'admin pre-camp': 'home people data import admin notifs budget accom',
-  'church at-camp': 'home checkin students notifs', 'zoneLeader at-camp': 'home checkin students notifs notes incidents',
-  'director at-camp': 'home checkin students notifs notes budget accom data incidents import', 'admin at-camp': 'home checkin students notifs accom budget admin data notes incidents import',
-  'firstAid pre-camp': 'search allstudents records schedule', 'firstAid at-camp': 'search allstudents records schedule',
-  'prayer pre-camp': 'search allstudents records schedule', 'prayer at-camp': 'search allstudents records schedule',
+// "Before" is read from the 5118d1b code (navModel + navSidebar, run in a vm), not typed. Only the Home
+// tiles and cards (not nav code) stay as a short typed list.
+const OLDSRC = require('child_process').execSync('git show 5118d1b:public/index.html', { cwd: path.join(__dirname, '..'), maxBuffer: 1 << 28 }).toString('utf8');
+const oldCtx = { campPhase: () => 'checkin', String }; vm.createContext(oldCtx);
+const exOld = decl => { const i = OLDSRC.indexOf(decl); let d = 0, st = false; for (let j = i; j < OLDSRC.length; j++) { if (OLDSRC[j] === '{') { d++; st = true; } else if (OLDSRC[j] === '}') { d--; if (st && d === 0) return OLDSRC.slice(i, j + 1); } } throw new Error('old: ' + decl); };
+['function navModel', 'function navSidebar'].forEach(n => vm.runInContext(exOld(n), oldCtx));
+const HOME_OLD = { // Home tiles and cards at 5118d1b that are not nav items
+  'zoneLeader at-camp': 'notes incidents', 'director pre-camp': 'import',
+  'director at-camp': 'data incidents import', 'admin at-camp': 'data notes incidents import',
 };
-for (const k in OLD) {
-  const [r, m] = k.split(' '); const n = nm(r, m);
+for (const m of ['pre-camp', 'at-camp']) for (const r of ['church', 'zoneLeader', 'director', 'admin', 'firstAid', 'prayer']) {
+  const k = r + ' ' + m, n = nm(r, m), o = oldCtx.navModel(r, m);
   const now = new Set([...n.tabs, ...n.more, ...n.side].map(x => x.id)); now.add('help');
-  if (['director', 'admin'].includes(r) && now.has('data')) now.add('import'); // Data -> Data Import button
-  const old = new Set(OLD[k].split(' '));
+  if (['director', 'admin'].includes(r) && now.has('data')) now.add('import'); // Data -> Data Import button (checked in section 2b)
+  const old = new Set([...o.tabs, ...o.extras, ...oldCtx.navSidebar(r, m)].map(x => x.id).concat((HOME_OLD[k] || '').split(' ')).filter(Boolean));
   old.forEach(s => ok(now.has(s), k + ' lost ' + s));
   const gained = [...now].filter(s => !old.has(s)).sort().join(' ');
   const care = ['firstAid', 'prayer'].includes(r);
   const allowed = [care ? 'notifs' : '', !old.has('help') ? 'help' : ''].filter(Boolean).sort().join(' ');
   ok(gained === allowed, k + ' gained [' + gained + '] allowed [' + allowed + ']');
 }
+// 2b. gains outside NAV: the screens' own role gates, read from the source
+const sq = x => x.replace(/\s+/g, ' ');
+ok(/const navCard=\(ACTOR&&\['director','admin'\]\.includes\(ACTOR\.role\)\)/.test(SRC), 'Data: Data Import button is director + admin only');
+ok(/\$\{ACTOR\.role==='director'\?`<button[^`]*adminData/.test(SRC), 'Data: Records & Export is director only');
+ok(sq(SRC).includes("const canSend=['zoneLeader','director','admin'].includes(ACTOR.role);") && /\$\{canSend\?`<button class="btn" onclick="composeNew\(\)">/.test(SRC) && /const seg=canSend\?_noticeSeg\(\):''/.test(SRC) && /if\(canSend&&NOTICE_SUB==='scheduled'\)/.test(SRC), 'Notices: Send, Sent/Scheduled switch and scheduled list are canSend only (no first aid or prayer)');
+ok(/const canDel=n=>\['director','admin'\]\.includes\(ACTOR\.role\)\|\|n\.senderId===ACTOR\.id\|\|\(ACTOR\.role==='zoneLeader'/.test(SRC), 'Notices: Delete gate unchanged (care roles never)');
+ok(/hb\.innerHTML='<button type="button" class="hdr-help"[^']*onclick="openHelp\(\)">\?<\/button>'/.test(SRC) && !/if\(ACTOR&&\[[^\]]*\]\.includes\(ACTOR\.role\)\)hb\.innerHTML/.test(SRC), 'header ? is drawn for every signed-in role (IA-3)');
 // 3. every id in the table has an item
 for (const r in vm.runInContext('NAV', ctx)) for (const m of ['pre-camp', 'at-camp']) { const n = nm(r, m); [...n.tabs, ...n.more, ...n.side].forEach(x => ok(x.icon && x.label, 'item ' + x.id)); }
 

@@ -189,7 +189,6 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
    applied by the render when the name is long: half the type size, and normal wrapping so it
    runs onto a second line rather than off the card edge. `overflow-wrap` catches a single
    unbroken word. The watermark occupies the right ~35% of the hero, hence the width cap. */
-.hero h2.long{font-size:calc(var(--t-h1) / 2);line-height:1.3;max-width:66%;}
 .hero h2{overflow-wrap:anywhere;}
 .hero .cd{display:flex;gap:12px;align-items:flex-end;margin-top:12px;}
 .hero .big{font-size:var(--t-display);font-weight:800;line-height:.9;}.hero .cd .meta{font-size:var(--t-sm);color:#e9d5ff;padding-bottom:4px;}
@@ -1581,17 +1580,6 @@ function heroMapBtn(){
   if(!(SETTINGS&&SETTINGS.siteMapImage))return '';
   return `<button type="button" class="hero-map" onclick="go('sitemap')" aria-label="Open the camp site map">${icSm('map')} Map</button>`;
 }
-function heroMark(){
-  return `<svg viewBox="0 0 512 512" style="position:absolute;right:-14px;top:50%;transform:translateY(-50%);width:132px;height:132px;opacity:.16;pointer-events:none" aria-hidden="true">
-    <path d="M256 146 L388 388 H124 Z" fill="#fff"/>
-    <path d="M256 192 L300 388 H212 Z" fill="#fff" opacity=".6"/>
-    <rect x="112" y="380" width="288" height="12" rx="6" fill="#fff"/>
-    <path d="M186 280 L140 364" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-    <path d="M326 280 L372 364" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-    <rect x="244" y="90" width="24" height="70" rx="8" fill="#fff"/>
-    <rect x="222" y="112" width="68" height="24" rx="8" fill="#fff"/>
-  </svg>`;
-}
 const canReadNotes=()=>ACTOR&&['zoneLeader','director','admin'].includes(ACTOR.role);
 // Feature 3: incident:manage = zoneLeader + director + admin (all three post AND view).
 const canManageIncident=()=>ACTOR&&['zoneLeader','director','admin'].includes(ACTOR.role);
@@ -1647,6 +1635,7 @@ function _trapModalTab(e){
 }
 /* QA item 17: a stray backdrop tap, Escape or Back must not throw away typed text. Buttons in the
    sheet still call closeModal directly, so Cancel stays the deliberate way out. */
+const _TYPED_SEL='#stage .screen.active textarea,#ntitle'; // unsent words: text areas and the compose title
 function _typed(sel){return [...document.querySelectorAll(sel)].some(el=>el.value.trim()&&el.value!==el.defaultValue);}
 // Swipe down on the grabber zone (top 40 px) closes a sheet below 600 px. Passive listeners, added once.
 (function(){
@@ -1704,7 +1693,6 @@ function _confirmSheetPick(v){
 // Bug 14: "Hi <name>" drops to half size (and wraps) once the name is too long for one line of
 // the hero at full size. 14 chars is the measured fit at --t-h1 on the narrowest phone with the
 // "Hi " prefix and the watermark; shorter names are unaffected.
-function _heroNameCls(name){return String(name||'').length>14?' class="long"':'';}
 function helpTip(text,opts){const o=opts||{};return `<button type="button" class="htip${o.left?' tip-left':''}" aria-label="Help: ${esc(text)}" onclick="_toggleTip(event,this)">?<span class="htip-pop">${esc(text)}</span></button>`;}
 function _toggleTip(e,btn){e.stopPropagation();const open=btn.classList.contains('open');document.querySelectorAll('.htip.open').forEach(t=>t.classList.remove('open'));if(!open){btn.classList.add('open');_clampTip(btn);}}
 // Keep the bubble fully on-screen regardless of where the "?" sits. Resets to the CSS-default
@@ -1797,7 +1785,7 @@ function leave(reason){
     // C15 gate: first, while ACTOR is still this login. A throw in enterShell after the restore loaded the
     // taps lands here; memory must not keep them for the next login (the saved copy stays for this one).
     _queueStep('leave');
-    _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null; // ZN-1: no banner names or roster for the next login
+    _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null;_pulseRoster=[];_pulseZones=[];_tabDueN=0;_noticeUnread=false; // ZN-1: no banner names or roster for the next login
     TOKEN=null;ACTOR=null;
     localStorage.removeItem('ycp_token');localStorage.removeItem('ycp_actor');
     // Gate A L2: a non-401 refusal never ran leave('expired'), so drop the preview here too.
@@ -1807,7 +1795,7 @@ function leave(reason){
   _rosterClear(); // the session is over, so nothing of the group stays on the phone
   try{localStorage.removeItem('ycp_settings');}catch(_){} // the camp-wide row (prices, discount tags, site map) too
   _queueStep('leave'); // before ACTOR is nulled: _persistQueue keys on it
-  _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null; // ZN-1: a shared phone's next login must not see these names (saved taps untouched)
+  _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null;_pulseRoster=[];_pulseZones=[];_tabDueN=0;_noticeUnread=false; // ZN-1: a shared phone's next login must not see these names (saved taps untouched)
   clearTimeout(_undoTimer);_undoCamperId=null;_hideUndoToast();
   _bootOffline=false;_netStrip();
   Cache.clear();
@@ -2759,7 +2747,7 @@ window.addEventListener('popstate',e=>{
 async function _popBack(){
   const top=STACK[STACK.length-1]||'home';
   const atLanding=top===(['firstAid','prayer'].includes(ACTOR.role)?'search':'home');
-  const typed=_typed('#stage .screen.active textarea');
+  const typed=_typed(_TYPED_SEL);
   if(atLanding&&!typed)return;
   _armBack();
   if(typed&&!await _confirmDiscard())return;
@@ -2768,7 +2756,7 @@ async function _popBack(){
   else await gotoTab('home');
 }
 // In-content Back arrows on the first-aid and prayer forms leave by repainting, with no STACK step.
-async function _leaveForm(go){if(_typed('#stage .screen.active textarea')&&!await _confirmDiscard())return;go();}
+async function _leaveForm(go){if(_typed(_TYPED_SEL)&&!await _confirmDiscard())return;go();}
 const _confirmDiscard=()=>confirmSheet({title:'Discard what you typed?',confirmLabel:'Discard',danger:true});
 async function _stepBack(){STACK.pop();const id=STACK[STACK.length-1];await _navTo(id,undefined,_scrollAt[id]);}
 const _scrollAt={}; // screen id -> scroll position when we left it by go(); Back restores it
@@ -2811,7 +2799,7 @@ async function gotoTab(id,arg){
 }
 async function back(){
   // QA item 17: the first-aid log and other on-screen forms have no sheet to stay open.
-  if(_typed('#stage .screen.active textarea')&&!await _confirmDiscard())return;
+  if(_typed(_TYPED_SEL)&&!await _confirmDiscard())return;
   if(STACK.length>1)await _stepBack();
 }
 
@@ -2893,7 +2881,6 @@ function navModel(role,mode){
   const tabs=map(cell.tabs);
   return {tabs,more:map(cell.more),side:cell.side?map(cell.side):tabs};
 }
-function navSidebar(role,mode){return navModel(role,mode).side;}
 function _renderWideNav(activeId){
   let nav=document.getElementById('wideNav');
   if(!nav){
@@ -2903,7 +2890,7 @@ function _renderWideNav(activeId){
     const stage=document.getElementById('stage');if(stage)app.insertBefore(nav,stage);else app.appendChild(nav);
   }
   if(!ACTOR){nav.innerHTML='';return;}
-  const items=navSidebar(ACTOR.role,CAMP_MODE);
+  const items=navModel(ACTOR.role,CAMP_MODE).side;
   const ids=new Set(items.map(i=>i.id));
   // D4: highlight the sidebar item that OWNS the active screen. If the screen is itself a
   // sidebar item (e.g. budget/accom/notes — which TAB_OF folds under 'home' for the bottom
@@ -2932,7 +2919,7 @@ function buildTabs(){
   if(['firstAid','prayer'].includes(ACTOR.role))api('/notifications').then(_setNoticeDot).catch(()=>{});
   if(hb)hb.innerHTML='<button type="button" class="hdr-help" aria-label="Help and words" onclick="openHelp()">?</button>';
 }
-function openHelp(){if(STACK[STACK.length-1]!=='help')go('help');}
+async function openHelp(){if(STACK[STACK.length-1]==='help')return;if(_typed(_TYPED_SEL)&&!await _confirmDiscard())return;go('help');}
 // Tab marks survive a rebuild: module values re-applied after every buildTabs.
 let _tabDueN=0,_noticeUnread=false;
 function _applyTabMarks(){
@@ -3166,8 +3153,8 @@ async function renderHomeAtCamp(){
   _pulseSess=null;
   if(oversight&&phase!=='signin')renderOversightPulse().then(pulseHtml=>{
     const el=document.getElementById('homePulse');
-    if(el&&pulseHtml)el.outerHTML=pulseHtml;
-  }).catch(()=>{});
+    if(el){if(pulseHtml)el.outerHTML=pulseHtml;else el.remove();} // no session or status: no blank band
+  }).catch(()=>{const el=document.getElementById('homePulse');if(el)el.remove();});
 }
 /* ===== HOME PARTS (L2) ===== */
 const _dm=iso=>{try{return new Date(iso+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',timeZone:'UTC'});}catch(e){return iso||'';}};
@@ -3336,9 +3323,7 @@ function dismissNotice(btn){
   const card=btn.closest('.notice');if(!card)return;
   const s=_dismissedSet();if(card.dataset.nid)s.add(card.dataset.nid);
   try{localStorage.setItem(_DISMISS_KEY,JSON.stringify([...s]));}catch(e){}
-  const box=document.getElementById('homeNotices');
   card.remove();
-  if(box&&!box.querySelector('.notice'))box.innerHTML='<p class="empty-line">No notices yet.</p>';
 }
 
 /* ===== SPRINT 3: MY DAY, OVERSIGHT PULSE, tel: =====
@@ -3396,10 +3381,11 @@ function _pulseBar(g,onclick){
 // Director/admin: open (or close) one zone's church bars in place, from the roster already drawn. No fetch.
 function _pulseToggleZone(i){
   const el=document.getElementById('pz'+i);if(!el)return;
-  if(!el.hidden){el.hidden=true;return;}
+  const zb=el.previousElementSibling;
+  if(!el.hidden){el.hidden=true;if(zb)zb.setAttribute('aria-expanded','false');return;}
   const zone=_pulseZones[i];
   el.innerHTML=_pulseGroups(_pulseRoster.filter(r=>r.zone===zone),true).map(g=>_pulseBar(g,g.unalloc?'':`_pulseGoToChurch('${esc(jsq(g.raw))}')`)).join('');
-  el.hidden=false;
+  el.hidden=false;if(zb)zb.setAttribute('aria-expanded','true');
 }
 async function renderOversightPulse(sessId){
   if(!['director','admin','zoneLeader'].includes(ACTOR.role))return '';
@@ -5130,7 +5116,9 @@ RENDER.notifs=async function(sub){
   // Only senders get the Scheduled tab — a church login has nothing pending to manage.
   const seg=canSend?_noticeSeg():'';
   if(canSend&&NOTICE_SUB==='scheduled'){
-    const list=await api('/notifications/scheduled').catch(()=>[]);
+    let list;
+    try{list=await api('/notifications/scheduled');}
+    catch(e){paint('notifs',`<p class="err err-line" role="alert">Could not load scheduled notices.</p><button class="btn ghost" onclick="RENDER.notifs()">Try again</button>`,'Notices','Pending delivery');return;} // a failed load is not "No scheduled notices."
     window._schedList=list;
     const rows=list.length?list.map(_schedNoticeCard).join('')
       :'<p class="note-hint">No scheduled notices. Compose a notice and choose “Schedule” to send it later.</p>';
@@ -5140,7 +5128,7 @@ RENDER.notifs=async function(sub){
   }
   let raw;
   try{raw=await api('/notifications');}
-  catch(e){paint('notifs',`<p class="err" role="alert">Could not load notices.</p><button class="btn ghost" onclick="RENDER.notifs()">Try again</button>`,'Notices','');return;} // a failed load is not "No notices yet."
+  catch(e){paint('notifs',`<p class="err err-line" role="alert">Could not load notices.</p><button class="btn ghost" onclick="RENDER.notifs()">Try again</button>`,'Notices','');return;} // a failed load is not "No notices yet."
   const feed=_noticeFeed(raw);
   // Opened: everything up to the newest notice is read (clears the dot on the Notices tab).
   try{localStorage.setItem(_noticeSeenKey(),String(feed.reduce((m,n)=>Math.max(m,new Date(n.scheduledFor||n.createdAt).getTime()||0),0)));}catch(e){}
