@@ -43,7 +43,7 @@
 /* zones */
 --zone-yellow:#eab308;--zone-blue:#2563eb;--zone-black:#1e1a3a;--zone-red:#e11d48;
 /* radius */
---r-1:6px;--r-2:10px;--r-3:16px;
+--r-1:6px;--r-2:10px;--r-3:16px;--r-pill:999px;
 /* shared layout */
 --hdr-h:56px;
 --nav-h:calc(64px + env(safe-area-inset-bottom));
@@ -178,7 +178,7 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .tab .ic{display:block;transition:transform .15s;}
 .tab.on{color:var(--accent);font-weight:700;background:var(--accent-tint);}
 .tab.on .ic{transform:scale(1.08);}
-.tab .tb{position:absolute;top:4px;right:50%;transform:translateX(16px);background:var(--bad);color:var(--surface);font-size:var(--t-micro);font-weight:700;border-radius:999px;min-width:16px;height:16px;padding:0 4px;display:none;place-items:center;}
+.tab .tb{position:absolute;top:4px;right:50%;transform:translateX(16px);background:var(--bad);color:var(--surface);font-size:var(--t-micro);font-weight:700;border-radius:var(--r-pill);min-width:16px;height:16px;padding:0 4px;display:none;place-items:center;}
 .hero{background:var(--navy);color:var(--surface);border-radius:var(--r-3);padding:18px;margin-bottom:14px;position:relative;overflow:hidden;}
 .hero:after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;background:rgba(255,255,255,.06);border-radius:50%;}
 .hero:before{content:"";position:absolute;left:-20px;bottom:-30px;width:100px;height:100px;background:rgba(124,58,237,.3);border-radius:50%;}
@@ -224,7 +224,7 @@ button.pbar{cursor:pointer;}.pz{padding-left:12px;border-left:2px solid var(--li
 .inc-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35;cursor:pointer;}
 .inc-txt b{font-size:var(--t-sm);color:var(--bad);font-weight:700;}
 .inc-txt span{font-size:var(--t-xs);color:#7f1d1d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.inc-ack{flex:none;border:none;background:var(--bad);color:var(--surface);font-family:inherit;font-weight:700;font-size:var(--t-xs);border-radius:999px;padding:7px 13px;cursor:pointer;}
+.inc-ack{flex:none;border:none;background:var(--bad);color:var(--surface);font-family:inherit;font-weight:700;font-size:var(--t-xs);border-radius:var(--r-pill);padding:7px 13px;cursor:pointer;}
 .notice{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;margin-bottom:12px;cursor:pointer;transition:background .12s;}
 .notice:active{background:var(--accent-tint);}
 .notice.urg{background:#fef2f2;border-color:#fecaca;}
@@ -242,8 +242,8 @@ button.pbar{cursor:pointer;}.pz{padding-left:12px;border-left:2px solid var(--li
 .lbl{font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;color:var(--ink-2);margin:2px 0 9px;}
 .h3{font-size:var(--t-xs);font-weight:700;letter-spacing:.07em;color:var(--ink-2);margin:16px 2px 9px;}
 h3.sec{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;color:var(--ink-2);margin:18px 2px 9px;}
-.bar7{height:9px;border-radius:999px;background:var(--accent-tint);overflow:hidden;margin:9px 0 8px;}.bar7>i{display:block;height:100%;border-radius:999px;background:var(--accent);}.bar7.amber>i{background:var(--warn);}
-.pill{font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:999px;display:inline-block;letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
+.bar7{height:9px;border-radius:var(--r-pill);background:var(--accent-tint);overflow:hidden;margin:9px 0 8px;}.bar7>i{display:block;height:100%;border-radius:var(--r-pill);background:var(--accent);}.bar7.amber>i{background:var(--warn);}
+.pill{font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:var(--r-pill);display:inline-block;letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
 .pill.ok{background:#dcfce7;color:var(--ok);}.pill.warn{background:#fee2e2;color:var(--bad);}.pill.amb{background:#fef3c7;color:#92400e;}.pill.info,.pill.pray{background:var(--accent-tint);color:var(--accent-press);}
 .pills{display:flex;gap:7px;flex-wrap:wrap;}
 /* A4: fluid tile grid — auto-fill gives a continuous 2→3→4 column progression as the
@@ -342,7 +342,7 @@ h3.sec{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;color:var(--in
    glance, no per-code full-width row and no ratio (the per-church/camp-wide denominators
    were being conflated — see the camp-wide discount row for the secondary ratio text). */
 .budchip-row{display:flex;flex-wrap:wrap;gap:6px;}
-.budchip{font-size:var(--t-2xs);font-weight:700;background:var(--accent-tint);color:var(--accent-press);border-radius:999px;padding:3px 9px;white-space:nowrap;}
+.budchip{font-size:var(--t-2xs);font-weight:700;background:var(--accent-tint);color:var(--accent-press);border-radius:var(--r-pill);padding:3px 9px;white-space:nowrap;}
 .budchip b{font-weight:700;}
 /* A7/PC-12: classroom-allocation room cards as wrapping narrow tiles */
 .accom-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;align-items:start;}
@@ -384,7 +384,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .acct-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:var(--t-xs);color:var(--ink-2);background:var(--surface-2);border-radius:10px;padding:9px 11px;margin-bottom:10px;}
 .acct-legend span{display:inline-flex;align-items:center;gap:5px;}
 .acct-legend .ic-svg{width:15px;height:15px;}
-.tile .b{position:absolute;top:7px;right:8px;background:var(--bad);color:var(--surface);font-size:var(--t-micro);font-weight:700;border-radius:999px;padding:2px 6px;}
+.tile .b{position:absolute;top:7px;right:8px;background:var(--bad);color:var(--surface);font-size:var(--t-micro);font-weight:700;border-radius:var(--r-pill);padding:2px 6px;}
 .row{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer;transition:background .12s;}
 .row:active{background:var(--surface-2);}
 .row.checked{background:#f0fdf4;border-color:#bbf7d0;}
@@ -395,7 +395,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    single-gender so theirs read uniformly. Replaces the old round initials bubble on those rows. */
 .gbadge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:23px;border-radius:6px;font-size:.68rem;font-weight:700;padding:0 6px;color:var(--surface);background:#94a3b8;flex:none;line-height:1;letter-spacing:.02em;}
 .gbadge.male{background:var(--male-bg);color:var(--male);}.gbadge.female{background:var(--female-bg);color:#be185d;}
-.gbadge.leader{background:var(--accent-press);}
+.gbadge:not(.male):not(.female){background:var(--surface-2);color:var(--ink-2);}
+.gbadge.leader{background:var(--accent-tint);color:var(--accent-press);}
 .nm{font-weight:700;font-size:var(--t-body);color:var(--ink);}.sub{font-size:var(--t-xs);color:var(--ink-2);}
 .chev{color:var(--line-2);font-size:var(--t-h3);font-weight:700;}
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent);}
@@ -419,9 +420,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 #dayseg button{flex:0 0 auto;min-width:68px;scroll-snap-align:start;}
 .filters{display:flex;gap:8px;margin-bottom:11px;}
 .filters select{flex:1;font-size:max(16px,var(--t-sm));padding:8px 10px;}
-.ncard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-2);border-radius:14px;padding:12px 14px;margin-bottom:9px;}
-.ncard.urgent{border-left-color:var(--bad);}.ncard.zone{border-left-color:var(--teal);}
-.ntag{font-size:var(--t-micro);font-weight:700;padding:2px 9px;border-radius:999px;background:var(--accent-tint);color:var(--accent-press);letter-spacing:.03em;}
+.ncard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px;}
+.ncard .ntop::before{content:'';flex:none;width:8px;height:8px;border-radius:var(--r-pill);background:var(--line-2);}
+.ncard.urgent .ntop::before{background:var(--bad);}.ncard.zone .ntop::before{background:var(--teal);}
+.ntag{font-size:var(--t-micro);font-weight:700;padding:2px 9px;border-radius:var(--r-pill);background:var(--accent-tint);color:var(--accent-press);letter-spacing:.03em;}
 .ntime{margin-left:auto;font-size:var(--t-2xs);color:#94a3b8;}.ntop{display:flex;gap:7px;align-items:center;margin-bottom:4px;}
 .ntitle{font-weight:700;font-size:var(--t-body);}.nbody{font-size:var(--t-sm);color:#475569;margin-top:2px;}.nfrom{font-size:var(--t-xs);color:#94a3b8;margin-top:5px;}
 .noteitem{background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:var(--t-sm);}
@@ -525,7 +527,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .sch-dur{font-weight:600;font-size:var(--t-2xs);color:var(--ink-2);letter-spacing:.01em;}
 .sch-title{font-weight:700;font-size:var(--t-lg);color:var(--ink);line-height:1.3;}
 .sch-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
-.sch-key{font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:999px;
+.sch-key{font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:var(--r-pill);
   background:var(--sch-bg);color:var(--sch);border:1px solid var(--sch);}
 .sch-session{--sch:var(--accent);--sch-bg:var(--surface-2);}
 .sch-zone{--sch:var(--bad);--sch-bg:#fff1f3;}
@@ -568,7 +570,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 /* The Map button sits in the hero's top-right corner, above the watermark. */
 .hero-map{position:absolute;top:14px;right:14px;z-index:2;display:inline-flex;align-items:center;gap:5px;
   background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.34);color:var(--surface);
-  font:600 var(--t-xs)/1 inherit;font-family:inherit;padding:7px 11px;border-radius:999px;cursor:pointer;}
+  font:600 var(--t-xs)/1 inherit;font-family:inherit;padding:7px 11px;border-radius:var(--r-pill);cursor:pointer;}
 @media(hover:hover){.hero-map:hover{background:rgba(255,255,255,.26);}}
 .hero-map svg{width:14px;height:14px;}
 /* First-day arrival confirm bar. Was `position:sticky;bottom:10px`, which pins to the bottom of
@@ -728,7 +730,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .ig-ft .btn.sm{min-width:88px;}
 .ig-ft button:disabled{opacity:.35;pointer-events:none;}
 .ig-dots{display:flex;gap:6px;}
-.ig-dots i{width:8px;height:8px;border-radius:999px;background:var(--line);display:block;transition:.15s;}
+.ig-dots i{width:8px;height:8px;border-radius:var(--r-pill);background:var(--line);display:block;transition:.15s;}
 .ig-dots i.on{background:var(--accent);width:20px;}
 label{display:block;font-size:var(--t-xs);font-weight:700;color:var(--ink-2);margin:12px 2px 5px;letter-spacing:.04em;}
 button,input,select,textarea{font:inherit}
@@ -743,11 +745,11 @@ textarea{min-height:84px;resize:vertical;}
 
 .btn.ghost{background:#f1f0ff;color:var(--accent-press);}
 .snap .bignum{font-size:var(--t-xl);font-weight:800;line-height:1;color:var(--navy);}
-.accbadge{font-size:var(--t-2xs);font-weight:700;padding:7px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.accbadge{font-size:var(--t-2xs);font-weight:700;padding:7px 12px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
 .snaphead .snapx{flex:1;display:flex;justify-content:center;}
 @media(max-width:480px){.snaphead{flex-wrap:wrap;}.snaphead .snapx{order:3;flex-basis:100%;margin-top:4px;}}
 .accbadge.tent{background:#dcfce7;color:var(--ok);}.accbadge.classroom{background:var(--accent-tint);color:var(--accent-press);}.accbadge.mixed{background:#fef3c7;color:#92400e;}
-.gbar{display:flex;height:16px;border-radius:999px;overflow:hidden;background:#eef2f8;margin:4px 0 6px;}
+.gbar{display:flex;height:16px;border-radius:var(--r-pill);overflow:hidden;background:#eef2f8;margin:4px 0 6px;}
 .gbar i{display:block;height:100%;}.gbar .m{background:var(--male);}.gbar .f{background:var(--female);}
 .glabels{font-size:var(--t-xs);color:var(--ink-2);font-weight:600;display:flex;justify-content:space-between;}
 .gradebars{display:flex;gap:6px;align-items:flex-end;height:92px;padding-top:8px;}
@@ -786,14 +788,15 @@ textarea{min-height:84px;resize:vertical;}
 .tglrow .sub{margin-top:2px;}
 .tgl{position:relative;display:inline-flex;flex:0 0 auto;width:46px;height:26px;}
 .tgl input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1;}
-.tgl .track{position:absolute;inset:0;background:#cbd2e0;border-radius:999px;transition:background .15s;}
+.tgl .track{position:absolute;inset:0;background:#cbd2e0;border-radius:var(--r-pill);transition:background .15s;}
 .tgl .track::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);transition:transform .15s;}
 .tgl input:checked+.track{background:var(--accent);}
 .tgl input:checked+.track::before{transform:translateX(20px);}
 .selrow{display:flex;gap:8px;margin-bottom:12px;}.selrow>div{flex:1;}.selrow label{margin-top:0;}
 .needs{font-size:var(--t-xs);color:var(--alert-ink);margin-top:4px;}.snapline{margin-bottom:10px;gap:8px;flex-wrap:wrap;}
 .lead-tag{font-size:var(--t-micro);font-weight:700;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
-.gradepill{font-size:var(--t-micro);font-weight:700;background:#eef2f8;color:#475569;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
+.med-txt{color:var(--bad);font-weight:700;white-space:nowrap;}
+.gradepill{font-size:var(--t-micro);font-weight:700;background:var(--surface-2);color:var(--ink-2);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
 .dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
 .err{background:var(--surface);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r-1);padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
 .err.err-line{display:block;}
@@ -856,7 +859,7 @@ body{font-variant-numeric:tabular-nums;}
 #previewBanner.show + .bar{height:var(--hdr-h);padding-top:0;}
 #previewBanner .pb-label{flex:1;letter-spacing:.03em;}
 #previewBanner .pb-exit{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);
-  color:var(--surface);border-radius:999px;padding:4px 12px;font-size:var(--t-xs);font-weight:700;
+  color:var(--surface);border-radius:var(--r-pill);padding:4px 12px;font-size:var(--t-xs);font-weight:700;
   cursor:pointer;white-space:nowrap;font-family:inherit;}
 #previewBanner .pb-exit:active{background:rgba(255,255,255,.35);}
 /* Wide-nav element is hidden on phone; shown only inside the 980px breakpoint */
@@ -4613,7 +4616,7 @@ function _medAlertRows(c){return [
 ];}
 function _medAlertHtml(c){const rows=_medAlertRows(c);return rows.length?`<div class="fa-alert"><div class="ah">${icSm('medical')} Medical alert</div>
   ${rows.map(r=>`<div class="row"><span class="tag">${esc(r.tag)}</span><span class="b">${esc(r.b)}</span></div>`).join('')}</div>`:'';}
-const _medPill=()=>' <span class="pill" style="background:var(--alert-bg);color:var(--alert-ink);border:1px solid var(--alert-bd)">medical</span>';
+const _medPill=()=>' <span class="med-txt">· Medical</span>';
 /* Bug 20 (2026-07-28): "Signed in" filter, ON by default on BOTH first-aid lists. A first-aider
    is almost always dealing with someone physically on site, so the default view hides people who
    have not signed in (or have signed out). Toggling it off restores the full roster — the rows
