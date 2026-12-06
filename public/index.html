@@ -4909,7 +4909,7 @@ function drawFaRecords(){
   box.innerHTML=filtered.length?`<div class="card">${filtered.map(x=>{if(x.g.orphan)return _faOrphanHtml(x.n,`<span class="nm">${esc(x.name||'Student')}</span>`);
     const p=_faParse(x.n.body);return `<div class="fa-rec">
     <div class="top"><span class="nm">${esc(x.name||'Student')}</span><span class="pill info">First-aid</span><span class="tm">${dtFmt(x.n.createdAt)}</span></div>
-    ${p.problem?`<div class="ln"><b>Problem:</b> ${esc(p.problem)}</div>`:''}
+    ${p.problem?`<div class="ln"><b>What happened:</b> ${esc(p.problem)}</div>`:''}
     ${p.treatment?`<div class="ln tx"><b>Treatment:</b> ${esc(p.treatment)}</div>`:''}
     <div class="sub" style="color:var(--ink-2);margin-top:3px">${esc(p.firstAider||x.n.authorName||'')}${p.broughtBy?' · brought by '+esc(p.broughtBy):''}</div>
     ${_faAmendsHtml(x.g)}${_faAmendBtn(x.n)}</div>`;}).join('')}</div>`
@@ -5051,7 +5051,7 @@ RENDER.search=function(){
 };
 // Camp-wide contact lookup (masked leader phone reveal) rendered into `screenId`.
 function _renderOtherChurches(screenId){
-  paint(screenId,`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">Find any student — all churches</span>${helpTip('Search any student across every church by name. Tap a result to reveal masked contact details.')}</div><div class="search"><span>${ic('search')}</span><input id="q" placeholder="Type a student's name…" oninput="doSearch(this.value)"></div><div id="results"><p class="note-hint">Type a name to find any student across all churches.</p></div>`,'Student Search','Find any student');
+  paint(screenId,`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">Find any student, all churches</span>${helpTip('Search any student across every church by name. Tap a result to reveal masked contact details.')}</div><div class="search"><span>${ic('search')}</span><input id="q" placeholder="Type a student's name…" oninput="doSearch(this.value)"></div><div id="results"><p class="note-hint">Type a name to find any student across all churches.</p></div>`,'Student Search','Find any student');
 }
 let STUDENTS_SUB='mygroup';
 RENDER.students=async function(){
@@ -5061,14 +5061,14 @@ RENDER.students=async function(){
       <button class="${STUDENTS_SUB==='others'?'on':''}" onclick="switchStudentsTab('others')">All churches</button>
     </div>${['admin','director'].includes(ACTOR.role)?`<div style="text-align:right;margin:-4px 0 8px"><button class="btn ghost sm" onclick="go('data')">${icSm('note')} Data table</button></div>`:''}<div id="studentsBody"></div>`;
   // Paint the shell first so the seg is stable, then fill the body for the active sub-tab.
-  paint('students',seg,'Student Search',STUDENTS_SUB==='mygroup'?'Your group':'Find any student');
+  paint('students',seg,'Students',STUDENTS_SUB==='mygroup'?'My group':'Find any student');
   await _renderStudentsBody();
 };
 async function _renderStudentsBody(){
   const host=document.getElementById('studentsBody');
   if(!host)return;
   if(STUDENTS_SUB==='others'){
-    host.innerHTML=`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">Find any student — all churches</span>${helpTip('Search any student across every church by name to reach their church leaders. Medical & dietary details for other churches are hidden.')}</div><div class="search"><span>${ic('search')}</span><input id="q" placeholder="Type a student's name…" oninput="doSearch(this.value)"></div><div id="results"><p class="note-hint">Type a name to find any student across all churches and reveal their leaders' contacts.</p></div>`;
+    host.innerHTML=`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">Find any student, all churches</span>${helpTip('Search any student across every church by name to reach their church leaders. Medical & dietary details for other churches are hidden.')}</div><div class="search"><span>${ic('search')}</span><input id="q" placeholder="Type a student's name…" oninput="doSearch(this.value)"></div><div id="results"><p class="note-hint">Type a name to find any student across all churches and reveal their leaders' contacts.</p></div>`;
     return;
   }
   // My group: fetch + render the roster into #studentsBody.
@@ -5103,14 +5103,14 @@ async function runSearch(v){const box=document.getElementById('results');if(!box
       // Colour the church name by the student's gender (blue = guy, pink = girl); leaders/unknown neutral.
       const chClr=c.gender==='male'?'var(--male)':c.gender==='female'?'var(--female)':'';
       return `<div class="findcard"><div style="display:flex;justify-content:space-between"><b>${esc(name)}</b><span class="pill info"${chClr?` style="color:${chClr};font-weight:700"`:''}>${esc(c.churchName||'')}</span></div>
-      <div class="sub" style="margin:3px 0">${esc(c.zone||'')} Zone · ${c.kind==='leader'?'Leader':'Grade '+(c.grade||'—')}</div>
+      <div class="sub" style="margin:3px 0">${esc(c.zone||'')} Zone · ${c.kind==='leader'?'Leader':(c.grade?'Grade '+c.grade:'Not recorded')}</div>
       ${med.map(m=>`<span class="med">${esc(m)}</span> `).join('')}
       ${prim?`<div class="kv"><span class="k">Primary leader</span><span class="v">${esc(prim.name)} · ${_maskedOrTel(prim.phone)}</span></div>`:''}
-      ${back?`<div class="kv"><span class="k">Secondary leader</span><span class="v">${esc(back.name)} · ${_maskedOrTel(back.phone)}</span></div>`:''}
-      ${!prim&&!back?'<div class="sub" style="color:var(--warn)">No leader contact set — ask admin to add one.</div>':''}
+      ${back?`<div class="kv"><span class="k">Backup leader</span><span class="v">${esc(back.name)} · ${_maskedOrTel(back.phone)}</span></div>`:''}
+      ${!prim&&!back?'<div class="sub" style="color:var(--warn)">No leader contact set. Ask admin to add one.</div>':''}
       <div style="display:flex;gap:8px;margin-top:9px">
         ${prim?`<button class="btn sm" style="flex:1" onclick="reveal('${c.id}','${esc(jsq(prim.role))}')">${icSm('phone')} Call primary</button>`:''}
-        ${back?`<button class="btn alt sm" style="flex:1" onclick="reveal('${c.id}','${esc(jsq(back.role))}')">Secondary</button>`:''}
+        ${back?`<button class="btn alt sm" style="flex:1" onclick="reveal('${c.id}','${esc(jsq(back.role))}')">Backup</button>`:''}
       </div></div>`;}).join(''):'<p class="note-hint">No matches.</p>';
   }catch(e){toast(e.message,{error:1});}}
 /* Item 6: a revealed contact used to land in a toast that vanishes after a few seconds, with
@@ -5120,7 +5120,7 @@ async function reveal(id,role){
   try{
     const c=await api('/search/contact/'+id+'/'+encodeURIComponent(role)+'?initials='+encodeURIComponent(LEADER_INITIALS));
     modal(`<div class="sheet"><h3>${esc(c.name)}</h3>
-      <p class="sub">${c.type==='backup'?'Secondary leader':c.type==='primary'?'Primary leader':esc(c.role||role)}</p>
+      <p class="sub">${c.type==='backup'?'Backup leader':c.type==='primary'?'Primary leader':esc(c.role||role)}</p>
       <a class="btn" href="tel:${esc(c.phone)}">${icSm('phone')} Call ${esc(fmtPhone(c.phone))}</a>
       <button class="btn ghost" onclick="closeModal()">Close</button></div>`);
   }catch(e){toast(e.message,{error:1});}
@@ -5172,7 +5172,7 @@ RENDER.notifs=async function(sub){
       ${n.priority==='urgent'?'<span class="ntag" style="background:#fdecec;color:var(--bad)">Urgent</span>':''}
       <span class="ntime">${dtFmt(n.createdAt)}</span></div>
       <div class="ntitle">${esc(n.title)}</div><div class="nbody">${esc(n.body)}</div>
-      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>${canDel(n)?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices','');
+      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">From ${esc(n.senderName)}</div>${canDel(n)?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices','');
   // Async, self-contained, and writes only into the `#pushCard` div painted above.
   _renderPushCard();
 };
@@ -6053,7 +6053,7 @@ function drawBudget(){
         ${_budChurchCodes(c)}
       </div></div>`;
   };
-  const body=rep.churches.length?`<div class="wide-cards">${rep.churches.map(churchCard).join('')}</div>`:emptyState('star','No registrations yet — import students to see the budget.');
+  const body=rep.churches.length?`<div class="wide-cards">${rep.churches.map(churchCard).join('')}</div>`:emptyState('star','No registrations yet. Import students to see the budget.');
   const disc=computeDiscountSummaryClient(window._budgetRegs,scope);
   const _canBudget=ACTOR&&(ACTOR.role==='admin'||ACTOR.role==='director');
   /* The classification dropdown (2026-07-29) REPLACED the old per-code dollar field
@@ -6110,14 +6110,14 @@ function drawBudget(){
   const sponCodeRow=(r)=>{
     const det=[];
     // More than one band IS the differential — call it out in words, not just by row count.
-    if(r.bands.length>1)det.push(`<div class="buddet-note">${r.bands.length} different ticket prices on this code — each band is a separate ask.</div>`);
+    if(r.bands.length>1)det.push(`<div class="buddet-note">${r.bands.length} different ticket prices on this code. Each band is a separate ask.</div>`);
     r.bands.forEach(b=>det.push(sponBandLine(b)));
     if(r.churches.length>1||r.bands.length){
       det.push('<div class="buddet-hd">By ministry</div>');
       r.churches.forEach(c=>det.push(`<div class="buddet"><span class="buddet-k">${esc(c.name||'No church')}</span>
         <span class="buddet-n">${c.count} ${c.count===1?'place':'places'}</span><b class="buddet-v">${_money(c.total)}</b></div>`));
     }
-    if(r.unpricedCount)det.push(`<div class="buddet-note">${r.unpricedCount} on a ticket with no known price — not included above.</div>`);
+    if(r.unpricedCount)det.push(`<div class="buddet-note">${r.unpricedCount} on a ticket with no known price. Not included above.</div>`);
     return `<div class="budrow tap" onclick="this.classList.toggle('open')">
       <span class="budrow-chev">${icSm('chevron')}</span>
       <div class="budrow-label">${esc(r.code)} ${sponTagPill(r.tag)}</div>
@@ -6144,11 +6144,11 @@ function drawBudget(){
     <div class="budchurch-body">
       <p class="sub" style="padding:2px 0 8px">What still has to be raised: each place's ticket value minus what the budget counts as received. ${
         spon.partialTotal?`${_money(spon.fullTotal)} in full sponsorships, ${_money(spon.partialTotal)} part sponsored.`
-        :'Every one of these is a full sponsorship.'} Codes tagged <b>Paid in person</b> are not counted — that money arrived.</p>
+        :'Every one of these is a full sponsorship.'} Codes tagged <b>Paid in person</b> are not counted. That money arrived.</p>
       ${spon.unpricedCount?`<div class="warnbox" style="margin:0 0 8px">${icSm('alert')} ${spon.unpricedCount} ${spon.unpricedCount===1?'place is':'places are'} on a ticket with no known price, so the total above under-reads.</div>`:''}
       ${spon.unclassifiedCount?`<div class="warnbox" style="margin:0 0 8px">${icSm('alert')}
         <b>${spon.unclassifiedCount} ${spon.unclassifiedCount===1?'place is':'places are'} on a discount code nobody has classified yet.</b>
-        <span style="display:block;margin-top:2px">${_money(spon.unclassifiedTotal)} is <b>NOT</b> included in the total above. Classify each code in the <b>Discount codes</b> card so its money is counted — the app will not guess, because a 100%-off code can be a staff comp as easily as a sponsorship.</span>
+        <span style="display:block;margin-top:2px">${_money(spon.unclassifiedTotal)} is <b>NOT</b> included in the total above. Classify each code in the <b>Discount codes</b> card so its money is counted. The app will not guess, because a 100%-off code can be a staff comp as easily as a sponsorship.</span>
         ${spon.unclassified.map(u=>`<div class="buddet"><span class="buddet-k">${esc(u.code)}${u.avgPercent==null?'':` <span class="sub">${Math.round(u.avgPercent)}% off on invoices</span>`}</span><span class="buddet-n">× ${u.count}</span><b class="buddet-v">${_money(u.total)}</b></div>`).join('')}
         <div class="buddet" style="font-weight:700"><span class="buddet-k">Total not counted</span><span class="buddet-n">× ${spon.unclassifiedCount}</span><b class="buddet-v">${_money(spon.unclassifiedTotal)}</b></div></div>`:''}
       <div class="seg" style="margin:0 0 8px">
@@ -6184,7 +6184,7 @@ function drawBudget(){
   const fetchWarn=(bf&&bf.error)?`<div class="warnbox">Some people could not be loaded, so every figure below under-reports. ${esc(bf.error)}</div>`:'';
   const priceGate=unpriced.count
     ?`<div class="warnbox" style="margin-bottom:12px">${icSm('alert')} <b>${unpriced.count} ${unpriced.count===1?'person':'people'} paid in person on a ticket with no known price.</b>
-       They are counted at <b>$0</b>, so the total below under-reads. Every other ticket type is priced automatically from its invoices — ${esc(unpriced.types.join(', '))} ${unpriced.types.length===1?'has':'have'} none.
+       They are counted at <b>$0</b>, so the total below under-reads. Every other ticket type is priced automatically from its invoices. ${esc(unpriced.types.join(', '))} ${unpriced.types.length===1?'has':'have'} none.
        ${isAdmin?`<button class="btn alt sm" style="margin-top:8px" onclick="go('adminSettings')">Set a price in Camp settings</button>`
         :`<div class="sub" style="margin-top:6px">An admin can set a fallback price in Camp settings → Ticket prices.</div>`}</div>`:'';
   /* The learned price table, shown so the owner can SEE what the budget is using — this is the
@@ -6197,13 +6197,13 @@ function drawBudget(){
         <div style="font-weight:700">Ticket prices</div></div>
       <span class="sub">${priceRows.length} ticket type${priceRows.length===1?'':'s'}</span></div>
     <div class="budchurch-body">
-      <p class="sub" style="padding:2px 0 8px">Read from the invoices — nothing to set. A new ticket type appears here as soon as one of its invoices is imported.</p>
+      <p class="sub" style="padding:2px 0 8px">Read from the invoices. Nothing to set. A new ticket type appears here as soon as one of its invoices is imported.</p>
       ${priceRows.map(r=>`<div class="budrow${r.distinctCosts>1?' budrow-warn':''}">
         <span class="budrow-chev"></span>
         <div class="budrow-label">${esc(r.label)}${r.distinctCosts>1?' '+icSm('alert'):''}</div>
         <div class="budrow-qty">${r.sample} ${r.sample===1?'person':'people'}</div>
         <b class="budrow-amt">${_money(r.price)}</b>
-        ${r.distinctCosts>1?`<div class="budrow-det" style="display:block">${r.distinctCosts} different costs recorded for this ticket — the most common is used.</div>`:''}</div>`).join('')}
+        ${r.distinctCosts>1?`<div class="budrow-det" style="display:block">${r.distinctCosts} different costs recorded for this ticket. The most common is used.</div>`:''}</div>`).join('')}
     </div></div>`:'';
   const upgSection=upg.total?`<div class="card budchurch" data-cid="upg" style="margin-top:14px">
     <div class="rowsb budchurch-hd" onclick="_budToggle('upg')" style="cursor:pointer">
@@ -6713,7 +6713,7 @@ async function removeAlloc(roomId,key){const rooms=window._accomRooms||[];const 
 // rooms even past capacity. Unfreezing writes those absorbed counts back as the stored ones.
 async function toggleSoftFreeze(on){
   const body=on
-    ?'Group sizes and which ministries get classrooms stay as they are now. Anyone who registers late joins their group\'s room — even if that puts the room over capacity — and it will show in red. Turn this on about 3 days before camp.'
+    ?'Group sizes and which ministries get classrooms stay as they are now. Anyone who registers late joins their group\'s room, even if that puts the room over capacity, and it will show in red. Turn this on about 3 days before camp.'
     :'The late registrations absorbed into rooms become normal placements. Rooms keep any overflow. Groups will re-split at 50 and ministries can gain or lose classrooms again.';
   if(!await confirmSheet({title:on?'Soft-freeze classrooms?':'Turn off the soft freeze?',body,confirmLabel:on?'Soft-freeze':'Unfreeze'}))return;
   try{const st=await api('/accommodation/soft-freeze',{method:'POST',body:{frozen:on}});_accomApplyState(st);drawAccom();toast(on?'Classrooms soft-frozen':'Soft freeze turned off');}
@@ -6915,7 +6915,7 @@ async function exportAccommodation(){
   if(btn)btn.disabled=true;
   try{
     const d=_accomExportRows();
-    if(d.empty){toast('Nothing to export yet — no rooms, cohorts or tents');return;}
+    if(d.empty){toast('Nothing to export yet. There are no rooms, cohorts or tents');return;}
     await _ensureXlsx();
     const wb=XLSX.utils.book_new();
     const add=(rows,name)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),name);
@@ -6951,8 +6951,8 @@ function drawAccom(){
     const used=entries.reduce((s,e)=>s+e.n,0);const rem=rm.capacity-used;
     const roomGender=entries.length?gByKey[entries[0].key].gender:null;
     const addable=roomGender?availGroups.filter(g=>g.gender===roomGender):availGroups;
-    const chips=entries.map(e=>{const g=gByKey[e.key];const late=e.n-storedN(rm.id,e.key);return `<div class="rowsb" style="align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:6px"><span style="font-size:var(--t-micro);line-height:1.3">${esc(g.church)} — ${g.label} (${e.n}${late>0?` · <b>+${late} late</b>`:''})</span><button class="btn ghost sm" onclick="removeAlloc('${rm.id}','${e.key}')">Remove</button></div>`;}).join('');
-    const addSel=(rem>0&&addable.length)?`<select onchange="addAlloc('${rm.id}',this.value);this.value=''" style="width:100%;margin-top:8px"><option value="">+ Add ministry…</option>${addable.map(g=>`<option value="${g.key}">${esc(g.church)} — ${g.label} (${g.avail} left)</option>`).join('')}</select>`:(rem<=0?`<div class="sub" style="margin-top:8px">Room full.</div>`:`<div class="sub" style="margin-top:8px">${roomGender?'No more '+(roomGender==='male'?'Guys':'Girls')+' groups to add.':groups.length?'All eligible groups are allocated.':'No ministry has reached 75% yet, so no group can go in a room.'}</div>`);
+    const chips=entries.map(e=>{const g=gByKey[e.key];const late=e.n-storedN(rm.id,e.key);return `<div class="rowsb" style="align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:6px"><span style="font-size:var(--t-micro);line-height:1.3">${esc(g.church)}: ${g.label} (${e.n}${late>0?` · <b>+${late} late</b>`:''})</span><button class="btn ghost sm" onclick="removeAlloc('${rm.id}','${e.key}')">Remove</button></div>`;}).join('');
+    const addSel=(rem>0&&addable.length)?`<select onchange="addAlloc('${rm.id}',this.value);this.value=''" style="width:100%;margin-top:8px"><option value="">+ Add ministry…</option>${addable.map(g=>`<option value="${g.key}">${esc(g.church)}: ${g.label} (${g.avail} left)</option>`).join('')}</select>`:(rem<=0?`<div class="sub" style="margin-top:8px">Room full.</div>`:`<div class="sub" style="margin-top:8px">${roomGender?'No more '+(roomGender==='male'?'Guys':'Girls')+' groups to add.':groups.length?'All eligible groups are allocated.':'No ministry has reached 75% yet, so no group can go in a room.'}</div>`);
     // Over capacity must be LOUD (soft freeze absorbs late registrations past capacity, and an
     // unfreeze keeps that overflow): red card, `29/25` and "+4 over".
     const over=used-rm.capacity;
@@ -6963,7 +6963,7 @@ function drawAccom(){
   const roomCards=rooms.length?_roomBuildings(rooms).map(({name:b,rooms:list,tint},i)=>{
     const used=list.reduce((s,rm)=>s+_accomRoomUsed(alloc,rm.id),0);
     return _roomBuildingHead(b,list,tint,i,used)+`<div class="accom-rooms">${list.map(rm=>_roomCard(rm,tint)).join('')}</div>`;
-  }).join(''):'<p class="note-hint">No classroom rooms yet — add them in Admin → Accommodation.</p>';
+  }).join(''):'<p class="note-hint">No classroom rooms yet. Add them in Admin → Accommodation.</p>';
   // Two separate lists (previously one merged table): groups still waiting on a room spot
   // (incl. anyone with no accommodation type recorded yet) vs. ministries under the 75%
   // classroom threshold, whose people are auto-counted in Tent City below instead.
@@ -6977,7 +6977,7 @@ function drawAccom(){
     // qualify at freeze time, plus under-bar ministries kept in classrooms by the freeze — and no
     // dropdown (the server refuses eligibility changes until the freeze is off).
     if(fz){if(!c.classroom)return;const el=_accomEligible(c);if(el&&!_accomUnderBar(c))return;
-      tentedOut.push([c.name,'Classroom',c.classroom,el?'Soft freeze — kept in classrooms':'Soft freeze: tents']);return;}
+      tentedOut.push([c.name,'Classroom',c.classroom,el?'Soft freeze: kept in classrooms':'Soft freeze: tents']);return;}
     if(!_accomUnderBar(c))return;
     // The sentinel "Unallocated" church (c.id===UNALLOCATED_ID) has no server-side church row —
     // the server excludes it, so a PATCH here could only 404. No dropdown for it; keep the
@@ -7013,7 +7013,7 @@ function drawAccom(){
     if(!rows)return '';
     const numTh='text-align:center;padding:7px 6px';
     const midTh='text-align:center;padding:7px 6px;border-left:1px solid var(--line);border-right:1px solid var(--line)';
-    return `<h3 style="text-align:center;font-size:var(--t-h2);font-weight:700;color:#000;margin:0 0 4px">Tent City — ${label}</h3>`
+    return `<h3 style="text-align:center;font-size:var(--t-h2);font-weight:700;color:#000;margin:0 0 4px">Tent City: ${label}</h3>`
       +`<div style="text-align:center;font-size:var(--t-sm);color:#000;margin-bottom:12px;line-height:1.55">`
         +`<div>Students: ${totStu} ${totStu===1?'person':'people'} in ${totStuTents} ${totStuTents===1?'tent':'tents'}</div>`
         +`<div>Leaders: ${totLd} ${totLd===1?'person':'people'} in ${totLdTents} ${totLdTents===1?'tent':'tents'}</div>`
@@ -7023,7 +7023,7 @@ function drawAccom(){
   // Double the gap between the male and female sections (~18px → ~40px).
   // Bug-11: a help icon on the FIRST Tent City heading explains the automatic tent logic to a
   // leader who didn't build the app.
-  const tentHelp=helpTip('Tent-kind registrants — plus anyone from a below-75% ministry who chose classroom, unless that ministry is marked \'Left to per-registration\' — are grouped by church and gender, then split into tents of up to 7, students and leaders separately. Filled automatically.',{left:true});
+  const tentHelp=helpTip('Tent-kind registrants, plus anyone from a below-75% ministry who chose classroom, unless that ministry is marked \'Left to per-registration\', are grouped by church and gender, then split into tents of up to 7, students and leaders separately. Filled automatically.',{left:true});
   const tentBlocks=[tentTable('m','Male'),tentTable('f','Female')].filter(Boolean);
   if(tentBlocks.length)tentBlocks[0]=tentBlocks[0].replace('</h3>',' '+tentHelp+'</h3>');
   const tentHtml=tentBlocks.map((b,i)=>`<div style="margin-top:${i===0?18:40}px">${b}</div>`).join('');
@@ -7036,15 +7036,15 @@ function drawAccom(){
   const overRooms=rooms.filter(rm=>_accomRoomUsed(alloc,rm.id)>rm.capacity).length;
   const since=fz?(()=>{try{return new Date(fz.frozenAt).toLocaleString('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});}catch(e){return fz.frozenAt;}})():'';
   const freezeHtml=fz
-    ?`<div class="card" style="border-left:4px solid var(--bad)"><div class="rowsb" style="align-items:center;gap:10px"><div style="min-width:0"><b>Soft freeze on since ${esc(since)}</b> — ${absorbed} late registration${absorbed===1?'':'s'} absorbed, ${overRooms} room${overRooms===1?'':'s'} over capacity</div><button class="btn ghost sm" style="flex:0 0 auto;width:auto" onclick="toggleSoftFreeze(false)">Unfreeze</button></div></div>`
+    ?`<div class="card" style="border-left:4px solid var(--bad)"><div class="rowsb" style="align-items:center;gap:10px"><div style="min-width:0"><b>Soft freeze on since ${esc(since)}</b>. ${absorbed} late registration${absorbed===1?'':'s'} absorbed, ${overRooms} room${overRooms===1?'':'s'} over capacity</div><button class="btn ghost sm" style="flex:0 0 auto;width:auto" onclick="toggleSoftFreeze(false)">Unfreeze</button></div></div>`
     :`<div class="card"><div class="rowsb" style="align-items:center;gap:10px"><div style="min-width:0"><b>Soft-freeze classrooms</b> ${helpTip('For the last few days before camp: groups stop re-splitting at 50, no ministry gains or loses classrooms, and late registrations join their group\'s room even over capacity (shown in red).',{left:true})}</div><button class="btn ghost sm" style="flex:0 0 auto;width:auto" onclick="toggleSoftFreeze(true)">Soft-freeze</button></div></div>`;
   const heals=window._accomHealed||[];
   const healHtml=heals.length&&_accomHealSig(heals)!==_accomHealDismissed()
-    ?`<div class="warnbox" style="margin-top:12px"><div class="rowsb" style="align-items:flex-start;gap:10px"><b>Some placements were cleared — re-place them</b><button class="btn ghost sm" style="flex:0 0 auto;width:auto" onclick="_accomHealDismiss()">Dismiss</button></div>${heals.map(h=>`<div style="margin-top:6px;font-size:var(--t-sm)">${esc(h.roomName)}: ${h.n} placement${h.n===1?'':'s'} for ${esc(h.groupLabel||h.key)} ${h.n===1?'was':'were'} cleared because ${esc(_ACCOM_HEAL_WHY[h.reason]||h.reason)}.</div>`).join('')}</div>`
+    ?`<div class="warnbox" style="margin-top:12px"><div class="rowsb" style="align-items:flex-start;gap:10px"><b>Some placements were cleared. Re-place them</b><button class="btn ghost sm" style="flex:0 0 auto;width:auto" onclick="_accomHealDismiss()">Dismiss</button></div>${heals.map(h=>`<div style="margin-top:6px;font-size:var(--t-sm)">${esc(h.roomName)}: ${h.n} placement${h.n===1?'':'s'} for ${esc(h.groupLabel||h.key)} ${h.n===1?'was':'were'} cleared because ${esc(_ACCOM_HEAL_WHY[h.reason]||h.reason)}.</div>`).join('')}</div>`
     :'';
   box.innerHTML=`${freezeHtml}${healHtml}<h3 class="sec" style="margin-top:14px">Classrooms ${helpTip('Sleeping rooms you set up, each with a capacity. Single-gender, auto-filled to capacity. A church qualifies only when 75%+ of its students chose classroom, or when it is marked \'Left to per-registration\'.',{left:true})}</h3>${roomGrid}
     <h3 class="sec">Classrooms (Pending Allocation) ${helpTip('Groups that qualified for a classroom (75%+ of the ministry chose classroom, or the ministry is marked \'Left to per-registration\') but haven\'t been placed in a room yet, plus anyone with no accommodation type recorded yet.',{left:true})}</h3>${table}
-    <h3 class="sec" style="margin-top:20px">Ministries under 75% ${helpTip('Fewer than 75% of this ministry chose classroom, so everyone from it is automatically counted in Tent City below instead of waiting on a room. Choose \'Left to per-registration\' for a ministry that deliberately splits (e.g. juniors in classrooms, seniors in tents) — its classroom people then appear above to place in rooms.',{left:true})}</h3>${tentedTable}
+    <h3 class="sec" style="margin-top:20px">Ministries under 75% ${helpTip('Fewer than 75% of this ministry chose classroom, so everyone from it is automatically counted in Tent City below instead of waiting on a room. Choose \'Left to per-registration\' for a ministry that deliberately splits (e.g. juniors in classrooms, seniors in tents). Its classroom people then appear above to place in rooms.',{left:true})}</h3>${tentedTable}
     ${tentHtml||'<p class="note-hint" style="margin-top:14px">Tent City auto-distribution appears once registrants have a tent accommodation kind set.</p>'}`;
 }
 RENDER.compose=function(){
@@ -7058,9 +7058,9 @@ RENDER.compose=function(){
       :`<button class="on" data-aud="myzone" onclick="setAud(this)">${esc(ACTOR.zone)} Zone</button>`}
     </div>
     ${isDir?`<div id="zoneWrap" style="display:${isZoneEd?'block':'none'}"><label>Zone</label><select id="zoneSel">${ZONES.map(z=>`<option ${ed&&ed.zone===z?'selected':''}>${z}</option>`).join('')}</select></div>`:''}
-    <label style="display:flex;align-items:center;gap:6px">Priority ${helpTip('Normal stays inside the app: it appears in the recipient’s Notices list and on their home screen, and nobody is alerted until they next open the app. Urgent does the same, is styled red and shows its full message — and also sends a phone notification to every leader who has turned alerts on for their device. Only the TITLE goes to the phone (it shows on a locked screen, so keep names out of it); the message itself is only visible once they open the app. A phone alert can still take a few minutes and only reaches leaders who opted in, so for something happening in the next few minutes, radio or find the person.')}</label><div class="seg" id="priSeg"><button class="${(!ed||ed.priority!=='urgent')?'on':''}" data-pri="normal" onclick="setPri(this)">${icSm('check')} Normal</button><button class="${ed&&ed.priority==='urgent'?'on':''}" data-pri="urgent" onclick="setPri(this)">${icSm('urgent')} Urgent</button></div>
+    <label style="display:flex;align-items:center;gap:6px">Priority ${helpTip('Normal stays inside the app: it appears in the recipient’s Notices list and on their home screen, and nobody is alerted until they next open the app. Urgent does the same, is styled red and shows its full message. It also sends a phone notification to every leader who has turned alerts on for their device. Only the TITLE goes to the phone (it shows on a locked screen, so keep names out of it); the message itself is only visible once they open the app. A phone alert can still take a few minutes and only reaches leaders who opted in, so for something happening in the next few minutes, radio or find the person.')}</label><div class="seg" id="priSeg"><button class="${(!ed||ed.priority!=='urgent')?'on':''}" data-pri="normal" onclick="setPri(this)">${icSm('check')} Normal</button><button class="${ed&&ed.priority==='urgent'?'on':''}" data-pri="urgent" onclick="setPri(this)">${icSm('urgent')} Urgent</button></div>
     <label>Title</label><input class="fld" id="ntitle" value="${ed?esc(ed.title):''}">
-    <p class="note-hint" style="margin:4px 0 0">On an Urgent notice this title is what appears on leaders’ phones, including on a locked screen — keep student names out of it.</p>
+    <p class="note-hint" style="margin:4px 0 0">On an Urgent notice this title is what appears on leaders’ phones, including on a locked screen. Keep student names out of it.</p>
     <label>Message</label><textarea id="nbody">${ed?esc(ed.body):''}</textarea>
     <label>When</label><div class="seg" id="whenSeg"><button class="${when==='now'?'on':''}" data-when="now" onclick="setWhen(this)">Send now</button><button class="${when==='schedule'?'on':''}" data-when="schedule" onclick="setWhen(this)">${icSm('clock')} Schedule</button></div>
     <div id="schedWrap" style="display:${when==='schedule'?'block':'none'}"><label>Deliver at (Brisbane time)</label><input class="fld" type="datetime-local" id="schedAt" value="${schedVal}"></div>
@@ -7114,12 +7114,12 @@ function _schedNoticeCard(n){return `<div class="ncard ${n.priority==='urgent'?'
       ${n.priority==='urgent'?'<span class="ntag" style="background:#fdecec;color:var(--bad)">Urgent</span>':''}
       <span class="ntime">${icSm('clock')} ${esc(_schedLabel(n.scheduledFor))}</span></div>
       <div class="ntitle">${esc(n.title)}</div><div class="nbody">${esc(n.body)}</div>
-      <div class="rowsb" style="align-items:center;margin-top:8px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>
+      <div class="rowsb" style="align-items:center;margin-top:8px"><div class="nfrom" style="margin:0">From ${esc(n.senderName)}</div>
         <div style="display:flex;gap:6px"><button class="btn ghost sm" onclick="editNotice('${n.id}')">Edit</button><button class="btn ghost sm" onclick="deleteScheduled('${n.id}')">Delete</button></div></div></div>`;}
 // Kept as an alias (item 10): the two screens merged, but `go('scheduled')` is still reachable
 // from older links and from the compose flow. Redirect to the merged screen's Scheduled tab.
 RENDER.scheduled=function(){NOTICE_SUB='scheduled';return gotoTab('notifs');};
-function editNotice(id){const n=(window._schedList||[]).find(x=>x.id===id);if(!n){toast('Notice not found — refresh');return;}window._editNotice=n;go('compose');}
+function editNotice(id){const n=(window._schedList||[]).find(x=>x.id===id);if(!n){toast('Notice not found. Refresh');return;}window._editNotice=n;go('compose');}
 async function deleteScheduled(id){if(!await confirmSheet({title:'Delete this scheduled notice?',confirmLabel:'Delete',danger:true}))return;try{await api('/notifications/'+id,{method:'DELETE'});toast('Deleted');NOTICE_SUB='scheduled';RENDER.notifs();}catch(e){toast(e.message,{error:1});}}
 
 /* ===== MY YOUTH at-camp ===== */
@@ -7130,7 +7130,7 @@ async function deleteScheduled(id){if(!await confirmSheet({title:'Delete this sc
 let _fdScreen='firstday';
 RENDER.firstday=async function(){
   _fdScreen='firstday';
-  paint('firstday','<p class="note-hint" style="margin-top:40px;text-align:center">Loading…</p>','First Day Sign In','Select students to confirm');
+  paint('firstday','<p class="note-hint" style="margin-top:40px;text-align:center">Loading…</p>','First day sign-in','Select students to confirm');
   const [camperPage,regList]=await Promise.all([api(_scoped('/campers?pageSize=300')),api(_scoped('/registrants'))]);
   const campers=(Array.isArray(camperPage)?camperPage:camperPage.items||[]).filter(c=>c.kind==='student');
   const camperIds=new Set(campers.map(c=>c.id));
@@ -7145,7 +7145,7 @@ RENDER.firstday=async function(){
 // output to the active `checkin` screen so the tab highlight, Back stack and nav token stay stable.
 async function _renderArrival(){
   _fdScreen='checkin';
-  paint('checkin','<p class="note-hint" style="margin-top:40px;text-align:center">Loading…</p>','First Day Sign In','Select students to confirm');
+  paint('checkin','<p class="note-hint" style="margin-top:40px;text-align:center">Loading…</p>','First day sign-in','Select students to confirm');
   const [camperPage,regList]=await Promise.all([api(_scoped('/campers?pageSize=300')),api(_scoped('/registrants'))]);
   // 2026-07-26: LEADERS are listed on this screen too. They were filtered out of BOTH feeds, so a
   // leader missed by the pre-camp→at-camp bulk sign-in (added later, or arriving on day 1 before
@@ -7178,7 +7178,7 @@ function fdDraw(){
     // AC-4: initials bubble is gender-coloured via .av.male/.av.female (blue/pink).
     const av=`<div class="av ${esc(c.gender)}">${initials(c.firstName+' '+c.lastName)}</div>`;
     // Leaders have no grade — badge them "Leader" rather than showing "Yr —".
-    const gradeLabel=c.kind==='leader'?'Leader':'Grade '+(c.grade||'—');
+    const gradeLabel=c.kind==='leader'?'Leader':(c.grade?'Grade '+c.grade:'Not recorded');
     // 2026-09-28: small pink fork & knife beside the badge when the person (student or leader) has
     // any dietary requirement; tooltip lists them. Nil/None answers are already stripped on import.
     const diet=(c.dietaryRequirements||[]).filter(Boolean);
@@ -7199,7 +7199,7 @@ function fdDraw(){
   }
   const pendingCount=pending.size;
   let html=`
-    <div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">First-day arrivals</span>${helpTip('Tick each person as they arrive on day one, then Confirm to sign them in. This marks them on site — use the daily check-in for the twice-daily roll call after that.')}</div>
+    <div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">First-day arrivals</span>${helpTip('Tick each person as they arrive on day one, then Confirm to sign them in. This marks them on site. Use the daily check-in for the twice-daily roll call after that.')}</div>
     <div class="filters" style="margin-bottom:10px">
       <select onchange="window._fdGender=this.value;fdDraw()">
         <option value="all" ${gen==='all'?'selected':''}>All genders</option>
@@ -7221,7 +7221,7 @@ function fdDraw(){
   const el=document.getElementById(_fdScreen);
   const sc=_scroller(el);const y=sc?sc.scrollTop:0;
   if(el){el.innerHTML=html;_applyNameFilter(_fdScreen,_ciQ);if(sc)sc.scrollTop=y;}
-  document.getElementById('barT').textContent='First Day Sign In';
+  document.getElementById('barT').textContent='First day sign-in';
   document.getElementById('barS').textContent=_hdrSubText((notIn.length-pendingCount)+' remaining');
 }
 function fdToggle(id,rowEl){
@@ -7249,7 +7249,7 @@ async function fdConfirmAll(){
       })
       .catch(e=>{fail++;if(!firstErr)firstErr=(e&&e.message)||'';})
   ));
-  if(fail)toast(fail+' failed — '+(firstErr||'please retry'));
+  if(fail)toast(fail+' failed: '+(firstErr||'please retry'));
   else toast(ok+' signed in');
   fdDraw();
 }
@@ -7258,7 +7258,7 @@ RENDER.myyouth=async function(){ await _renderMyGroup('myyouth'); };
 // My-group roster (At camp / Signed out / Late arrivals) rendered into `screenId`. Used by the
 // legacy `myyouth` screen and by the merged Students tab (screenId='students').
 async function _renderMyGroup(screenId){
-  paint(screenId,'<p class="note-hint" style="margin-top:40px;text-align:center">Loading…</p>','Student Search','At camp · signed out · late');
+  paint(screenId,'<p class="note-hint" style="margin-top:40px;text-align:center">Loading…</p>','Students','At camp · signed out · late');
   // Feature 1: the real /campers list is genuinely empty pre-camp (nobody's arrived) — while
   // previewing the at-camp view, build a simulated "everyone but 5 already arrived" list instead
   // (client-side only) so the roster/search screens demo populated rather than blank.
@@ -7269,7 +7269,7 @@ async function _renderMyGroup(screenId){
   const isWide=['zoneLeader','director','admin'].includes(ACTOR.role);
   const churchFilterHtml=isWide?_myChurchFilterHtml(items):'';
   window._myYouthAll=items;
-  const base=`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">Your group</span>${helpTip('Everyone in your group, split into At camp, Signed out, and Not signed in. Tap a name to see their details and contacts.')}</div><div class="filters">${churchFilterHtml}<select id="myGenderF" onchange="setMyFilter()"><option value="all">All genders</option><option value="female" ${MY_FILTER.gender==='female'?'selected':''}>Girls</option><option value="male" ${MY_FILTER.gender==='male'?'selected':''}>Guys</option></select><select id="myGradeF" onchange="setMyFilter()"><option value="all">All grades</option>${GRADES.map(g=>`<option value="${g}" ${String(MY_FILTER.grade)===String(g)?'selected':''}>Grade ${g}</option>`).join('')}<option value="leaders" ${MY_FILTER.grade==='leaders'?'selected':''}>Leaders</option></select></div><div id="myYouthList"></div>`;
+  const base=`<div class="rowsb" style="margin-bottom:8px"><span class="lbl" style="margin:0">My group</span>${helpTip('Everyone in your group, split into At camp, Signed out, and Not signed in. Tap a name to see their details and contacts.')}</div><div class="filters">${churchFilterHtml}<select id="myGenderF" onchange="setMyFilter()"><option value="all">All genders</option><option value="female" ${MY_FILTER.gender==='female'?'selected':''}>Girls</option><option value="male" ${MY_FILTER.gender==='male'?'selected':''}>Guys</option></select><select id="myGradeF" onchange="setMyFilter()"><option value="all">All grades</option>${GRADES.map(g=>`<option value="${g}" ${String(MY_FILTER.grade)===String(g)?'selected':''}>Grade ${g}</option>`).join('')}<option value="leaders" ${MY_FILTER.grade==='leaders'?'selected':''}>Leaders</option></select></div><div id="myYouthList"></div>`;
   document.getElementById(screenId).innerHTML=base;
   filterMyYouth();
 }
@@ -7521,7 +7521,7 @@ const _pLastOut=(p,x)=>_pAtCamp(p,x)?null:(p.signOutHistory||[]).filter(e=>e.typ
 const _MEDS_NAMED='Panadol, Ibuprofen or Antihistamine';
 function _pStrip(p,x,role,src){
   const on=f=>pv(f,role,p,src)!==PV_H,dot=c=>'<span class="sdot'+(c?' '+c:'')+'"></span>';
-  const bits=[on('strip.grade')&&'<span data-pf="strip.grade">'+(p.kind==='leader'?'Leader (18+)':'Grade '+esc(p.grade||'—'))+'</span>',
+  const bits=[on('strip.grade')&&'<span data-pf="strip.grade">'+(p.kind==='leader'?'Leader (18+)':(p.grade?'Grade '+esc(p.grade):'Not recorded'))+'</span>',
     on('strip.zone')&&'<span data-pf="strip.zone">'+esc(p.zone||'')+' Zone</span>',
     on('strip.church')&&'<span data-pf="strip.church">'+esc(p.churchName||'')+'</span>'].filter(Boolean).join(' · ');
   let st='';
@@ -7978,9 +7978,9 @@ RENDER.testimonies=async function(){
     <div class="infobox" style="font-size:.82rem">A testimony is a true story of something God did at camp. Pick a student if it's about one, or leave it blank. Leaders and directors can read it.</div>
     <div class="card"><label>Student (optional)</label><select id="tmCamper">${opts}</select>
     <label>Testimony</label><textarea id="tmBody" maxlength="1900" placeholder="What happened? Whose story is it? What did God do?" style="min-height:120px"></textarea>
-    <div class="tglrow" style="margin-top:10px"><div><div class="tgl-l">Mark as sensitive</div><div class="sub">Hides this testimony from church logins — zone leaders, directors and admins still read it, and so does the prayer team if it names a student. Saving it does not alert anyone.</div></div>
+    <div class="tglrow" style="margin-top:10px"><div><div class="tgl-l">Mark as sensitive</div><div class="sub">Hides this testimony from church logins. Zone leaders, directors and admins still read it, and so does the prayer team if it names a student. Saving it does not alert anyone.</div></div>
     <label class="tgl"><input type="checkbox" id="tmSensitive"><span class="track"></span></label></div>
-    <button class="btn" style="margin-top:10px" onclick="submitTestimony()">Submit testimony</button></div>`,'Submit Testimonies','');
+    <button class="btn" style="margin-top:10px" onclick="submitTestimony()">Submit testimony</button></div>`,'Share a testimony','');
 };
 async function submitTestimony(){const camperId=sel('tmCamper'),body=val('tmBody');
   const leader=_actingName(); // item 2: account name (church initials / account display name)
@@ -7994,7 +7994,7 @@ async function submitTestimony(){const camperId=sel('tmCamper'),body=val('tmBody
    without touching the DOM — the chips are the view, this is the state. */
 const NOTE_CAT_OPTIONS=[
   {v:'testimony',label:'Testimony'},
-  {v:'note',label:'Student note'},
+  {v:'note',label:'Note'},
   {v:'sensitive',label:'Sensitive note'},
   {v:'firstaid',label:'First-aid'},
   {v:'prayer',label:'Prayer'},
@@ -8051,7 +8051,7 @@ RENDER.notes=async function(presetFilter){
   const signedOut=camps.filter(c=>c.atCamp===false&&(c.signOutHistory||[]).some(e=>e.type==='out')).map(c=>{
     const last=(c.signOutHistory||[]).filter(e=>e.type==='out').slice(-1)[0]||{};
     return {camperName:c.firstName+' '+c.lastName,church:c.churchName,zone:c.zone,gender:c.gender,grade:c.grade,
-      camperId:c.id,cat:'signedout',body:last.reason?('Reason: '+last.reason):'Signed out of camp',authorName:last.leaderName||'—',createdAt:last.timestamp||c.updatedAt};
+      camperId:c.id,cat:'signedout',body:last.reason?('Reason: '+last.reason):'Signed out of camp',authorName:last.leaderName||'Not recorded',createdAt:last.timestamp||c.updatedAt};
   });
   // Feature 3: incidents surface here as a read-only "Incidents" record type. The summary is
   // decrypted server-side; zone (not church) is the only locational field on an incident.
@@ -8137,7 +8137,7 @@ function drawNotes(){
     let bodyHtml;
     if(c==='firstaid'){const p=_faParse(n.body);
       bodyHtml=`<div style="font-size:.86rem;margin:4px 0">
-        ${p.problem?`<div style="white-space:pre-line"><b style="color:var(--alert-ink)">Problem:</b> ${esc(p.problem)}</div>`:''}
+        ${p.problem?`<div style="white-space:pre-line"><b style="color:var(--alert-ink)">What happened:</b> ${esc(p.problem)}</div>`:''}
         ${p.treatment?`<div style="white-space:pre-line"><b style="color:var(--consent-ok-ink)">Treatment:</b> ${esc(p.treatment)}</div>`:''}
         ${p.amendment?`<div style="white-space:pre-line"><b>Amendment:</b> ${esc(p.amendment)}</div>`:''}
         ${p.firstAider?`<div class="sub" style="color:var(--ink-2)">First-aider: ${esc(p.firstAider)}${p.broughtBy?' · brought by '+esc(p.broughtBy):''}</div>`:''}</div>`;
@@ -8160,7 +8160,7 @@ function drawNotes(){
        `min-width:0` on the name lets a long student name ellipsis rather than shoving the
        badge off the row; the badge block is `flex:0 0 auto` so it never shrinks. */
     return `<div class="card${n.camperId&&c!=='incident'?' tap':''}" style="${zoneAccentStyle(n.zone)}"${n.camperId&&c!=='incident'?` onclick="openPerson('${esc(jsq(n.camperId))}')"`:''}><div class="rowsb" style="align-items:center;gap:8px">
-      <div class="nm" style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(n.camperName||'—')}</div>
+      <div class="nm" style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(n.camperName||'Not recorded')}</div>
       <div style="flex:0 0 auto;display:flex;align-items:center;gap:6px">${right}${badge(n)}</div></div>
     ${bodyHtml}
     <div class="sub">${esc(n.authorName)} · ${dtFmt(n.createdAt)}${n.church&&n.church!==n.authorName?' · '+esc(n.church):''}</div></div>`;}).join(''):emptyState('note','No records match these filters.');
@@ -8191,15 +8191,15 @@ RENDER.incidents=async function(){
     const del=canDelete?`<button class="btn ghost sm" onclick="deleteIncident('${i.id}')">${icSm('trash')}</button>`:'';
     return `<div class="card"><div class="rowsb" style="align-items:center"><div class="nm">${sev}${i.zone?' <span class="sub">'+esc(i.zone)+' Zone</span>':''}</div>${del}</div>
       <div style="font-size:var(--t-body);margin:6px 0;white-space:pre-wrap">${esc(i.summary)}</div>
-      <div class="sub">${esc(i.createdByName||'—')} · ${dtFmt(i.createdAt)}${i.occurredAt?' · <b>occurred</b> '+dtFmt(i.occurredAt):''}</div></div>`;
+      <div class="sub">${esc(i.createdByName||'Not recorded')} · ${dtFmt(i.createdAt)}${i.occurredAt?' · <b>occurred</b> '+dtFmt(i.occurredAt):''}</div></div>`;
   }).join(''):emptyState('alert',list?'No incidents logged yet.':"Couldn't load incidents. Open this screen again to retry.");
   paint('incidents',`<div class="infobox" style="font-size:.82rem">Log a safeguarding or operational incident. <b>Low</b> is just recorded. <b>High</b> also sends an urgent alert to zone leaders, directors and admins.</div>
     <div class="card">
       <label>What happened?</label>
-      <textarea class="fld" id="incSummary" placeholder="Describe the incident — who, what, when, action taken" style="min-height:120px"></textarea>
+      <textarea class="fld" id="incSummary" placeholder="Describe the incident: who, what, when, action taken" style="min-height:120px"></textarea>
       <label style="margin-top:8px">When did it happen? <span class="sub">(optional)</span></label>
       <input class="fld" type="datetime-local" id="incOccurred">
-      <p class="note-hint" style="margin:4px 0 0">Leave blank if it's happening now — the logging time is always recorded either way.</p>
+      <p class="note-hint" style="margin:4px 0 0">Leave blank if it's happening now. The logging time is always recorded either way.</p>
       <label style="margin-top:8px">Severity</label>
       <div class="seg" style="margin-top:4px">
         <button type="button" class="on" id="incSev-low" onclick="setIncSeverity('low')">Low · record</button>
@@ -8248,7 +8248,7 @@ RENDER.admin=function(){
   const _adminTile=(icon,label,action)=>`<div class="tile" onclick="${action}"><div class="ic">${ic(icon)}</div><div class="l">${label}</div></div>`;
   // At camp on a camp day the switch back is LOCKED (server refuses it too) — see _modeSwitchLocked.
   const modeTile=!isAdmin?'':_modeSwitchLocked()
-    ?_adminTile('lock','Pre-Camp switch locked (camp running)',"toast('Locked while camp is running — opens again after the last camp day')")
+    ?_adminTile('lock','Pre-Camp switch locked (camp running)',"toast('Locked while camp is running. Opens again after the last camp day.')")
     :_adminTile('swap',`Switch to ${CAMP_MODE==='pre-camp'?'At-Camp':'Pre-Camp'}`,'switchMode()');
   const dataTile=isAdminOrDirector?_adminTile('download',isAdmin?'Data Export/Reset':'Records &amp; Export',"go('adminData')"):'';
   const importTile=isAdmin?_adminTile('upload','Data Import',"go('import')"):'';
@@ -8298,7 +8298,7 @@ RENDER.admin=function(){
     <div class="h3" style="margin:16px 0 6px">Data</div>
     <div class="tiles">
       ${importTile}${dataTile}${budgetTile}${studentsTile}
-    </div>`,'Admin console','Back office');
+    </div>`,'Admin','');
 };
 
 // 2026-09-28: an accidental "Switch to Pre-Camp" on camp day 1 signed out everyone who had arrived.
@@ -8391,7 +8391,7 @@ RENDER.adminAccounts=async function(){
     const head=`<div class="ch-head">
         <div style="min-width:0">
           <div class="ch-name">${esc(c.name)}</div>
-          <div class="ch-sub">Church · ${esc(c.zone||'—')}${accts.length?' · @'+esc(_churchUserBase(accts[0].username)):'<span style="color:var(--bad)"> · no login</span>'}</div>
+          <div class="ch-sub">Church · ${esc(c.zone||'Not recorded')}${accts.length?' · @'+esc(_churchUserBase(accts[0].username)):'<span style="color:var(--bad)"> · no login</span>'}</div>
         </div>
         <div style="display:flex;gap:4px;flex:0 0 auto">
           <button class="iconbtn" title="Account Info" aria-label="Account Info" onclick="editChurchName('${c.id}')">${ic('edit')}</button>
@@ -8400,7 +8400,7 @@ RENDER.adminAccounts=async function(){
     const half=cu=>{const male=cu.genderScope==='male',female=cu.genderScope==='female';
       return `<div class="ch-half ${male?'ch-m':female?'ch-f':''}">
         <div class="ch-g">${male?'Boys':female?'Girls':'Both'}${cu.status==='inactive'?' · inactive':''}</div>
-        <div class="ch-u">@${esc(cu.username||'—')}</div>
+        <div class="ch-u">${cu.username?'@'+esc(cu.username):'Not recorded'}</div>
         <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
           <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="changePassword('${cu.id}')">${ic('key')}<span>Password</span></button>
           ${cu.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${cu.id}')">${ic('preview')}<span>Preview</span></button>`:''}
@@ -8411,8 +8411,8 @@ RENDER.adminAccounts=async function(){
     // above; deleting it does not delete the church or either gender login.
     const dualBlock=dual
       ?`<div class="ch-dual">
-          <div class="ch-g">${icSm('users')} All — both genders${dual.status==='inactive'?' · inactive':''}</div>
-          <div class="ch-u">@${esc(dual.username||'—')}</div>
+          <div class="ch-g">${icSm('users')} All: both genders${dual.status==='inactive'?' · inactive':''}</div>
+          <div class="ch-u">${dual.username?'@'+esc(dual.username):'Not recorded'}</div>
           <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
             <button class="iconbtn lab" style="flex:1 1 auto" title="Change password" aria-label="Change password" onclick="changePassword('${dual.id}')">${ic('key')}<span>Password</span></button>
             ${dual.status!=='inactive'?`<button class="iconbtn lab" style="flex:1 1 auto" title="Preview this login" aria-label="Preview this login" onclick="confirmEnterAccountPreview('${dual.id}')">${ic('preview')}<span>Preview</span></button>`:''}
@@ -8433,7 +8433,7 @@ RENDER.adminAccounts=async function(){
      describing itself wrongly as much as it was hard to find. */
   paint('adminAccounts',`
     <div class="card"><div class="lbl" style="margin-top:0">Leadership accounts</div>${lr}</div>
-    <div class="card"><div class="rowsb" style="align-items:center"><div class="lbl" style="margin-top:0">Churches ${helpTip('Churches named in a registration upload are auto-created, with the zone defaulting to Yellow — set the zone and login via Account Info. The Church accommodation override card lives on the Accommodation allocations screen.')}</div>
+    <div class="card"><div class="rowsb" style="align-items:center"><div class="lbl" style="margin-top:0">Churches ${helpTip('Churches named in a registration upload are auto-created, with the zone defaulting to Yellow. Set the zone and login via Account Info. The Church accommodation override card lives on the Accommodation allocations screen.')}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="bulkChurchUpdate()">${icSm('key')} Bulk Church Update</button></div></div>${cr}</div>
     <details class="setg" style="margin-bottom:12px"><summary>${icSm('key')} Start of season: new passwords for everyone</summary><div style="padding:0 16px 14px">
       <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap">
@@ -8453,7 +8453,7 @@ RENDER.adminAccounts=async function(){
       <div id="aAdminWarn" class="warnbox" style="display:none;margin-top:8px">${icSm('alert')} An admin can see and change everything, including creating and deleting other accounts. Only the original admin account is protected from deletion.</div>
       <button class="btn" onclick="addAcct()" style="margin-top:10px;width:100%">Create account</button></div>
     <div class="card"><div class="lbl" style="margin-top:0">Add a church (with its login)</div>
-      <div class="warnbox">${icSm('alert')} Church name must match the registration export exactly — registrations are matched by name.</div>
+      <div class="warnbox">${icSm('alert')} Church name must match the registration export exactly. Registrations are matched by name.</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Church name</label><input class="fld" id="ncName" placeholder="e.g. Northside" style="flex:1"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Zone</label><div style="flex:1">${zoneSel('ncZone')}</div></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><label style="flex:0 0 78px;font-size:.72rem">Username base</label><input class="fld" id="ncUser" placeholder="e.g. northside (letters, numbers, . _ -)" style="flex:1" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
