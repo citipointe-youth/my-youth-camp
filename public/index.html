@@ -675,7 +675,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .toast.has-act{pointer-events:auto;}
 .toast.error{border-left:4px solid var(--bad);}
 .toast.over-sheet{bottom:auto;top:calc(env(safe-area-inset-top) + 8px);}
-.toast.above-undo{bottom:calc(max(var(--nav-h),var(--kb)) + 64px);}
+.toast.above-undo,body:has(.setg-save,.fd-confirm) .toast:not(.over-sheet){bottom:calc(max(var(--nav-h),var(--kb)) + 64px);} /* LS2 S1: also when the bar arrives after the toast */
 .toast-msg{flex:1;min-width:0;}
 .toast:has(.toast-act) .toast-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .toast-act{background:none;border:0;color:var(--surface);font:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px;cursor:pointer;}
@@ -808,6 +808,11 @@ body{font-variant-numeric:tabular-nums;}
 .sdot{width:8px;height:8px;border-radius:50%;background:var(--ink-2);}.sdot.ok{background:var(--ok);}.sdot.warn{background:var(--warn);}.sdot.bad{background:var(--bad);}
 .pline,.pfacts>div{margin:0;padding:6px 0;font-size:var(--t-sm);}.pfacts{margin-bottom:var(--s3);}
 .pb-hint{text-align:left;margin:2px 0 0;display:block;}.pcons{flex-wrap:wrap;}
+/* R21 R2: contact rows: number on its own line, Call and Msg wrap as a pair, all on the right edge. */
+.kv2:has(.cp){align-items:center;}.kv2 .cp{justify-content:flex-end;}.kv2 .cp-num{flex-basis:100%;text-align:right;}.kv2 .pb-hint{text-align:right;}
+/* R21 R3: the notes/log heading clears the button above it. R4: one consent per line, status pill on the right. */
+[data-pf="notes.list"]>.lbl{margin-top:var(--s4);}
+.pcons>span{flex:1 1 100%;display:flex;align-items:center;gap:6px;}.pcons .pill{margin-left:auto;}
 .noteitem{scroll-margin-top:calc(var(--hdr-h) + 8px);}
 .pform-strip{margin:0 0 8px;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--accent);text-decoration:underline;cursor:pointer;}
@@ -908,6 +913,7 @@ body{font-variant-numeric:tabular-nums;}
   /* tiles stay fluid (auto-fill, larger min) so the wide main area fills with 4+ columns
      rather than being capped at 3. */
   .tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+  .tiles.more{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));} /* R21 R5: the longest More label fits its chip */
   /* A6 follow-up (Phase 2): dense card lists (My Youth roster, Budget church rows) use the
      horizontal space on laptop instead of staying a single tall column. Continuous 2-up grid;
      children's own margin-bottom is folded into the grid gap. Phone/tablet keep the single
