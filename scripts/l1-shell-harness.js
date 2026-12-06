@@ -27,7 +27,7 @@ function world(extra) {
   const els = { toast: mkEl('div'), modal: mkEl('div') };
   const timers = [];
   const ctx = Object.assign({
-    document: { getElementById: id => els[id] || null, createElement: mkEl, documentElement: { style: { setProperty() {} } } },
+    document: { getElementById: id => els[id] || null, querySelector: () => els.saveBar || null, createElement: mkEl, documentElement: { style: { setProperty() {} } } },
     setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout: () => { timers.length = 0; },
     String, Math, Promise, console, esc: s => String(s), jsq: s => String(s), els,
   }, extra || {});
@@ -51,6 +51,8 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   w.ctx.toast('Bad', { error: 1 }); ok(t.classList.contains('error') && t.attrs['aria-live'] === 'assertive' && w.timers.length === 0, 'error stays, assertive');
   w.els.modal.classList.add('show'); w.ctx.toast('x'); ok(t.classList.contains('over-sheet'), 'over a sheet');
   w.els.modal.classList.remove('show'); w.els.undoToast = { style: { display: 'flex' } }; w.ctx.toast('x'); ok(t.classList.contains('above-undo'), 'above the undo bar');
+  w.els.undoToast = null; w.els.saveBar = {}; w.ctx.toast('x'); ok(t.classList.contains('above-undo'), 'above a sticky save bar');
+  w.els.saveBar = null; w.ctx.toast('x'); ok(!t.classList.contains('above-undo'), 'no offset without a bar');
 }
 // ---- sheets
 {

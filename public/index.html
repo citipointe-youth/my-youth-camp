@@ -55,7 +55,6 @@
 /* spacing scale (C5) — L-1 (Phase 5): dropped the genuinely-unused steps (--s1/--s5/--s6/--s7,
    --r-lg); the remaining tokens are referenced in live styles. */
 --s2:8px;--s3:12px;--s4:16px;
---shadow-sm:0 4px 12px rgba(30,27,75,.07);
 /* Phase 4 (first-aid UX): darker secondary ink for legibility (replaces --muted for body-level
    secondary text on the first-aid screens) + SOFTENED alert/consent surfaces (calm, not alarming). */
 --alert-bg:#fff8ed;--alert-bd:#fcd9a6;--alert-ink:#9a5b15;
@@ -389,7 +388,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .gbadge.leader{background:var(--accent-press);}
 .nm{font-weight:700;font-size:var(--t-body);color:var(--ink);}.sub{font-size:var(--t-xs);color:var(--ink-2);}
 .chev{color:var(--line-2);font-size:var(--t-h3);font-weight:700;}
-.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;box-shadow:0 0 0 3px rgba(79,70,229,.08);}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent);}
 .search input{border:none;outline:none;font-size:var(--t-lg);flex:1;background:none;font-family:inherit;}
 .faq-item{background:var(--surface);border:1px solid var(--line);border-radius:13px;margin-bottom:8px;overflow:hidden;}
 .faq-item .q{padding:13px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600;font-size:var(--t-body);gap:10px;}
@@ -409,7 +408,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 #dayseg{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;flex-wrap:nowrap;}
 #dayseg button{flex:0 0 auto;min-width:68px;scroll-snap-align:start;}
 .filters{display:flex;gap:8px;margin-bottom:11px;}
-.filters select{flex:1;font-size:var(--t-sm);padding:8px 10px;}
+.filters select{flex:1;font-size:max(16px,var(--t-sm));padding:8px 10px;}
 .ncard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-2);border-radius:14px;padding:12px 14px;margin-bottom:9px;}
 .ncard.urgent{border-left-color:var(--bad);}.ncard.zone{border-left-color:var(--teal);}
 .ntag{font-size:var(--t-micro);font-weight:700;padding:2px 9px;border-radius:999px;background:var(--accent-tint);color:var(--accent-press);letter-spacing:.03em;}
@@ -590,7 +589,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    that left it stranded at the end of a long roster instead of floating over it. Fixed to the
    viewport, above the nav (`.tabs` is z-index 100) and below `.modal` (120). */
 .fd-confirm{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(var(--nav-h),var(--kb)) + 8px);z-index:105;width:min(420px,calc(100% - 32px));margin:0;}
-.fd-confirm .btn{}
 @media(min-width:980px){.fd-confirm{bottom:24px;}}
 /* Item 9 (2026-07-31): the admin Settings save button floats above the bottom nav instead of
    sitting at the end of the page. Camp settings is three long collapsible sections; the admin
@@ -616,7 +614,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    styling so the four controls read as one row of dropdowns. */
 .msel{position:relative;}
 .msel-btn{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:6px;}
-.msel-btn:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.1);outline:none;}
+.msel-btn:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 10%,transparent);outline:none;}
 .msel-btn .msel-v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .msel-btn .msel-c{flex:0 0 auto;opacity:.55;font-size:var(--t-xs);}
 /* z-index sits above cards but well under the nav (100) — see the overlay ladder note. */
@@ -1595,7 +1593,7 @@ function toast(m,o){
     b.onclick=e=>{e.stopPropagation();_toastHide();o.action.fn();};t.appendChild(b);}
   t.classList.toggle('has-act',!!(o.action||o.error));t.classList.toggle('error',!!o.error);
   t.classList.toggle('over-sheet',document.getElementById('modal').classList.contains('show'));
-  t.classList.toggle('above-undo',!!(u&&u.style.display==='flex'));
+  t.classList.toggle('above-undo',!!(u&&u.style.display==='flex')||!!document.querySelector('.setg-save,.fd-confirm'));
   t.classList.add('show');clearTimeout(tT);
   if(!o.error)tT=setTimeout(_toastHide,o.action?(o.ms||4000):Math.max(2400,String(m).length*70));
 }
@@ -1634,7 +1632,7 @@ function _typed(sel){return [...document.querySelectorAll(sel)].some(el=>el.valu
 (function(){
   const sh=document.getElementById('sheet');if(!sh)return;let y0=null,dy=0;
   const wide=()=>window.matchMedia&&matchMedia('(min-width:600px)').matches;
-  sh.addEventListener('touchstart',e=>{y0=null;if(wide()||e.touches.length!==1)return;const t=e.touches[0];if(t.clientY-sh.getBoundingClientRect().top<40){y0=t.clientY;dy=0;}},{passive:true});
+  sh.addEventListener('touchstart',e=>{y0=null;if(wide()||e.touches.length!==1)return;const t=e.touches[0];if(sh.scrollTop===0&&t.clientY-sh.getBoundingClientRect().top<40){y0=t.clientY;dy=0;}},{passive:true});
   sh.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(!_reducedMotion())sh.style.transform='translateY('+dy+'px)';},{passive:true});
   sh.addEventListener('touchend',()=>{if(y0===null)return;y0=null;
     if(dy>80)_dismissModal();
@@ -2255,11 +2253,6 @@ function _showScreen(id){
   const tab=hasOwnTab?id:TAB_OF[id];
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',!!(tab&&t.dataset.tab===tab)));
 }
-document.addEventListener('keydown',e=>{
-  if((e.key!=='Enter'&&e.key!==' ')||e.target.matches('button,a,input,textarea,select')||!e.target.matches('[role=button]'))return;
-  if(e.target.closest('#checkin'))return; // the check-in tap stays as it is
-  e.preventDefault();e.target.click();
-});
 function _paint(id,html,t,s){
   document.getElementById('barT').textContent=t;
   document.getElementById('barS').textContent=_hdrSubText(s);}
@@ -2772,7 +2765,7 @@ async function _navTo(id,arg,keepY){
   if(hasContent){_showScreen(id);
     // Screen first: the old paint shows at once; say how old it is when it is old (the refresh repaints and drops the line).
     const age=Date.now()-(_paintedAt[id]||Date.now());
-    if(age>120000&&!el.querySelector('.upd'))el.insertAdjacentHTML('afterbegin','<p class="upd" role="status">Updated '+_agoText(age)+'</p>');
+    if(age>120000&&id!=='checkin'&&!el.querySelector('.upd'))el.insertAdjacentHTML('afterbegin','<p class="upd" role="status">Updated '+_agoText(age)+'</p>');
   }else _spinner(id);
   if(keepY!=null){const sc0=_scroller(el);if(sc0)sc0.scrollTop=keepY;}
   try{ if(RENDER[id]) await RENDER[id](arg,tok); if(keepY!=null&&!_stale(tok)){const sc1=_scroller(el);if(sc1)sc1.scrollTop=keepY;} }
@@ -6928,7 +6921,7 @@ function drawAccom(){
     // Stays listed while flagged, so it can be switched back.
     const on=!!(window._accomPerReg||{})[c.id];
     tentedOut.push([c.name,'Classroom',c.classroom,'',
-      `<select aria-label="Accommodation for ${esc(c.name)}" onchange="setAccomPerReg('${c.id}',this.value==='1',this)" style="font-size:.82rem;max-width:100%">`
+      `<select aria-label="Accommodation for ${esc(c.name)}" onchange="setAccomPerReg('${c.id}',this.value==='1',this)" style="font-size:max(16px,.82rem);max-width:100%">`
       +`<option value="0"${on?'':' selected'}>Counted in Tent City below</option>`
       +`<option value="1"${on?' selected':''}>Left to per-registration</option></select>`]);});
   // Cell padding is applied to EVERY column (not just the first) so the columns don't crowd
