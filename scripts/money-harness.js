@@ -23,10 +23,10 @@ function extract(decl) {
   throw new Error('unbalanced extraction for ' + decl);
 }
 const line = (decl) => { const i = SRC.indexOf(decl); if (i < 0) throw new Error(decl); return SRC.slice(i, SRC.indexOf('\n', i)); };
-const ctx = { String, Number, Math, isFinite, Map, SETTINGS: { discountCodeTags: { CASH: 'inperson', SPON: 'sponsor' } } };
+const ctx = { String, Number, Math, isFinite, Map, window: {}, SETTINGS: { discountCodeTags: { CASH: 'inperson', SPON: 'sponsor' } } };
 vm.createContext(ctx);
 vm.runInContext([line('const esc='), line('const _owes='), ...['_money', '_owedSummary', '_owedLine', '_owedRows', '_refundWords', '_budPrices', '_budTags', '_discountTagFor', '_classifyTicket',
-  '_normTicketType', '_budTicketPrices', '_priceForTicket', '_resolveTicketPrice', '_personValueBase', '_budgetPaid'].map((f) => extract('function ' + f + '('))].join('\n'), ctx);
+  '_normTicketType', '_budTicketPrices', '_priceForTicket', '_resolveTicketPrice', '_personValueBase', '_paidOnRecord'].map((f) => extract('function ' + f + '('))].join('\n'), ctx);
 
 // Fictional demo: two churches. Amounts chosen so a wrong sum cannot land on the right total by luck.
 const ps = (state, owing) => ({ state, owing });
@@ -63,10 +63,14 @@ assert.strictEqual(ctx._owedLine(ctx._owedSummary([], 'all'), true), 'Nothing ow
 // Paid figure on the Registration card and refund flag = the Budget's own figure (_personValueBase), not amountPaid (R13-1).
 const others = [{ registrationType: 'Tent', registrationCost: 250 }];
 const cash = { accommodationKind: 'tent', discountCode: 'CASH', registrationType: 'Tent', amountPaid: null };
-assert.strictEqual(ctx._budgetPaid(cash, others.concat(cash)), 250, 'in-person ticket: the ticket price, as the Budget counts it');
-assert.strictEqual(ctx._budgetPaid({ accommodationKind: 'tent', discountCode: 'SPON', amountPaid: 120 }, []), 0, 'sponsor code: $0, as the Budget counts it');
-assert.strictEqual(ctx._budgetPaid({ amountPaid: 120, amountPaidOverride: 90 }, []), 90, 'override wins');
-assert.strictEqual(ctx._budgetPaid({}, []), null, 'nothing on record');
+// R19b S1: one source for the learned ticket price, the Budget's own list; before the Budget has loaded it, no figure.
+assert.strictEqual(ctx._paidOnRecord(cash), undefined, 'Budget list not loaded: no figure (not one learned from another list)');
+ctx.window._budgetRegs = others.concat(cash);
+assert.strictEqual(ctx._paidOnRecord(cash), 250, 'in-person ticket: the ticket price, as the Budget counts it');
+ctx.window._budgetRegs = [];
+assert.strictEqual(ctx._paidOnRecord({ accommodationKind: 'tent', discountCode: 'SPON', amountPaid: 120 }), 0, 'sponsor code: $0, as the Budget counts it');
+assert.strictEqual(ctx._paidOnRecord({ amountPaid: 120, amountPaidOverride: 90 }), 90, 'override wins');
+assert.strictEqual(ctx._paidOnRecord({}), null, 'nothing on record');
 
 // Refund confirm (HB-Q10): over the paid figure is flagged; it is never refused.
 const w = (raw, paid) => ctx._refundWords(raw, paid);

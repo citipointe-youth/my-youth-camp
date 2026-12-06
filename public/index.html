@@ -3755,17 +3755,18 @@ function regSleepSave(id){const v=document.getElementById('regSleepSel').value;c
    the paid figure is a red flag, not a block: it still saves after the tap (budget-money.md). */
 let _refundSave=null,_refundPaid=0;
 /* R13: the paid figure is the one the Budget counts for this person (its own _personValueBase cascade, ticket
-   prices learned from the same people), so the card and the flag never disagree with the Budget. Display only. */
-function _budgetPaid(p,regs){
-  const tags=_budTags();
-  return _personValueBase(p,_classifyTicket(p,tags),_budPrices(),_resolveTicketPrice(p,_budTicketPrices(regs)),_discountTagFor(p,tags));
+   prices learned from the same people), so the card and the flag never disagree with the Budget. Display only.
+   R19b S1: prices are learned only from the Budget's own list; until the Budget has loaded it there is no figure
+   (undefined), unless the office set one. */
+function _paidOnRecord(p){
+  const regs=window._budgetRegs,tags=_budTags();if(!regs&&p.amountPaidOverride==null)return undefined;
+  return _personValueBase(p,_classifyTicket(p,tags),_budPrices(),_resolveTicketPrice(p,_budTicketPrices(regs||[])),_discountTagFor(p,tags));
 }
-const _paidOnRecord=p=>_budgetPaid(p,[window._budgetRegs,ALLREG,_allocState.regsAll].find(a=>a&&a.length)||[p]);
 let _refundPrev=null;
 function _refundSheet(p,prefill,onSave){
   const paid=_paidOnRecord(p);_refundSave=onSave;_refundPaid=paid;_refundPrev=p.refundAmount!=null?Number(p.refundAmount):null;
   // refundAmount is a total on the server: a new amount replaces the one recorded before.
-  modal('<h3>Record a refund</h3><p class="sub">'+esc(_regName(p))+' · Paid on record: '+(paid==null?'none':_money(paid))
+  modal('<h3>Record a refund</h3><p class="sub">'+esc(_regName(p))+' · Paid on record: '+(paid===undefined?'open the Budget for the figure':paid==null?'none':_money(paid))
     +(_refundPrev!=null?' · Refunded so far: '+_money(_refundPrev)+'. The amount you enter replaces it.':'')+'</p>'
     +'<input class="fld" id="refAmt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Total refund" value="'+esc(prefill||(_refundPrev!=null?String(_refundPrev):''))+'" oninput="_refundCheck()">'
     +'<p id="refWarn"></p><button class="btn" id="refGo" onclick="_refundGo()">Record refund</button><button class="btn ghost" onclick="closeModal()">Cancel</button>');
@@ -7502,7 +7503,7 @@ function _personSlotRegistration(reg){
   return '<div class="card"><div class="lbl">Registration</div>'
     +'<p class="pline">'+(cx?'<span class="pill warn">Cancelled'+esc(when)+'</span>':'Registered')+'</p>'
     +(reg.needsReview?'<p class="pline"><span class="pill warn">Needs review</span> '+esc(reg.needsReviewReason||'No reason recorded.')+' <button type="button" class="linkbtn" onclick="regReviewed(&#39;'+id+'&#39;)">Mark reviewed</button></p>':'')
-    +'<p class="pline">Paid '+(paid==null?'none on record':_money(paid))+(reg.amountPaidOverride!=null?' (set by the office)'+clr('regClearPaid'):'')
+    +'<p class="pline">'+(paid===undefined?'Paid: open the Budget for the figure':'Paid '+(paid==null?'none on record':_money(paid)))+(reg.amountPaidOverride!=null?' (set by the office)'+clr('regClearPaid'):'')
     +' · Refunded '+_money(reg.refundAmount||0)+(reg.refundAmount!=null?clr('regClearRefund'):'')+'</p>'
     +(cx?btn('regUndoCancel','Undo cancel'):btn('regCancel','Cancel registration'))+btn('regRefund','Record refund')+btn('regSleep','Change where they sleep')+'</div>';
 }

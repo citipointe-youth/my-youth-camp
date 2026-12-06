@@ -33,12 +33,12 @@ const REGION = SRC.slice(start, SRC.indexOf(patch) + patch.length);
 assert.ok(start > 0 && REGION.length > 1000, 'person screen region found');
 
 const HELPERS = [line('const esc='), line('const jsq='), line('const _ALLERGY_RE='), line('const _FA_KEYS='),
-  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='), line('const _faKeepGet='), line('const _paidOnRecord='), line('const _dmy='),
+  line('const _MED_CONSENT_CLAUSE='), line('const _BLUE_CARD_HELP='), line('const _faKeepGet='), line('const _dmy='),
   ...['_money', 'fmtPhone', 'contactPair', 'helpTip', '_medAlertRows', '_medAlertHtml', '_missingItems', '_paymentMissing',
     '_missingCardHtml', '_blueCardState', '_paidOrCostRow', '_noteBodyHtml', '_faParse', '_faIsAmend', '_faGroup', '_faAmendsHtml',
     '_faOrphanHtml', '_faAmendBtn', '_prParse', '_prCardHtml', '_prOrphanCardHtml', '_prAmendsHtml', '_prAmendBtn',
     '_prCanAmend', '_faKeepKey', '_faKeepAll', '_faKeepPut', '_faKeepRowsHtml',
-    '_budgetPaid', '_budTags', '_budPrices', '_classifyTicket', '_discountTagFor', '_resolveTicketPrice', '_budTicketPrices', '_priceForTicket', '_normTicketType', '_personValueBase'].map((f) => extract('function ' + f + '('))].join('\n');
+    '_paidOnRecord', '_budTags', '_budPrices', '_classifyTicket', '_discountTagFor', '_resolveTicketPrice', '_budTicketPrices', '_priceForTicket', '_normTicketType', '_personValueBase'].map((f) => extract('function ' + f + '('))].join('\n');
 function store() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; }
 function context(extra) {
   const c = {
@@ -284,7 +284,7 @@ for (const role of PERSON_ROLES) {
 // role "123.45" (the owing figure) never occurs and the only "$" is the IA-14 Paid line before camp.
 {
   const real = context();
-  const draw = (p, role, src, x) => { real.ACTOR = { role }; real.window = {}; return real._personHtml(p, { mode: 'pre-camp', fresh: true, leaders: [], notes: [], reg: src === 'registrant' ? p : null, ...x }, role, src); };
+  const draw = (p, role, src, x) => { real.ACTOR = { role }; real.window = { _budgetRegs: [] }; return real._personHtml(p, { mode: 'pre-camp', fresh: true, leaders: [], notes: [], reg: src === 'registrant' ? p : null, ...x }, role, src); };
   for (const role of PERSON_ROLES) {
     for (const src of runs(role)) {
       for (const pass of ['A', 'B']) {
@@ -313,6 +313,8 @@ for (const role of PERSON_ROLES) {
   assert.strictEqual(real._personSlotPayment({}), '', 'no paymentStanding, no line (nothing worked out on the phone)');
   const cx = real._personSlotRegistration({ id: 'p1', status: 'cancelled', cancelledAt: '2026-12-06T02:00:00Z', amountPaid: 50, amountPaidOverride: 200, refundAmount: 90 });
   assert.ok(cx.includes('Cancelled 6 Dec') && cx.includes('Undo cancel') && !cx.includes('Cancel registration'), 'cancelled: Undo cancel');
+  real.window = {}; // R19b S1: Budget list not loaded: the card says where the figure is, it learns no price elsewhere
+  assert.ok(real._personSlotRegistration({ id: 'p2', status: 'registered', amountPaid: 50 }).includes('Paid: open the Budget for the figure'), 'no Budget list: no guessed figure');
   assert.ok(cx.includes('Paid $200 (set by the office)') && cx.includes('regClearPaid(') && cx.includes('regClearRefund(') && cx.includes('Refunded $90'), 'override and refund each have a Clear');
 }
 
