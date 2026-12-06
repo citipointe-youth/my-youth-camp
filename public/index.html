@@ -127,6 +127,8 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .bar .ttl .t{font-weight:700;font-size:var(--t-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--navy);}
 .bar .ttl .s{font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 #barHelp{flex:none;min-width:0;display:flex;}
+.hdr-help{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink-2);border:1px solid var(--line-2);font:inherit;font-size:var(--t-sm);font-weight:700;flex:none;cursor:pointer;padding:0;margin:0 4px;}
+.tab .tab-dot{position:absolute;top:6px;right:50%;transform:translateX(14px);width:9px;height:9px;border-radius:50%;background:var(--bad);display:none;}
 .hdr-me{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent-tint);color:var(--accent-press);border:1px solid var(--line-2);font:inherit;font-size:var(--t-xs);font-weight:700;flex:none;cursor:pointer;padding:0;margin:0 4px;}
 .sign-out{background:none;border:0;color:var(--ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;min-height:44px;padding:0 10px;flex:none;cursor:pointer;white-space:nowrap;}
 /* PHONE: the stage is a plain flex child — no clip, no positioning. The active screen flows in
@@ -187,12 +189,27 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
    applied by the render when the name is long: half the type size, and normal wrapping so it
    runs onto a second line rather than off the card edge. `overflow-wrap` catches a single
    unbroken word. The watermark occupies the right ~35% of the hero, hence the width cap. */
-.hero h2.long{font-size:calc(var(--t-h1) / 2);line-height:1.3;max-width:66%;}
 .hero h2{overflow-wrap:anywhere;}
 .hero .cd{display:flex;gap:12px;align-items:flex-end;margin-top:12px;}
 .hero .big{font-size:var(--t-display);font-weight:800;line-height:.9;}.hero .cd .meta{font-size:var(--t-sm);color:#e9d5ff;padding-bottom:4px;}
-.nownext{background:var(--navy);color:var(--surface);border-radius:16px;padding:14px 16px;margin-bottom:12px;}
-.nownext .now{font-weight:700;}.nownext .nx{font-size:var(--t-sm);color:var(--line-2);margin-top:2px;}
+.nownext{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);padding:10px 14px 0;margin-bottom:12px;}
+.nownext .now,.nownext .nx{padding:2px 0;}.nownext .nx{font-size:var(--t-sm);color:var(--ink-2);}
+.hero.flat:before,.hero.flat:after{display:none;}.hero.flat .k{color:var(--line-2);}
+.hero-sub{font-size:var(--t-sm);margin-top:6px;display:flex;align-items:center;gap:6px;}
+.zdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;}
+.hlist{padding:0 14px;}
+.hrow{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;}
+.hlist>.hrow:first-child,.nownext>.hrow:first-child,#homePulse+.hrow{border-top:0;}
+.nownext .hrow{border-top:1px solid var(--line);margin-top:6px;}
+.hrow i{margin-left:auto;font-style:normal;color:var(--ink-2);}
+.hrow.remind{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);padding:10px 14px;margin-bottom:12px;}
+p.remind{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--surface);color:var(--ink-2);}
+.tiles.more{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));grid-auto-rows:auto;gap:8px;margin-bottom:12px;}
+.tiles.more .tile{flex-direction:row;justify-content:flex-start;min-height:0;height:auto;padding:9px 10px;gap:8px;border-radius:var(--r-2);font:inherit;text-align:left;}
+.tiles.more .tile .l{margin-top:0;}.tiles.more .tile .ic-svg{width:18px;height:18px;}
+.pbar{display:block;width:100%;background:none;border:0;padding:0;margin:0 0 8px;font:inherit;color:inherit;text-align:left;}
+button.pbar{cursor:pointer;}.pz{padding-left:12px;border-left:2px solid var(--line);margin-bottom:6px;}
+#homePulse{padding:12px 0;}
 /* Incident alert banner (2026-07-26) — replaces the full-screen "Incident logged" modal that fired
    on every app open. Compact, non-blocking; one row per unacknowledged urgent notice, cleared per
    device by the "Got it" button (`_ackAlert`). Deliberately red/left-accented rather than the calm
@@ -1336,6 +1353,8 @@ function _restoreFilters(){
   }catch(_){}
 }
 function _clearFilters(which){
+  // shared: L2.3 (EST-9) Show all on a pulse church clears only that church, never the saved filters.
+  if(which==='checkin'&&_ciPulseChurch){_ciPulseChurch=null;RENDER.checkin();return;}
   if(which!=='my'){FILTER={gender:'all',grade:'all',church:'all',zone:'all'};_ciPulseChurch=null;}
   if(which!=='checkin')MY_FILTER={church:'all',gender:'all',grade:'all'};
   _saveFilters();
@@ -1561,17 +1580,6 @@ function heroMapBtn(){
   if(!(SETTINGS&&SETTINGS.siteMapImage))return '';
   return `<button type="button" class="hero-map" onclick="go('sitemap')" aria-label="Open the camp site map">${icSm('map')} Map</button>`;
 }
-function heroMark(){
-  return `<svg viewBox="0 0 512 512" style="position:absolute;right:-14px;top:50%;transform:translateY(-50%);width:132px;height:132px;opacity:.16;pointer-events:none" aria-hidden="true">
-    <path d="M256 146 L388 388 H124 Z" fill="#fff"/>
-    <path d="M256 192 L300 388 H212 Z" fill="#fff" opacity=".6"/>
-    <rect x="112" y="380" width="288" height="12" rx="6" fill="#fff"/>
-    <path d="M186 280 L140 364" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-    <path d="M326 280 L372 364" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-    <rect x="244" y="90" width="24" height="70" rx="8" fill="#fff"/>
-    <rect x="222" y="112" width="68" height="24" rx="8" fill="#fff"/>
-  </svg>`;
-}
 const canReadNotes=()=>ACTOR&&['zoneLeader','director','admin'].includes(ACTOR.role);
 // Feature 3: incident:manage = zoneLeader + director + admin (all three post AND view).
 const canManageIncident=()=>ACTOR&&['zoneLeader','director','admin'].includes(ACTOR.role);
@@ -1627,6 +1635,7 @@ function _trapModalTab(e){
 }
 /* QA item 17: a stray backdrop tap, Escape or Back must not throw away typed text. Buttons in the
    sheet still call closeModal directly, so Cancel stays the deliberate way out. */
+const _TYPED_SEL='#stage .screen.active textarea,#ntitle'; // unsent words: text areas and the compose title
 function _typed(sel){return [...document.querySelectorAll(sel)].some(el=>el.value.trim()&&el.value!==el.defaultValue);}
 // Swipe down on the grabber zone (top 40 px) closes a sheet below 600 px. Passive listeners, added once.
 (function(){
@@ -1684,7 +1693,6 @@ function _confirmSheetPick(v){
 // Bug 14: "Hi <name>" drops to half size (and wraps) once the name is too long for one line of
 // the hero at full size. 14 chars is the measured fit at --t-h1 on the narrowest phone with the
 // "Hi " prefix and the watermark; shorter names are unaffected.
-function _heroNameCls(name){return String(name||'').length>14?' class="long"':'';}
 function helpTip(text,opts){const o=opts||{};return `<button type="button" class="htip${o.left?' tip-left':''}" aria-label="Help: ${esc(text)}" onclick="_toggleTip(event,this)">?<span class="htip-pop">${esc(text)}</span></button>`;}
 function _toggleTip(e,btn){e.stopPropagation();const open=btn.classList.contains('open');document.querySelectorAll('.htip.open').forEach(t=>t.classList.remove('open'));if(!open){btn.classList.add('open');_clampTip(btn);}}
 // Keep the bubble fully on-screen regardless of where the "?" sits. Resets to the CSS-default
@@ -1777,7 +1785,7 @@ function leave(reason){
     // C15 gate: first, while ACTOR is still this login. A throw in enterShell after the restore loaded the
     // taps lands here; memory must not keep them for the next login (the saved copy stays for this one).
     _queueStep('leave');
-    _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null; // ZN-1: no banner names or roster for the next login
+    _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null;_pulseRoster=[];_pulseZones=[];_tabDueN=0;_noticeUnread=false; // ZN-1: no banner names or roster for the next login
     TOKEN=null;ACTOR=null;
     localStorage.removeItem('ycp_token');localStorage.removeItem('ycp_actor');
     // Gate A L2: a non-401 refusal never ran leave('expired'), so drop the preview here too.
@@ -1787,7 +1795,7 @@ function leave(reason){
   _rosterClear(); // the session is over, so nothing of the group stays on the phone
   try{localStorage.removeItem('ycp_settings');}catch(_){} // the camp-wide row (prices, discount tags, site map) too
   _queueStep('leave'); // before ACTOR is nulled: _persistQueue keys on it
-  _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null; // ZN-1: a shared phone's next login must not see these names (saved taps untouched)
+  _checkinFailed=0;_checkinFailReason='';_checkinFailNames=[];_checkinOldNames=[];_checkinOldCount=0;_lastRoster=null;_pulseSess=null;_ciPulseChurch=null;_pulseRoster=[];_pulseZones=[];_tabDueN=0;_noticeUnread=false; // ZN-1: a shared phone's next login must not see these names (saved taps untouched)
   clearTimeout(_undoTimer);_undoCamperId=null;_hideUndoToast();
   _bootOffline=false;_netStrip();
   Cache.clear();
@@ -2218,7 +2226,14 @@ function _applyModeChange(mode){
    still ran through the switchover-time rule, and it carried a stale implication that testimonies
    only open on day 2 (they are always open). The toggle now names the faces directly, and
    whichever one is inactive renders greyed on Home so both are visible at once. */
-function _hdrSubText(screenSub){return screenSub||'';} // L2.4 replaces the body with the identity line
+// Header subline: a screen's own sub if it has one, else who you are (and the camp day at camp).
+function _hdrIdentity(){
+  if(!ACTOR)return '';
+  const r=ACTOR.role;
+  const t=r==='church'?(ACTOR.churchName||ACTOR.displayName||''):r==='zoneLeader'?(ACTOR.zone?ACTOR.zone+' Zone':'Zone leader'):r==='director'?'Director':r==='admin'?'All churches':r==='firstAid'?'First aid':r==='prayer'?'Prayer team':'';
+  return t&&CAMP_MODE==='at-camp'?t+' · Day '+_realCampDayNumber():t;
+}
+function _hdrSubText(screenSub){return screenSub||_hdrIdentity();}
 let _previewPhase='signin';
 function switchPreviewPhase(){
   if(!PREVIEW_MODE)return;
@@ -2229,13 +2244,13 @@ function switchPreviewPhase(){
   STACK=['home'];RENDER.home();}
 
 /* ===== ROUTER ===== */
-const TAB_OF={home:'home',people:'people',student:'people',help:'help',
+const TAB_OF={home:'home',people:'people',student:'people',help:'home',
   admin:'admin',adminAccounts:'admin',adminSettings:'admin',adminAccom:'admin',adminData:'admin',
   adminFaqEdit:'admin',atCampInfo:'admin',adminContacts:'admin',
   adminRecords:'admin',adminCloseOut:'admin',adminWizard:'admin',adminStudents:'admin',
   checkin:'checkin',search:'search',students:'students',allstudents:'allstudents',records:'records',notifs:'home',compose:'notifs',scheduled:'notifs',
   data:'data',
-  camper:'students',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'import',
+  camper:'students',myyouth:'students',firstday:'checkin',schedule:'schedule',devotional:'home',faq:'home',notes:'home',testimonies:'home',budget:'home',accom:'home',import:'data',
   // Item 8: reached from the Home hero, so Home stays the highlighted tab (firstAid has no home
   // tab — `gotoTab` maps home→search for them, and the sidebar falls back to the id itself).
   sitemap:'home',
@@ -2732,7 +2747,7 @@ window.addEventListener('popstate',e=>{
 async function _popBack(){
   const top=STACK[STACK.length-1]||'home';
   const atLanding=top===(['firstAid','prayer'].includes(ACTOR.role)?'search':'home');
-  const typed=_typed('#stage .screen.active textarea');
+  const typed=_typed(_TYPED_SEL);
   if(atLanding&&!typed)return;
   _armBack();
   if(typed&&!await _confirmDiscard())return;
@@ -2741,7 +2756,7 @@ async function _popBack(){
   else await gotoTab('home');
 }
 // In-content Back arrows on the first-aid and prayer forms leave by repainting, with no STACK step.
-async function _leaveForm(go){if(_typed('#stage .screen.active textarea')&&!await _confirmDiscard())return;go();}
+async function _leaveForm(go){if(_typed(_TYPED_SEL)&&!await _confirmDiscard())return;go();}
 const _confirmDiscard=()=>confirmSheet({title:'Discard what you typed?',confirmLabel:'Discard',danger:true});
 async function _stepBack(){STACK.pop();const id=STACK[STACK.length-1];await _navTo(id,undefined,_scrollAt[id]);}
 const _scrollAt={}; // screen id -> scroll position when we left it by go(); Back restores it
@@ -2784,7 +2799,7 @@ async function gotoTab(id,arg){
 }
 async function back(){
   // QA item 17: the first-aid log and other on-screen forms have no sheet to stay open.
-  if(_typed('#stage .screen.active textarea')&&!await _confirmDiscard())return;
+  if(_typed(_TYPED_SEL)&&!await _confirmDiscard())return;
   if(STACK.length>1)await _stepBack();
 }
 
@@ -2824,81 +2839,47 @@ function paint(id,html,t,s){
   _showScreen(id);
   _renderWideNav(id);
 }
-/* ── Single nav source (D3) ──────────────────────────────────────────────────
-   navModel(role, mode) is the ONE source of truth for navigation. It returns:
-     { tabs:[{id,icon,label}], extras:[{id,icon,label}] }
-   - `tabs`   = the bottom-nav set for this role×mode (matches debug.md "Role × mode").
-   - `extras` = extra items shown only in the desktop sidebar (admin/director sub-screens).
-   Both buildTabs() (bottom nav) and _renderWideNav() (sidebar) derive from this, so the two
-   can never drift apart again (fixes the empty church/zoneLeader sidebar — CH-1/D1 — and the
-   broken admin at-camp sidebar — AC-5/D2). The sidebar list = tabs ++ extras, in order. */
+/* ── Single nav source (D3, L2.1) ────────────────────────────────────────────
+   NAV is ONE data table: role -> [pre-camp, at-camp], each {tabs, more?, side?} (ids, space
+   separated). navModel(role,mode) maps it through NAV_ITEM and returns
+     { tabs:[{id,icon,label}], more:[...], side:[...] }
+   - `tabs` = the bottom tabs (phone). `more` = the Home "More" tiles (sidebar-only screens on a
+     phone; none for church or a pre-camp zone leader). `side` = the whole wide sidebar, in order
+     (the tabs when a cell has no `side`).
+   buildTabs() and _renderWideNav() both derive from this, so the two cannot drift. Help is the
+   header "?" (not a tab); Data Import is a button on the Data screen. */
+const NAV_ITEM={ // id: [icon, label]
+  home:['home','Home'],people:['users','My Youth'],notifs:['bell','Notices'],data:['note','Data'],
+  admin:['gear','Admin'],checkin:['check','Check-in'],students:['users','Students'],
+  search:['search','Search'],allstudents:['users','All Students'],records:['note','Records'],schedule:['clock','Schedule'],
+  budget:['dollar','Budget'],accom:['classroom','Accommodation'],notes:['note','Notes & testimonies'],
+  incidents:['alert','Incidents'],import:['upload','Data Import']};
+const _CARE={tabs:'search allstudents records schedule notifs'};
+const NAV={ // role: [pre-camp, at-camp]
+  church:    [{tabs:'home people notifs'},
+              {tabs:'home checkin students notifs'}],
+  zoneLeader:[{tabs:'home people notifs'},
+              {tabs:'home checkin students notifs',more:'incidents notes'}],
+  director:  [{tabs:'home people data notifs',more:'budget accom',side:'home people data notifs budget accom'},
+              {tabs:'home checkin students notifs',more:'incidents notes data budget accom',side:'home checkin students notifs notes budget accom'}],
+  admin:     [{tabs:'home people data notifs admin',more:'budget accom',side:'home people data import notifs budget accom admin'},
+              {tabs:'home students notifs admin',more:'checkin incidents notes data budget accom',side:'home checkin students notifs accom budget admin'}],
+  firstAid:  [_CARE,_CARE],
+  prayer:    [_CARE,_CARE]};
 // True when this screen is a bottom tab (or, wide, a sidebar item) for the signed-in role: no Back there.
 function _isTabRoot(id){
   if(!ACTOR)return false;
   const m=navModel(ACTOR.role,CAMP_MODE);
-  return m.tabs.some(t=>t.id===id)||(_isWide()&&m.extras.some(t=>t.id===id));
+  return m.tabs.some(t=>t.id===id)||(_isWide()&&m.side.some(t=>t.id===id));
 }
 function navModel(role,mode){
-  const T=(id,icon,label)=>({id,icon,label});
-  // Tab id stays 'checkin' regardless of phase — only the visible label swaps between
-  // 'Sign-in' and 'Check-in'. Intentional (keeps STACK/routing stable across the swap);
-  // don't assume a search for "sign-in" will find this tab by id.
-  const _ci=()=> (typeof campPhase==='function'&&campPhase()==='signin')
-    ? T('checkin','check','Sign-in') : T('checkin','check','Check-in');
-  if(role==='firstAid'){
-    // Phase 4: Search is the home (finding a student is the whole job); Records = the first-aider's
-    // logged actions; Schedule kept (owner). Medical Watch removed.
-    return {tabs:[T('search','search','Search'),T('allstudents','users','All Students'),T('records','note','Records'),T('schedule','clock','Schedule')],extras:[]};
-  }
-  if(role==='prayer'){
-    // Prayer team (2026-10): same shape as first aid — find a student, see their notes, record a prayer.
-    return {tabs:[T('search','search','Search'),T('allstudents','users','All Students'),T('records','note','Records'),T('schedule','clock','Schedule')],extras:[]};
-  }
-  if(mode==='pre-camp'){
-    if(role==='church'||role==='zoneLeader')
-      return {tabs:[T('home','home','Home'),T('people','users','My Youth'),T('help','help','Help'),T('notifs','bell','Notices')],extras:[]};
-    if(role==='director')
-      return {tabs:[T('home','home','Home'),T('people','users','My Youth'),T('data','note','Data'),T('help','help','Help'),T('notifs','bell','Notices')],
-              extras:[T('budget','star','Budget & Costings'),T('accom','classroom','Accommodation Allocations')]};
-    /* admin pre-camp — bottom nav (phone) keeps Data Import in Notices' old slot (bug 6).
-       The desktop sidebar (2026-07-20) gets a dedicated Notices extra — sidebar has room where
-       the 4-slot phone bottom nav doesn't.
-       ⚠ 2026-07-31: the Admin console's Notices tile (the old "bug 5" route) was removed and then
-       RESTORED the same day, now under the console's "Camp setup" group and gated to pre-camp.
-       It is the ONLY Notices route for an admin on a PHONE in pre-camp, because `extras` render
-       only in the >=980px sidebar — so don't remove it again without re-opening that gap. */
-    return {tabs:[T('home','home','Home'),T('people','users','My Youth'),T('data','note','Data'),T('import','upload','Data Import'),T('admin','gear','Admin')],
-            extras:[T('notifs','bell','Notices'),T('budget','star','Budget & Costings'),T('accom','classroom','Accommodation Allocations')]};
-  }
-  /* at-camp */
-  if(role==='church'||role==='zoneLeader')
-    return {tabs:[T('home','home','Home'),_ci(),T('students','users','Students'),T('notifs','bell','Notices')],extras:[]};
-  if(role==='director')
-    // Item B: director keeps Budget & Costings at-camp too (they hold `budget:manage`).
-    return {tabs:[T('home','home','Home'),_ci(),T('students','users','Students'),T('notifs','bell','Notices')],
-            extras:[T('notes','note','Notes'),T('budget','dollar','Budget & Costings'),T('accom','classroom','Accommodation Allocations')]};
-  /* admin at-camp — D2/AC-5: exactly these 6 in the sidebar, in this order.
-     Bottom tabs keep Admin (not Notices) to fit 4 slots; the sidebar shows the full 6. */
-  return {tabs:[T('home','home','Home'),_ci(),T('students','users','Students'),T('admin','gear','Admin')],
-          extras:[T('notifs','bell','Notices'),T('accom','classroom','Accommodation Allocations')]};
-}
-/* Sidebar order for admin at-camp must be exactly:
-   Home, Check In, Search, Notices, Accommodation Allocations, Admin Settings (D2).
-   tabs=[Home,Check-in,Search,Admin] ++ extras=[Notices,Accommodation] would mis-order, so the
-   sidebar uses a dedicated order for that one case below. */
-function navSidebar(role,mode){
-  const m=navModel(role,mode);
-  if(role==='admin'&&mode==='at-camp'){
-    const T=(id,icon,label)=>({id,icon,label});
-    const ciLabel=(typeof campPhase==='function'&&campPhase()==='signin')?'Sign-in':'Check In';
-    // Item B (2026-07-28): Budget & Costings added to the at-camp admin sidebar, alongside
-    // Accommodation Allocations — it was pre-camp-only, so an admin on a laptop mid-camp had no
-    // route to it at all.
-    return [T('home','home','Home'),T('checkin','check',ciLabel),T('students','users','Students'),
-            T('notifs','bell','Notices'),T('accom','classroom','Accommodation Allocations'),
-            T('budget','dollar','Budget & Costings'),T('admin','gear','Admin Settings')];
-  }
-  return [...m.tabs,...m.extras];
+  const cell=(NAV[role]||NAV.church)[mode==='pre-camp'?0:1];
+  // Tab id stays 'checkin' regardless of phase — only the visible label swaps to 'Sign-in'.
+  const signin=typeof campPhase==='function'&&campPhase()==='signin';
+  const map=str=>(str||'').split(' ').filter(Boolean).map(id=>{
+    const it=NAV_ITEM[id];return {id,icon:it[0],label:id==='checkin'&&signin?'Sign-in':it[1]};});
+  const tabs=map(cell.tabs);
+  return {tabs,more:map(cell.more),side:cell.side?map(cell.side):tabs};
 }
 function _renderWideNav(activeId){
   let nav=document.getElementById('wideNav');
@@ -2909,7 +2890,7 @@ function _renderWideNav(activeId){
     const stage=document.getElementById('stage');if(stage)app.insertBefore(nav,stage);else app.appendChild(nav);
   }
   if(!ACTOR){nav.innerHTML='';return;}
-  const items=navSidebar(ACTOR.role,CAMP_MODE);
+  const items=navModel(ACTOR.role,CAMP_MODE).side;
   const ids=new Set(items.map(i=>i.id));
   // D4: highlight the sidebar item that OWNS the active screen. If the screen is itself a
   // sidebar item (e.g. budget/accom/notes — which TAB_OF folds under 'home' for the bottom
@@ -2926,14 +2907,26 @@ function _renderWideNav(activeId){
 }
 
 function buildTabs(){
-  // D3: bottom tabs derive from the single nav source (navModel). When no ACTOR yet
-  // (pre-login), render nothing — the shell is hidden until login anyway.
-  if(!ACTOR){document.getElementById('tabs').innerHTML='';return;}
+  // Bottom tabs derive from navModel. No ACTOR yet (pre-login): nothing to draw.
+  const hb=document.getElementById('barHelp');
+  if(!ACTOR){document.getElementById('tabs').innerHTML='';if(hb)hb.innerHTML='';return;}
   const items=navModel(ACTOR.role,CAMP_MODE).tabs;
   document.getElementById('tabs').innerHTML=items.map(t=>
-    `<button class="tab" data-tab="${t.id}" onclick="gotoTab('${t.id}')"><span class="ic">${ic(t.icon)}</span>${t.label}</button>`
+    `<button class="tab" data-tab="${t.id}" onclick="gotoTab('${t.id}')"><span class="ic">${ic(t.icon)}</span>${t.label}${t.id==='checkin'?'<span class="tb" id="tabDue"></span>':''}${t.id==='notifs'?'<span class="tab-dot" id="tabDot"></span>':''}</button>`
   ).join('');
+  _applyTabMarks();
+  // First aid and prayer have no Home, so the Notices dot is fed here (one read per build).
+  if(['firstAid','prayer'].includes(ACTOR.role))api('/notifications').then(_setNoticeDot).catch(()=>{});
+  if(hb)hb.innerHTML='<button type="button" class="hdr-help" aria-label="Help and words" onclick="openHelp()">?</button>';
 }
+async function openHelp(){if(STACK[STACK.length-1]==='help')return;if(_typed(_TYPED_SEL)&&!await _confirmDiscard())return;go('help');}
+// Tab marks survive a rebuild: module values re-applied after every buildTabs.
+let _tabDueN=0,_noticeUnread=false;
+function _applyTabMarks(){
+  const tb=document.getElementById('tabDue');if(tb){tb.style.display=_tabDueN>0?'grid':'none';tb.textContent=_tabDueN||'';}
+  const td=document.getElementById('tabDot');if(td)td.style.display=_noticeUnread?'block':'none';
+}
+function _setTabDue(n){_tabDueN=n||0;_applyTabMarks();}
 
 const RENDER={};
 
@@ -2989,11 +2982,11 @@ RENDER.home=async function renderHome(skipModeSync){
     api('/notifications').catch(()=>[]),
     isWide?api('/accounts/churches').catch(()=>[]):Promise.resolve([]),
   ]);
+  _setNoticeDot(feed);
   // Unacknowledged urgent notices (incident auto-alerts + human-sent) render on BOTH home
   // variants — incidents can be, and have been, logged pre-camp. 2026-07-27: the banner moved
   // off the top of the screen to just above the "Notices" heading, matching the at-camp home.
-  let body=`<div class="hero">${heroMapBtn()}${heroMark()}<div class="k">${esc((s&&s.campName)||h.campName)}</div><h2${_heroNameCls(ACTOR.displayName)}>Hi ${esc(ACTOR.displayName)}</h2>
-    <div class="cd"><div class="big">${h.daysToGo??'—'}</div><div class="meta">days to go<br>${h.startDate?esc(dayFmt(h.startDate)):''}${s&&s.endDate?' – '+esc(dayFmt(s.endDate)):''}</div></div></div>`;
+  let body=_heroHtml(h)+_modeReminderHtml();
   // Bug-2: registrations split by who (Student/Leader) × where they sleep (Tent/Classroom).
   // Replaces the old Campers/Leaders/Ldr-blue-card band. Counts come from the already-loaded
   // /registrants (`regs`), so they reflect this login's scope (own church / zone / all).
@@ -3005,7 +2998,6 @@ RENDER.home=async function renderHome(skipModeSync){
       <div class="s"><b>${h.totalCampers||0}</b><span>Students</span></div>
       <div class="s"><b>${h.totalLeaders||0}</b><span>Leaders</span></div>
     </div>`;
-    body+=_contactsCardHtml();
   }else{
     body+=`<div class="rowsb" style="margin-bottom:6px"><span class="lbl" style="margin:0">Registrations by accommodation</span>${helpTip('Your registered people, split by type (Student or Leader) and sleeping kind (Tent or Classroom), as set in the import.',{left:true})}</div>
     <div class="statband statband-4">
@@ -3015,10 +3007,8 @@ RENDER.home=async function renderHome(skipModeSync){
       <div class="s"><b>${_acc('leader','classroom')}</b><span>Leader (Classroom)</span></div>
     </div>`;
   }
-  if(isWide)body+=`<div class="card tap" onclick="go('budget')"><div class="rowsb"><div><div style="font-weight:600">Budget &amp; costings</div><div class="sub">Student fees by accommodation</div></div><span class="pill info">View ›</span></div></div>`;
-  if(isWide)body+=`<div class="card tap" onclick="go('accom')"><div class="rowsb"><div><div style="font-weight:600">Accommodation allocations</div><div class="sub">Spaces &amp; per-church spot allocation</div></div><span class="pill info">View ›</span></div></div>`;
-  body+=`<div class="card"><div class="rowsb"><div class="lbl" style="margin:0">${isWide?'Camp registrations':'Your registrations'}</div><b>${h.totalRegistrants||0}</b></div>
-    <div class="rowsb" style="margin-top:6px"><span class="sub" style="font-size:var(--t-xs)">${h.totalCampers||0} students · ${h.totalLeaders||0} leaders</span></div></div>`;
+  // L2.5: the S6 slot (L5.2 fills _stillNeededHtml), then an urgent notice from the last 24 h, then church contacts.
+  body+=`<div id="homeStillNeeded">${_stillNeededHtml(regs,h)}</div>`+_urgentHtml(feed)+_contactsCardHtml();
   // `regs` (/registrants) loaded in parallel above — used by both the wide by-ministry table and the church accommodation summary.
   if(isWide){
     // By-ministry M/F split — aggregate from /registrants (the /home + /breakdown DTOs carry no gender split)
@@ -3063,30 +3053,9 @@ RENDER.home=async function renderHome(skipModeSync){
   }
   // Bug-2 follow-up: the church/zoneLeader "Accommodation registrations" card was removed —
   // the 4-tile band at the top of the home screen now covers tent vs classroom for every role.
-  // At-camp preview entry card — shown in pre-camp to all roles
-  body+=`<div class="card tap" style="margin-top:18px;background:var(--alert-bg);border:1.5px solid var(--alert-bd)" onclick="enterPreview()">
-    <div class="rowsb">
-      <div>
-        <div style="font-weight:700;font-size:.94rem;color:#92400e">${ic('preview')} Preview at-camp view</div>
-        <div class="sub" style="color:var(--warn);margin-top:2px">See what the app looks like during camp — read only</div>
-      </div>
-      <span style="font-size:var(--t-h2);color:#d97706">›</span>
-    </div>
-  </div>`;
-  // Incidents card deliberately NOT shown on the pre-camp home (admin request, 2026-07-20) —
-  // this removes pre-camp zoneLeader/director/admin's only route to RENDER.incidents;
-  // pre-camp incident logging is unreachable until at-camp mode.
-  // Notices — latest 3 REAL notices (incident auto-alerts are filtered out by `_noticeFeed` and
-  // surface in the alert banner injected directly below instead; feed already loaded in parallel
-  // above, expiry handled server-side)
-  {const notices=_noticeFeed(feed).slice(0,3);
-    body+=_alertBannerHtml(feed)
-    +`<div class="rowsb" style="margin-top:18px"><h3 class="sec" style="margin:0">Notices</h3></div>
-    <div id="homeNotices" style="margin-top:10px">${notices.length?notices.map(noticeCard).join(''):'<p class="note-hint">All caught up — no notices right now.</p>'}</div>`;
-    // The "Alerts on this device" opt-in used to sit here. Moved to the Notices screen
-    // (owner request 2026-07-31) — see the WEB PUSH section at the bottom of this file.
-  }
-  paint('home',body,'My Church Hub',isWide?'All churches':(ACTOR.churchName?esc(ACTOR.churchName):esc(ACTOR.displayName)));
+  // More tiles (budget, accommodation for director and admin), the Preview row, then the incident banner.
+  body+=_homeMoreHtml()+`<div class="card hlist" style="margin-top:14px">${_homeRow('preview','Preview the camp view',"enterPreview()")}</div>`+_alertBannerHtml(feed);
+  paint('home',body,'Home','');
 };
 
 function accLabelOf(tent,cls){const p=tent&&cls?'mixed':tent?'tent':cls?'classroom':'none';
@@ -3141,8 +3110,7 @@ async function _renderDirectorDigest(){
 }
 async function renderHomeAtCamp(){
   const [d,feed]=await Promise.all([api('/home'),api('/notifications')]);
-  const DUE=d.checkInsDue||0;
-  const tb=document.getElementById('tabDue');if(tb){if(DUE>0){tb.style.display='grid';tb.textContent=DUE;}else tb.style.display='none';}
+  _setTabDue(d.checkInsDue||0);_setNoticeDot(feed);
   // Church allocated room(s) — only visible in real at-camp mode, never in preview.
   let myAccom='';
   if(ACTOR.role==='church'&&ACTOR.churchId&&!PREVIEW_MODE){try{const cr=await api('/accommodation/church-rooms/'+ACTOR.churchId);
@@ -3156,99 +3124,115 @@ async function renderHomeAtCamp(){
     if(ACTOR.genderScope==='male'||ACTOR.genderScope==='female')rooms=rooms.filter(r=>r.gender===ACTOR.genderScope);
     myAccom=rooms.length?rooms.map(r=>r.name+' — '+(r.gender==='male'?'Guys':'Girls')+' ('+r.n+')').join(' · '):'To be confirmed';
   }catch(e){myAccom='To be confirmed';}}
-  const tiles=[];
-  // Item 8: First-Day Sign-In and Daily Check-in are now TWO distinct controls with time-based
-  // GREYING (no confusing "same tile switches label"). First-Day Sign-In is a wide button between
-  // the hero and the tiles (Day 1 only), enabled during the sign-in phase and greyed after the
-  // switchover. Daily Check-in is the first tile, greyed during the sign-in phase and enabled after.
+  // Item 8: First Day Sign In is a wide button (Day 1 only), enabled in the sign-in phase and greyed
+  // after the switchover. In PREVIEW it is ALWAYS drawn so both faces show; real at-camp is Day-1-only.
   const phase=campPhase();
-  // In PREVIEW the First-Day button is ALWAYS rendered (2026-07-26) — the whole point of the new
-  // Sign-in / Through-camp toggle is to see both controls side by side, one live and one greyed.
-  // In real at-camp it stays Day-1-only, unchanged.
   const isDay1=PREVIEW_MODE?true:(_realCampDayNumber()===1);
-  const swLabel=_ampm((SETTINGS&&SETTINGS.checkinSwitchoverTime)||'14:00');
-  const dailyDisabled=phase==='signin';
-  // Greyed-tap copy differs in preview: there is no clock to wait for, you just flip the badge.
-  const dailyBlockedMsg=PREVIEW_MODE?'Tap the “Sign-in” badge up top to switch to the through-camp view':`Daily check-in opens at ${swLabel}`;
-  tiles.push(`<div class="tile${dailyDisabled?' tdis':''}" onclick="${dailyDisabled?`toast('${dailyBlockedMsg}')`:"openCheckinFace('checkin')"}"><div class="ic">${ic('check')}</div><div class="l">Daily Check-in</div></div>`);
-  tiles.push(`<div class="tile" onclick="go('testimonies')"><div class="ic">${ic('star')}</div><div class="l">Submit Testimonies</div></div>`);
-  tiles.push(`<div class="tile" onclick="go('schedule')"><div class="ic">${ic('calendar')}</div><div class="l">Schedule</div></div>`);
-  tiles.push(`<div class="tile" onclick="go('devotional')"><div class="ic">${ic('book')}</div><div class="l">Devotional</div></div>`);
-  // Non-church roles keep their existing extra tiles (Notices / Data). Church stays at exactly 4.
-  if(ACTOR.role!=='church'){
-    if(ACTOR.role!=='director')tiles.push(`<div class="tile" onclick="gotoTab('notifs')"><div class="ic">${ic('bell')}</div><div class="l">Notices</div></div>`);
-    if(ACTOR.role==='director')tiles.push(`<div class="tile" onclick="go('data')"><div class="ic">${ic('note')}</div><div class="l">Student Data Table</div></div>`);
-  }
-  // Feature 3: Incidents tile for zoneLeader/director/admin (both modes).
-  // 2026-07-27: RESTORED to the tile grid. The 2026-07-26 change that demoted it to a slim
-  // full-width link was a misread of the owner's request — what was meant to move below
-  // "Testimonies & Notes" was the urgent-alert BANNER (`_alertBannerHtml`, the red strip with
-  // the "Got it" button), not this menu tile. Do not demote it again.
-  if(canManageIncident())tiles.push(`<div class="tile" onclick="go('incidents')"><div class="ic">${ic('alert')}</div><div class="l">Incidents</div></div>`);
-  // Testimonies & Notes → slim full-width bold link below the grid (not a tile).
-  const notesLinkHtml=canReadNotes()?`<div class="card tap" onclick="go('notes')" style="margin-top:10px"><div class="rowsb"><div style="font-weight:700">${icSm('note')} Testimonies &amp; Notes</div><span style="color:var(--ink-2)">›</span></div></div>`:'';
-  // Accommodation → one-line strip inside the hero (church, real at-camp only).
-  const accomLineHtml=(ACTOR.role==='church'&&!PREVIEW_MODE)?`<div style="margin-top:8px;color:#cfe0ff;font-size:.78rem">${icSm('classroom')} Your accommodation: ${esc(myAccom)}</div>`:'';
-  // PC-7: FAQ/Help is a PRE-CAMP aid only — no FAQ tile in at-camp home for any role.
-  // (Admin can still edit FAQ anytime via the Admin console.)
-  // Latest 3 REAL notices — `_noticeFeed` strips incident auto-alerts (they render in the banner
-  // above the hero instead of eating the three home slots; reported 2026-07-26).
-  // QA item 23: an urgent notice from the last 24 h goes above the tiles, because below them it is
-  // off the first phone screen. Older ones return to the normal list so nothing stays pinned.
-  const urgentTop=_noticeFeed(feed).filter(n=>n.priority==='urgent'&&Date.now()-new Date(n.scheduledFor||n.createdAt).getTime()<864e5).slice(0,2);
-  const urgentTopHtml=urgentTop.length?`<div id="homeUrgent" style="margin-bottom:10px">${urgentTop.map(noticeCard).join('')}</div>`:'';
-  const notices=_noticeFeed(feed).filter(n=>!urgentTop.includes(n)).slice(0,3);
-  const noticesHtml=notices.length?notices.map(noticeCard).join(''):'<p class="note-hint">All caught up — no notices right now.</p>';
-  const myDayHtml=ACTOR.role==='church'?renderMyDay(d):'';
-  // New Feature 2: director + admin get a glanceable digest strip inside the hero card.
-  // Day N + "X/Y checked in" are known synchronously from the already-fetched /home DTO;
-  // the other two figures need their own fetches and are filled in by _renderDirectorDigest().
-  const digestHtml=['director','admin'].includes(ACTOR.role)?_digestCardHtml(d):'';
-  // Paint the home screen immediately with tiles + notices — don't block on the pulse.
-  // The pulse placeholder is replaced in the background once the check-in status loads.
-  // Item 13: zoneLeader/church get a hero tinted to their zone colour and NO role subtitle
-  // (the zone colour already signals identity). admin/director keep the default hero + a subtitle.
-  const _zoneClr=(ACTOR.role==='zoneLeader'||ACTOR.role==='church')?ZONE_COLORS[ACTOR.zone]:null;
-  const _heroStyle=_zoneClr?' style="background:var(--navy)"':''; // W0.5: navy keeps white text readable on every zone (Yellow was ~2:1); the zone shows as a dot (DS-?4 A)
-  const _heroSub=(ACTOR.role==='zoneLeader'||ACTOR.role==='church')
-    ?(ACTOR.zone?`<div style="color:#cfe0ff;font-size:.82rem">${_zoneClr?`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${_zoneClr};margin-right:6px"></span>`:''}${esc(ACTOR.zone)} Zone</div>`:'')
-    :`<div style="color:#cfe0ff;font-size:.82rem">${ACTOR.role==='admin'?'Back office':'Director'}</div>`;
-  // 2026-07-27: the alert banner is NO LONGER at the head of the screen — it sits immediately
-  // above the "Notices" heading near the bottom (owner request; see the block below).
-  const html=`<div class="hero"${_heroStyle}>${heroMapBtn()}${heroMark()}<div class="k">${esc(SETTINGS?.campName||'Youth Camp')} · Live</div>
-    <h2${_heroNameCls(d.greetingName||ACTOR.displayName)}>Hi ${esc(d.greetingName||ACTOR.displayName)}</h2>
-    ${_heroSub}
-    ${accomLineHtml}
-    ${digestHtml}</div>
-  ${myDayHtml}
-  ${(function(){
-    // Item 8: wide First-Day Sign-In button (Day 1 only). Enabled in the sign-in phase; greyed
-    // once the switchover passes. Sits between the hero card and the tile grid.
-    if(!isDay1)return '';
+  const oversight=['zoneLeader','director','admin'].includes(ACTOR.role);
+  const digest=['director','admin'].includes(ACTOR.role)?_digestCardHtml(d):'';
+  const signinBtn=!isDay1?'':(function(){
     const disabled=phase!=='signin';
-    const blockedMsg=PREVIEW_MODE?'Tap the “Through camp” badge up top to switch to the sign-in view':'Sign-in closed. Sign late arrivals in on the Students screen';
+    const blockedMsg=PREVIEW_MODE?'Tap Through camp in the preview bar to switch to the sign-in view':'Sign-in closed. Sign late arrivals in on the Students screen';
     return `<button class="btn wide-signin${disabled?' bdis':''}" onclick="${disabled?`toast('${blockedMsg}')`:"openCheckinFace('signin')"}">${icSm('check')} First Day Sign In</button>`;
-  })()}
-  ${urgentTopHtml}
-  <div class="tiles">${tiles.join('')}</div>
-  ${notesLinkHtml}
-  <div id="homePulse"></div>
-  ${_contactsCardHtml()}
-  ${_alertBannerHtml(feed)}
-  <div class="rowsb" style="margin-top:18px"><h3 class="sec" style="margin:0">Notices</h3></div>
-  <div id="homeNotices" style="margin-top:10px">${noticesHtml}</div>`;
-  paint('home','','Home',d.greetingName||ACTOR.displayName);
+  })();
+  // One list card, 1 px dividers. Oversight roles: the pulse first while a check-in window is open.
+  const rows=_homeRow('calendar','Schedule',"go('schedule')")+_homeRow('book','Devotional',"go('devotional')")+_homeRow('star','Share a testimony',"go('testimonies')");
+  const html=_heroHtml(d,{room:myAccom,digest})
+    +_modeReminderHtml()
+    +(ACTOR.role==='church'?renderMyDay(d):'')
+    +signinBtn+_urgentHtml(feed)+_homeMoreHtml()
+    +'<div id="homeNowNext"></div>'
+    +`<div class="card hlist" id="homeList">${oversight&&phase!=='signin'?'<div id="homePulse"></div>':''}${rows}</div>`
+    +_alertBannerHtml(feed);
+  paint('home','','Home','');
   document.getElementById('home').innerHTML=html;
-  // (No urgent-notice modal here any more — urgent notices render in the banner that
-  // `_alertBannerHtml(feed)` already injected above the "Notices" heading in `html` above.)
   if(['director','admin'].includes(ACTOR.role))_renderDirectorDigest();
+  _renderNowNext();
   // Load the oversight pulse in the background and inject it when ready.
-  // Home always opens the pulse on the CURRENT session; ‹ › stepping only lasts while on Home.
+  // Home always opens the pulse on the CURRENT session; stepping only lasts while on Home.
   _pulseSess=null;
-  renderOversightPulse().then(pulseHtml=>{
+  if(oversight&&phase!=='signin')renderOversightPulse().then(pulseHtml=>{
     const el=document.getElementById('homePulse');
-    if(el&&pulseHtml)el.outerHTML=pulseHtml;
-  }).catch(()=>{});
+    if(el){if(pulseHtml)el.outerHTML=pulseHtml;else el.remove();} // no session or status: no blank band
+  }).catch(()=>{const el=document.getElementById('homePulse');if(el)el.remove();});
+}
+/* ===== HOME PARTS (L2) ===== */
+const _dm=iso=>{try{return new Date(iso+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',timeZone:'UTC'});}catch(e){return iso||'';}};
+/* Flat navy hero. Zone dot for church and zone leader. Pre-camp: days to go, or "Camp finished 4 Jul"
+   once today is past the end date (never a negative count). o.room = church room line, o.digest =
+   director/admin digest (at camp). The title is "Home" in the header; no "Hi …". */
+function _heroHtml(h,o){
+  o=o||{};const s=SETTINGS||{};
+  const zc=['church','zoneLeader'].includes(ACTOR.role)&&ACTOR.zone?ZONE_COLORS[ACTOR.zone]:null;
+  const zone=zc?`<div class="hero-sub"><span class="zdot" style="background:${zc}"></span>${esc(ACTOR.zone)} Zone</div>`:'';
+  const start=s.startDate||(h&&h.startDate),end=s.endDate,today=localDateISO();
+  let mid='';
+  if(CAMP_MODE==='pre-camp'){
+    if(end&&today>end)mid=`<div class="hero-sub">Camp finished ${esc(_dm(end))}</div>`;
+    else mid=`<div class="cd"><div class="big">${h&&h.daysToGo!=null?Math.max(0,h.daysToGo):'—'}</div><div class="meta">days to go<br>${start?esc(dayFmt(start)):''}${end?' – '+esc(dayFmt(end)):''}</div></div>`;
+  }else if(end&&today>end&&!PREVIEW_MODE)mid=`<div class="hero-sub">Camp finished ${esc(_dm(end))}</div>`;
+  return `<div class="hero flat">${heroMapBtn()}<div class="k">${esc(s.campName||(h&&h.campName)||'Youth Camp')}</div>${zone}${mid}${o.room?`<div class="hero-sub">${icSm('classroom')} Your accommodation: ${esc(o.room)}</div>`:''}${o.digest||''}</div>`;
+}
+// Urgent notices from the last 24 h (at most 2) on Home; the rest live on the Notices tab.
+function _urgentHtml(feed){
+  const u=_noticeFeed(feed).filter(n=>n.priority==='urgent'&&Date.now()-new Date(n.scheduledFor||n.createdAt).getTime()<864e5).slice(0,2);
+  return u.length?`<div id="homeUrgent">${u.map(noticeCard).join('')}</div>`:'';
+}
+// Compact More tiles for sidebar-only screens (navModel .more). Empty for church and a pre-camp zone leader.
+function _homeMoreHtml(){
+  if(!ACTOR)return '';
+  const m=navModel(ACTOR.role,CAMP_MODE).more;
+  if(!m.length)return '';
+  return `<div class="lbl">More</div><div class="tiles more" id="homeMore">${m.map(t=>`<button type="button" class="tile" onclick="openMore('${t.id}')">${ic(t.icon)}<span class="l">${esc(t.label)}</span></button>`).join('')}</div>`;
+}
+function openMore(id){if(id==='checkin')gotoTab('checkin');else go(id);}
+function _homeRow(icon,label,onclick){return `<button type="button" class="hrow" onclick="${onclick}">${ic(icon)}<span>${esc(label)}</span><i>›</i></button>`;}
+// Pure: Now = the last item that has started, Next = the first that has not. Items need startTime 'HH:MM'.
+function _nowNext(items,hhmm){
+  const a=(items||[]).filter(i=>i&&i.startTime).slice().sort((x,y)=>String(x.startTime).localeCompare(String(y.startTime)));
+  let now=null,next=null;
+  for(const i of a){if(i.startTime<=hhmm)now=i;else{next=i;break;}}
+  return {now,next};
+}
+// After paint: one GET /schedule on a camp day (the preview's default day in a preview). Nothing otherwise.
+async function _renderNowNext(){
+  const el=document.getElementById('homeNowNext');if(!el)return;
+  const days=(SETTINGS&&SETTINGS.checkInDays)||[],today=localDateISO();
+  const day=PREVIEW_MODE?_schedDefaultDay():(days.includes(today)?today:null);
+  if(!day)return;
+  try{
+    const items=await api('/schedule?day='+day);
+    if(!items||!items.length)return;
+    const {now,next}=_nowNext(items,brisbaneNowTime());
+    const box=document.getElementById('homeNowNext');if(!box)return;
+    box.innerHTML=`<div class="nownext">${now?`<div class="now"><b>Now</b> ${esc(now.title)}${next?` · till ${esc(next.startTime)}`:''}</div>`:''}${next?`<div class="nx"><b>Next</b> ${esc(next.title)} · ${esc(next.startTime)}</div>`:''}${_homeRow('clock','Full schedule',"go('schedule')")}</div>`;
+  }catch(e){}
+}
+// S6 slot: L5.2 replaces this body only. It gets the one /registrants result and the /home DTO and must not fetch.
+function _stillNeededHtml(regs,h){return '';}
+/* Mode reminder row (admin, director). No auto switch. A director cannot switch modes, so theirs before
+   camp is plain text with no action (IA-5). */
+function _modeReminderHtml(){
+  if(!ACTOR||!['admin','director'].includes(ACTOR.role)||PREVIEW_MODE)return '';
+  const s=SETTINGS||{},start=s.startDate,end=s.endDate;if(!start)return '';
+  const today=localDateISO(),admin=ACTOR.role==='admin';
+  const days=Math.round((Date.parse(start+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5);
+  const row=(txt,act)=>act==='switch'?`<button type="button" class="hrow remind" onclick="switchMode()"><span>${esc(txt)}</span><i>›</i></button>`
+    :act==='export'?`<button type="button" class="hrow remind" onclick="go('adminData')"><span>${esc(txt)}</span><i>›</i></button>`:`<p class="remind">${esc(txt)}</p>`;
+  if(CAMP_MODE==='pre-camp'&&days<=3&&(!end||today<=end)){
+    const when=days>=0?`Camp starts ${dayFmt(start)}.`:`Camp started ${dayFmt(start)}.`;
+    return admin?row(when+' Switch to camp mode','switch'):row(when+' An admin switches the app to camp mode.');
+  }
+  if(CAMP_MODE==='at-camp'&&end&&today>end)return row(`Camp finished ${_dm(end)}. Export, then switch back`,'export');
+  return '';
+}
+// Unread dot on the Notices tab: any real notice newer than what this login last opened.
+function _noticeSeenKey(){return 'ycp_notice_seen_'+(ACTOR&&ACTOR.id);}
+function _setNoticeDot(feed){
+  let seen=0;
+  try{seen=+localStorage.getItem(_noticeSeenKey())||0;}catch(e){_noticeUnread=false;_applyTabMarks();return;}
+  _noticeUnread=_noticeFeed(feed).some(n=>new Date(n.scheduledFor||n.createdAt).getTime()>seen);
+  _applyTabMarks();
 }
 /* ===== INCIDENT ALERTS (2026-07-26) =====
    `leadersOnly` is set by exactly one code path — `incident.service.log` (every other notification
@@ -3339,9 +3323,7 @@ function dismissNotice(btn){
   const card=btn.closest('.notice');if(!card)return;
   const s=_dismissedSet();if(card.dataset.nid)s.add(card.dataset.nid);
   try{localStorage.setItem(_DISMISS_KEY,JSON.stringify([...s]));}catch(e){}
-  const box=document.getElementById('homeNotices');
   card.remove();
-  if(box&&!box.querySelector('.notice'))box.innerHTML='<p class="note-hint">All caught up — no notices right now.</p>';
 }
 
 /* ===== SPRINT 3: MY DAY, OVERSIGHT PULSE, tel: =====
@@ -3361,10 +3343,12 @@ function renderMyDay(d){
      surface does — do NOT re-derive it from the day number here (SETTINGS.campDay is the
      preview-only toggle and `_realCampDayNumber` says nothing about the switchover time). */
   if(campPhase()==='signin')return '';
-  return sess&&DUE>0?`<div class="card" style="border:1px solid #fbbf24;background:var(--alert-bg)">
-    <div class="lbl" style="margin-top:0;color:#92400e">Your day · ${esc(sess.label)}</div>
-    <div style="font-weight:700;font-size:var(--t-h1);color:var(--warn)">${DUE} still to check in</div>
-    <button class="btn sm" style="margin-top:8px" onclick="gotoTab('checkin')">Go to Check-in ${icSm('arrowr')}</button></div>`:'';
+  if(sess&&DUE>0)return `<div class="card"><div class="lbl" style="margin-top:0">Your day · ${esc(_ciLabel(sess))} check-in</div>
+    <div style="font-weight:700;font-size:var(--t-h1)">${DUE} to go</div>
+    <button class="btn sm" style="margin-top:8px" onclick="gotoTab('checkin')">Check in</button></div>`;
+  // HM-Q9 done state: all in, and when the next check-in is.
+  const exp=d.sessionExpected||0;
+  return sess&&exp>0?`<div class="card"><div style="font-weight:700">${esc(_ciLabel(sess))} · all ${exp} in ✓</div>${d.nextSession?`<div class="sub">Next check-in ${esc(_ciLabel(d.nextSession))}</div>`:''}</div>`:'';
 }
 // Item 4: zoneLeader's roster is already scoped to their own zone (single zone), so the old
 // byZone grouping just produced one bar — effectively the "single aggregate bar" the admin
@@ -3387,7 +3371,22 @@ function _pulseGroups(roster,byChurch){
 /* camp-v142: the pulse can be stepped ‹ › through every check-in session (owner request — after
    camp, or mid-day, the CURRENT session is not always the one you want to look at). `_pulseSess`
    is the session on screen; stepping re-renders ONLY this card (#homePulse), not Home. */
-let _pulseSess=null;
+let _pulseSess=null,_pulseRoster=[],_pulseZones=[];
+// One bar; a real button (with its spoken label) when it has a tap.
+function _pulseBar(g,onclick){
+  const pct=g.total?Math.round(g.done/g.total*100):0;
+  const inner=`<div style="display:flex;justify-content:space-between;font-size:.8rem"><span>${esc(g.label)}</span><span>${g.done}/${g.total}</span></div><div class="bar7${pct<PULSE_AMBER_PCT?' amber':''}"><i style="width:${pct}%"></i></div>`;
+  return onclick?`<button type="button" class="pbar" aria-label="${esc(g.label)}, ${g.done} of ${g.total} checked in" onclick="${onclick}">${inner}</button>`:`<div class="pbar">${inner}</div>`;
+}
+// Director/admin: open (or close) one zone's church bars in place, from the roster already drawn. No fetch.
+function _pulseToggleZone(i){
+  const el=document.getElementById('pz'+i);if(!el)return;
+  const zb=el.previousElementSibling;
+  if(!el.hidden){el.hidden=true;if(zb)zb.setAttribute('aria-expanded','false');return;}
+  const zone=_pulseZones[i];
+  el.innerHTML=_pulseGroups(_pulseRoster.filter(r=>r.zone===zone),true).map(g=>_pulseBar(g,g.unalloc?'':`_pulseGoToChurch('${esc(jsq(g.raw))}')`)).join('');
+  el.hidden=false;if(zb)zb.setAttribute('aria-expanded','true');
+}
 async function renderOversightPulse(sessId){
   if(!['director','admin','zoneLeader'].includes(ACTOR.role))return '';
   try{
@@ -3400,17 +3399,14 @@ async function renderOversightPulse(sessId){
     if(!st)return '';
     const byChurch=ACTOR.role==='zoneLeader';
     const canAlloc=['director','admin'].includes(ACTOR.role);
-    const bars=_pulseGroups(st.roster,byChurch).map(g=>{
-      const pct=g.total?Math.round(g.done/g.total*100):0;
-      const amber=pct<PULSE_AMBER_PCT;
-      // Unallocated: nobody's church login can check these students in — tap goes to the
-      // Data Import "Unallocated" card (director/admin only; zoneLeader never has them in scope).
-      const tap=g.unalloc
-        ?(canAlloc?` onclick="_pulseGoUnalloc()" style="cursor:pointer"`:'')
-        :(byChurch?` onclick="_pulseGoToChurch('${esc(jsq(g.raw))}')" style="cursor:pointer"`:'');
-      return `<div style="margin-bottom:8px"${tap}>
-        <div style="display:flex;justify-content:space-between;font-size:.8rem"><span>${esc(g.label)}</span><span>${g.done}/${g.total}</span></div>
-        <div class="bar7${amber?' amber':''}"><i style="width:${pct}%"></i></div></div>`;
+    _pulseRoster=st.roster||[];
+    // Zone leader: church bars (tap = that church's check-in list). Director/admin: zone bars that open
+    // their church bars in place (_pulseToggleZone); the Unallocated bar keeps its own tap.
+    const groups=_pulseGroups(_pulseRoster,byChurch);
+    _pulseZones=groups.map(g=>g.raw);
+    const bars=groups.map((g,i)=>{
+      if(g.unalloc)return _pulseBar(g,canAlloc?'_pulseGoUnalloc()':'');
+      return byChurch?_pulseBar(g,`_pulseGoToChurch('${esc(jsq(g.raw))}')`):_pulseBar(g,`_pulseToggleZone(${i})`)+`<div class="pz" id="pz${i}" hidden></div>`;
     }).join('');
     const idx=SESSIONS.findIndex(s=>s.id===_pulseSess);
     const sess=st.session||SESSIONS[idx]||{};
@@ -3419,7 +3415,7 @@ async function renderOversightPulse(sessId){
     const nav=SESSIONS.length>1
       ?`<div style="display:flex;align-items:center;gap:6px;flex:0 0 auto">${arrow(-1,'‹',idx<=0)}<span style="font-size:.8rem;font-weight:700;min-width:62px;text-align:center">${esc(_ciLabel(sess))}${_pulseSess===curId?' •':''}</span>${arrow(1,'›',idx<0||idx>=SESSIONS.length-1)}</div>`
       :`<span style="font-size:.8rem;font-weight:700">${esc(_ciLabel(sess))}</span>`;
-    return `<div class="card" id="homePulse"><div class="rowsb" style="align-items:center;margin-bottom:8px"><div class="lbl" style="margin:0">Check-in pulse ${helpTip('Checked in for this session, out of the youth on site. People not on site are not counted.')}</div>${nav}</div>${bars||'<p class="note-hint" style="margin:0">No students on this roster.</p>'}</div>`;
+    return `<div id="homePulse"><div class="rowsb" style="align-items:center;margin-bottom:8px"><div class="lbl" style="margin:0">Check-in pulse ${helpTip('Checked in for this session, out of the youth on site. People not on site are not counted.')}</div>${nav}</div>${bars||'<p class="note-hint" style="margin:0">No students on this roster.</p>'}</div>`;
   }catch(e){return '';}
 }
 async function _pulseStep(dir){
@@ -3738,10 +3734,10 @@ async function markReg(id,patch){try{const u=await api('/registrants/'+id,{metho
 /* CODES */
 /* HELP / FAQ pre-camp */
 RENDER.help=async function(){
-  const faqs=await api('/faq');
-  paint('help',`<h3 class="sec" style="margin-top:2px">Frequently asked</h3>`+
+  const faqs=(await api('/faq').catch(()=>[]))||[];
+  paint('help',(faqs.length?`<h3 class="sec" style="margin-top:2px">Frequently asked</h3>`:'')+ // no heading over nothing (HM-Q11)
     faqs.map(f=>`<div class="faq-item"><div class="q" onclick="this.parentElement.classList.toggle('open')">${esc(f.question)}<span class="pm">+</span></div><div class="a">${esc(f.answer)}</div></div>`).join('')+
-    `<h3 class="sec">Words used in this app</h3><div class="card">
+    `<h3 class="sec"${faqs.length?'':' style="margin-top:2px"'}>Words used in this app</h3><div class="card">
       ${[['Check-in','Who is here for this session, twice a day. AM is morning, PM is afternoon.'],
         ['Sign in / sign out of camp','Arriving at or leaving the campsite. Use Sign out when a parent collects a child.'],
         ['Sign out (top of screen)','Leaves this app. It does not change anyone’s attendance.'],
@@ -3750,7 +3746,7 @@ RENDER.help=async function(){
         ['Sensitive note','Hidden from church logins. Zone leaders, directors, admins and the prayer team can read it.'],
         ['Testimony','A true story of something God did at camp.']]
         .map(w=>`<div class="kv2"><span class="k">${esc(w[0])}</span><span class="v" style="font-weight:400;text-align:right">${esc(w[1])}</span></div>`).join('')}</div>`
-  ,'Help & FAQ','Answers for the lead-up');
+  ,'Help & words','');
 };
 
 function _ciLabel(session){
@@ -4163,7 +4159,7 @@ async function _renderDailyCheckin(){
   _lastRoster=roster;
   if(!off&&!previewSim&&SEL_SESSION===CUR_ID)_rosterSave(st);
   const DUE=roster.filter(c=>!c.present).length;
-  const tb=document.getElementById('tabDue');if(tb){if(DUE>0){tb.style.display='grid';tb.textContent=DUE;}else tb.style.display='none';}
+  _setTabDue(DUE);
   // 2026-09-28 (owner): no zone filter here any more — admin/director pick a CHURCH from the whole
   // camp. A zone saved on a phone before this would otherwise narrow the roster invisibly (no
   // dropdown left to clear it), so it's dropped.
@@ -5120,7 +5116,9 @@ RENDER.notifs=async function(sub){
   // Only senders get the Scheduled tab — a church login has nothing pending to manage.
   const seg=canSend?_noticeSeg():'';
   if(canSend&&NOTICE_SUB==='scheduled'){
-    const list=await api('/notifications/scheduled').catch(()=>[]);
+    let list;
+    try{list=await api('/notifications/scheduled');}
+    catch(e){paint('notifs',`<p class="err err-line" role="alert">Could not load scheduled notices.</p><button class="btn ghost" onclick="RENDER.notifs()">Try again</button>`,'Notices','Pending delivery');return;} // a failed load is not "No scheduled notices."
     window._schedList=list;
     const rows=list.length?list.map(_schedNoticeCard).join('')
       :'<p class="note-hint">No scheduled notices. Compose a notice and choose “Schedule” to send it later.</p>';
@@ -5128,14 +5126,22 @@ RENDER.notifs=async function(sub){
     _renderPushCard();
     return;
   }
-  const feed=_noticeFeed(await api('/notifications'));
-  paint('notifs',`${canSend?`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>`:`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
-    ${feed.length?'':`<p class="note-hint">No ${CAMP_MODE==='pre-camp'?'pre-camp':'camp'} notices yet. Directors, zone leaders and admins can post camp, zone or church updates here.</p>`}${feed.map(n=>`<div class="ncard ${n.priority==='urgent'?'urgent':n.scope==='zone'?'zone':''}">
+  let raw;
+  try{raw=await api('/notifications');}
+  catch(e){paint('notifs',`<p class="err err-line" role="alert">Could not load notices.</p><button class="btn ghost" onclick="RENDER.notifs()">Try again</button>`,'Notices','');return;} // a failed load is not "No notices yet."
+  const feed=_noticeFeed(raw);
+  // Opened: everything up to the newest notice is read (clears the dot on the Notices tab).
+  try{localStorage.setItem(_noticeSeenKey(),String(feed.reduce((m,n)=>Math.max(m,new Date(n.scheduledFor||n.createdAt).getTime()||0),0)));}catch(e){}
+  _setNoticeDot([]);
+  // First aid and prayer read only: no Send, no Sent/Scheduled switch, no "who sends" line (L7.4 allows read + push).
+  const readOnly=['firstAid','prayer'].includes(ACTOR.role);
+  paint('notifs',`${canSend?`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>`:readOnly?'':`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
+    ${feed.length?'':`<p class="empty-line">No notices yet.</p>`}${feed.map(n=>`<div class="ncard ${n.priority==='urgent'?'urgent':n.scope==='zone'?'zone':''}">
       <div class="ntop"><span class="ntag">${n.scope==='camp'?icSm('diamond')+' Camp-wide':n.scope==='church'?'Church':esc(n.zone||'')+' Zone'}</span>
       ${n.priority==='urgent'?'<span class="ntag" style="background:#fdecec;color:var(--bad)">Urgent</span>':''}
       <span class="ntime">${dtFmt(n.createdAt)}</span></div>
       <div class="ntitle">${esc(n.title)}</div><div class="nbody">${esc(n.body)}</div>
-      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>${canDel(n)?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices',CAMP_MODE==='pre-camp'?'Pre-camp updates':'Camp & zone updates');
+      <div class="rowsb" style="align-items:center;margin-top:6px"><div class="nfrom" style="margin:0">— ${esc(n.senderName)}</div>${canDel(n)?`<button class="btn ghost sm" onclick="deleteNotice('${n.id}')">Delete</button>`:''}</div></div>`).join('')}`,'Notices','');
   // Async, self-contained, and writes only into the `#pushCard` div painted above.
   _renderPushCard();
 };
@@ -7979,24 +7985,26 @@ function _modeSwitchLocked(){
   return today>=days[0]&&today<=days[days.length-1];
 }
 function switchMode(){
-  if(_modeSwitchLocked()){toast('Locked while camp is running — opens again after the last camp day');return;}
+  if(_modeSwitchLocked()){toast('Locked while camp is running. Opens again after the last camp day.');return;}
   const newMode=CAMP_MODE==='pre-camp'?'at-camp':'pre-camp';
-  const label=newMode==='at-camp'?'AT CAMP (live operations)':'PRE-CAMP (registration prep)';
+  const start=SETTINGS&&SETTINGS.startDate,today=localDateISO();
+  // SAFETY-WORDS H3 (IA-23): the switch back keeps its sign-out warning.
+  const title=newMode==='at-camp'?'Switch everyone to camp mode?':'Switch everyone back to before camp?';
   const changes=newMode==='at-camp'
-    ?'Everyone moves to live camp operations — daily check-in, notices and sign-out. Pre-camp registration tiles are hidden.'
-    :'Everyone moves back to pre-camp prep — registrations, payments and accommodation.<br><br>⚠️ Anyone currently signed in at camp (students and leaders) will be automatically signed out.';
-  modal(`<h3>Switch the whole app to ${esc(label)}?</h3>
+    ?`${start&&start>today?'Camp starts '+esc(dayFmt(start))+'. ':''}Leaders will see Check-in and Students instead of My Youth. You can't switch back until camp ends.`
+    :'Leaders will see My Youth instead of Check-in and Students. Anyone signed in to camp, students and leaders, will be signed out of camp.';
+  modal(`<h3>${title}</h3>
     <p class="sub" style="margin:8px 0 14px">${changes}</p>
-    <button class="btn" onclick="_switchModeConfirmed('${newMode}','${esc(label)}')">Switch mode</button>
+    <button class="btn" onclick="_switchModeConfirmed('${newMode}')">Switch mode</button>
     <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
 }
-async function _switchModeConfirmed(newMode,label){
+async function _switchModeConfirmed(newMode){
   closeModal();
   try{
     await api('/admin/mode',{method:'POST',body:{campMode:newMode}});
     CAMP_MODE=newMode;SETTINGS.campMode=newMode;
     updateModeUI();buildTabs();
-    toast(`Switched to ${label}`);STACK=['home'];await RENDER.home(true);
+    toast(newMode==='at-camp'?'Camp mode is on.':'Back to before camp.');STACK=['home'];await RENDER.home(true);
   }catch(e){toast(e.message,{error:1});}
 }
 
@@ -10510,9 +10518,10 @@ RENDER.data=async function(){
      pre-camp and at-camp. Admin reaches both from the Admin console, so for admin they are
      duplication and the owner asked for them gone — hence the role gate rather than a delete.
      If you ever need to remove them for director too, give director a nav route FIRST. */
-  const navCard=(ACTOR&&ACTOR.role==='director')?`<div class="card" style="display:flex;gap:8px;flex-wrap:wrap">
+  // shared: L2.1 — Data Import folds into Data for director AND admin (no Data Import tab any more); Records & Export stays director only.
+  const navCard=(ACTOR&&['director','admin'].includes(ACTOR.role))?`<div class="card" style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn ghost" style="flex:1;min-width:160px" onclick="go('import')">${icSm('upload')} Data Import</button>
-    <button class="btn ghost" style="flex:1;min-width:160px" onclick="go('adminData')">${icSm('download')} Records &amp; Export</button>
+    ${ACTOR.role==='director'?`<button class="btn ghost" style="flex:1;min-width:160px" onclick="go('adminData')">${icSm('download')} Records &amp; Export</button>`:''}
   </div>`:'';
   paint('data',`${navCard}<div class="card">
     <div class="h3" style="margin-top:0">Registration data</div>
@@ -11635,7 +11644,7 @@ function _pushOn(){
      ⚠ Do NOT cut the lock-screen line or the "no names" line to shorten this further — those
      two are the actual substance of the consent, not decoration. */
   modal(`<h3>Alerts on this device</h3>
-    <p class="sub" style="margin:8px 0 14px">You&rsquo;ll be alerted for <b>urgent</b> notices, urgent incidents (leadership only), and when your check-in window is closing. Ordinary notices don&rsquo;t buzz.
+    <p class="sub" style="margin:8px 0 14px">${['firstAid','prayer'].includes(ACTOR.role)?'You&rsquo;ll be alerted for <b>urgent</b> camp-wide notices.':'You&rsquo;ll be alerted for <b>urgent</b> notices, urgent incidents (leadership only), and when your check-in window is closing.'} Ordinary notices don&rsquo;t buzz.
       <br><br>Alerts <b>never include a student&rsquo;s name</b> or any detail &mdash; just &ldquo;open the app&rdquo;. They can show on your lock screen.
       <br><br>Turning this off here removes the device registration.</p>
     <button class="btn" onclick="_pushConsentGo()">Turn on alerts</button>
