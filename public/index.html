@@ -646,6 +646,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 #nprog{position:absolute;bottom:-1px;left:0;height:3px;width:0;z-index:60;background:var(--accent);border-radius:0 2px 2px 0;opacity:0;transition:width .18s ease,opacity .3s ease;pointer-events:none;}
 #nprog.on{opacity:1;}
 @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.lcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:8px;}
+.lcard .row{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;}
+.lcard>.row:first-child{border-top:0;}
+.notebtn{flex:none;z-index:1;width:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;}
+.notebtn .ic-svg{width:26px;height:26px;margin:0;}
+.ci-count{font-size:var(--t-sm);color:var(--ink-2);margin:0 0 8px;display:flex;align-items:center;gap:6px;}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:#e2e8f0;flex-shrink:0;}
 .sync-dot.pending{background:#fbbf24;animation:pulse 1s infinite;}
 .sync-dot.synced{background:#22c55e;}
@@ -1280,6 +1286,7 @@ function _applyNameFilter(scr,q){
       d.style.display=(k&&!n)?'none':'';
       if(k&&n)d.open=true;
     });
+    el.querySelectorAll('.lcard').forEach(c=>{c.style.display=[...c.children].some(r=>r.style.display!=='none')?'':'none';});
     const none=el.querySelector('.nm-none');if(none)none.style.display=(k&&!shown)?'block':'none';
   }catch(_){} // never let a search glitch break the check-in screen
 }
@@ -4194,30 +4201,31 @@ async function _renderDailyCheckin(){
   // fit more per screen. Item 4: when viewing a non-current session as a restricted church, the
   // check-in control is replaced by a read-only status pill (greyed / not editable).
   const showChurchOnTile=ACTOR.role!=='church';
+  // A session before the one running now is over: its count reads as past, not as a to-do (CK-Q7).
+  const _selIx=SESSIONS.findIndex(x=>x.id===SEL_SESSION),_curIx=SESSIONS.findIndex(x=>x.id===CUR_ID);
+  const isPast=_selIx>=0&&_curIx>=0&&_selIx<_curIx;
   function rowHtml(c){
     const subTxt=showChurchOnTile?esc(c.church||c.zone||''):'';
     // QA item 9: only a row still to check in is tappable. Undoing needs the labelled button.
     const rowClick=(sessionLocked||c.present)?'':` onclick="_performCheck('${c.id}','in','${esc(jsq(c.name))}')"`;
     const actionBtn=sessionLocked
-      ?`<span class="pill ${c.present?'ok':'warn'}" style="flex:none">${c.present?'In':'Not in'}</span>`
+      ?(c.present?`<span class="pill ok" style="flex:none">In</span>`:isPast?`<span class="sub" style="flex:none">Not in</span>`:`<span class="pill warn" style="flex:none">Not in</span>`)
       :`<button class="btn ${c.present?'ghost ':''}sm" style="z-index:1;flex:none;min-height:44px;padding:8px 14px;font-size:var(--t-sm)" aria-label="${c.present?'Undo check-in':'Check in'}" onclick="event.stopPropagation();_performCheck('${c.id}','${c.present?'out':'in'}','${esc(jsq(c.name))}')">${c.present?'Undo check-in':'Check in'}</button>`;
-    return `<div class="row${c.present?' checked':''}"${rowClick?' role="button" tabindex="0"':''} data-nm="${esc(_nmKey(c.name))}"${rowClick}>
+    return `<div class="row${c.present?' checked':''}"${rowClick?' role="button" tabindex="0"':''} data-ci="${c.id}" data-nm="${esc(_nmKey(c.name))}"${rowClick}>
       ${gbadge(c)}
       <div style="flex:1;min-width:0">
         <div class="nm">${esc(c.name)}${c.medicalFlag?_medPill():''}</div>
         ${subTxt?`<div class="sub">${subTxt}</div>`:''}
       </div>
-      <button class="btn ghost sm" style="z-index:1;flex:none;min-height:44px;padding:8px 12px" onclick="event.stopPropagation();notePrompt('${c.id}','${esc(jsq(c.name))}',SEL_SESSION)">Add note</button>
+      <button class="btn ghost sm notebtn" aria-label="Add note" onclick="event.stopPropagation();notePrompt('${c.id}','${esc(jsq(c.name))}',SEL_SESSION)">${ic('edit')}</button>
       ${actionBtn}
     </div>`;
   }
   // QA items 9/13: "all" means everyone on site. Who isn't on site is a separate, stated number.
   const notOnSite=(st&&st.notOnSiteCount)||0;
   const notOnSiteTxt=(notOnSite&&list.length===roster.length)?` · ${notOnSite} not on site`:'';
-  // Never from a saved list: it can't know who is really here.
-  const completionBanner=(dueShown===0&&!off)?`<div class="card" style="background:#dcfce7;border:1px solid #16a34a;text-align:center;padding:18px 12px">
-    <div style="font-size:1.3rem;font-weight:800;color:#15803d">${icSm('check')} All here checked in</div>
-    <div class="sub" style="color:#166534">${presentShown} of ${list.length}${list.length!==roster.length?' (filtered)':''}${notOnSiteTxt}</div></div>`:'';
+  // One count, said once (CK-Q3, CK-Q7): "Sun AM · 10 to go · 2 not on site"; a finished session reads as past.
+  const cntTxt=(dueShown===0&&list.length)?`all ${presentShown} in ✓`:isPast?`Not checked in: ${dueShown}`:`${dueShown} to go`;
   // B-1: surface unsynced (still draining) + failed (dropped on an online error) state so a
   // leader never silently believes a tap saved. Failed banner offers a retry.
   const syncingN=CHECKIN_QUEUE.length;
@@ -4230,12 +4238,14 @@ async function _renderDailyCheckin(){
       ?`<div class="ci-sync ci-sync-fail" role="button" onclick="_dismissFailedCheckins()">${icSm('alert')} <span>Not saved: ${esc(_checkinFailNames.join(', ')||(_checkinFailed+' check-in'+(_checkinFailed===1?'':'s')))}${(_checkinFailNames.length&&_checkinFailed>_checkinFailNames.length)?' and '+(_checkinFailed-_checkinFailNames.length)+' more':''}.${_checkinFailReason?' '+esc(_checkinFailReason.replace(/[.!?\s]*$/,''))+'.':''} Open them on the Students tab to check their status before trying again. Tap here to dismiss.</span></div>`
       :`<div class="ci-sync ci-sync-pending">${icSm('clock')} ${(navigator.onLine&&!_queueWaiting&&!_bootOffline)?`${syncingN-stuck.length} sending…`:(navigator.onLine?`Can't reach the camp server. ${syncingN-stuck.length} check-in${syncingN-stuck.length===1?'':'s'} saved and will send automatically.`:`No signal. ${syncingN-stuck.length} saved on this phone, will send when you’re back.`)}</div>`):'';
   const doneSection=doneList.length>0?`<details data-nmopen style="margin-top:8px"><summary class="row" style="cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px">Done · <span class="nm-cnt" data-total="${doneList.length}">${doneList.length}</span></summary>
-    ${doneList.map(c=>rowHtml(c)).join('')}</details>`:'';
+    <div class="lcard">${doneList.map(c=>rowHtml(c)).join('')}</div></details>`:'';
   // ("Not signed in" moved to the bottom of the My-students screen — see filterMyYouth.)
   const html=`<div class="seg" id="dayseg">${dayBtns}</div>
     ${sessionLocked?`<div class="infobox" style="font-size:.8rem;margin-bottom:8px">${icSm('clock')} ${(ALLOWED_ID&&!off)
       ?`Viewing ${esc(label)} — only the current session can be checked in. Tap the highlighted session (•) to check people in.`
       :esc(closedReason||'Check-in is closed right now. You can look through the roster, but nobody can be checked in until a check-in window opens on a camp day.')}</div>`:''}
+    ${_nameSearchHtml('checkin')}
+    <div class="ci-count"><span>${esc(label)} · ${cntTxt}${list.length!==roster.length?' · filtered':''}${notOnSiteTxt}</span>${helpTip('Tap a name to check them in. • marks the session now.')}</div>
     ${(showZone||showChurch)?`<div class="filters">${showZone?`<select onchange="setFilter('zone',this.value)">${zoneSelOpts}</select>`:''}${showChurch?`<select onchange="setFilter('church',this.value)">${churchSelOpts}</select>`:''}</div>`:''}
     ${off?'':`<div class="filters">
       <select onchange="setFilter('gender',this.value)"><option value="all" ${FILTER.gender==='all'?'selected':''}>All genders</option><option value="female" ${FILTER.gender==='female'?'selected':''}>Girls</option><option value="male" ${FILTER.gender==='male'?'selected':''}>Guys</option></select>
@@ -4244,16 +4254,10 @@ async function _renderDailyCheckin(){
     ${off?`<div class="ci-sync ci-sync-pending" id="ciLastSaved">${icSm('clock')} <span>No signal. This is the last saved list, from ${esc(dtFmt(off.savedAt))}. It may be out of date.${off.savedFrom?` The names are from ${esc(off.savedFrom)}, so everyone starts as not checked in for this session.`:''}${off.readOnly?'':' Your taps will send when you’re back.'}</span></div>`:''}
     ${oldBanner}${stuckBanner}${syncBanner}
     ${off?'':_filterBanner('checkin',list.length,roster.length)}
-    <div class="card" style="display:flex;justify-content:space-between;align-items:center">
-      <div><div class="nm">${esc(label)} check-in ${helpTip('Tap a name to mark that person present for this session. Pick a different session with the buttons up top: AM is morning, PM is afternoon, and • marks the session happening now.')}</div><div class="sub">Still need ${dueShown}${list.length!==roster.length?' · filtered':''}${notOnSiteTxt}</div></div>
-      ${dueShown>0?`<div style="text-align:right"><div style="font-weight:800;font-size:var(--t-h1);line-height:1;color:var(--warn)">${dueShown}</div><div class="sub" style="font-size:var(--t-2xs)">not yet in</div></div>`:''}
-    </div>
-    ${completionBanner}
-    ${_nameSearchHtml('checkin')}
     ${_NM_NONE}
-    ${dueList.map(c=>rowHtml(c)).join('')}
+    ${dueList.length?`<div class="lcard">${dueList.map(c=>rowHtml(c)).join('')}</div>`:''}
     ${doneSection}
-    <p class="note-hint">Check-in only says who is here for this session. If a child leaves camp, open them on the Students tab and use Sign out of camp. Notes show on the student's profile to your church too, unless marked sensitive.</p>`;
+    <p class="note-hint">Leaving camp? Sign them out on the Students tab.</p>`;
   paint('checkin',html,'Daily Check-in',label);
   _applyNameFilter('checkin',_ciQ); // re-apply the name search after the in-place re-render
   // Show undo toast if pending
@@ -7145,9 +7149,9 @@ function fdDraw(){
     </div>
     ${_nameSearchHtml(_fdScreen)}
     ${_NM_NONE}
-    ${visible.length?visible.map(c=>fdRow(c,false)).join(''):'<p class="note-hint">No students match these filters.</p>'}
+    ${visible.length?`<div class="lcard">${visible.map(c=>fdRow(c,false)).join('')}</div>`:'<p class="note-hint">No students match these filters.</p>'}
     ${notIn.length===0?`<div class="callbox">${icSm('check')} All students in your group are signed in</div>`:''}
-    ${visibleIn.length?`<h3 class="sec" style="margin-top:16px">Already signed in (${visibleIn.length})</h3>`+visibleIn.map(c=>fdRow(c,true)).join(''):''}
+    ${visibleIn.length?`<h3 class="sec" style="margin-top:16px">Already signed in (${visibleIn.length})</h3>`+`<div class="lcard">${visibleIn.map(c=>fdRow(c,true)).join('')}</div>`:''}
     <div id="fdConfirmBar" class="fd-confirm" style="display:${pendingCount>0?'block':'none'}">
       <button class="btn" style="background:#16a34a" onclick="fdConfirmAll()">Confirm ${pendingCount} sign-in${pendingCount===1?'':'s'}</button>
     </div>
@@ -7316,9 +7320,9 @@ function filterMyYouth(){
   }
   const groupByChurch=ACTOR.role==='zoneLeader';
   function grouped(rows,rowFn){
-    if(!groupByChurch)return rows.map(rowFn).join('');
+    if(!groupByChurch)return `<div class="lcard">${rows.map(rowFn).join('')}</div>`;
     const by={};rows.forEach(c=>{(by[c.churchName]||(by[c.churchName]=[])).push(c);});
-    return Object.keys(by).sort().map(ch=>`<div class="lbl" style="margin:8px 0 2px">${esc(ch)}</div>`+by[ch].map(rowFn).join('')).join('');
+    return Object.keys(by).sort().map(ch=>`<div class="lbl" style="margin:8px 0 2px">${esc(ch)}</div>`+`<div class="lcard">${by[ch].map(rowFn).join('')}</div>`).join('');
   }
   function section(title,rows){
     if(!rows.length)return '';
@@ -7338,7 +7342,7 @@ function filterMyYouth(){
   // so leaders get their own un-grouped block with the signed-in-first ordering intact.
   if(leaders.length){
     const label=ACTOR.role==='church'?'Leaders in your group':'Leaders you can see';
-    html+=`<details data-nmopen style="margin-top:8px"><summary class="row" style="cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px">${label} · <span class="nm-cnt" data-total="${leaders.length}">${leaders.length}</span></summary>${leaders.map(leaderRow).join('')}</details>`;
+    html+=`<details data-nmopen style="margin-top:8px"><summary class="row" style="cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px">${label} · <span class="nm-cnt" data-total="${leaders.length}">${leaders.length}</span></summary><div class="lcard">${leaders.map(leaderRow).join('')}</div></details>`;
   }
   if(!html)html='<p class="note-hint" style="margin-top:24px;text-align:center">No one matches these filters.</p>';
   /* The saved-view strip goes ABOVE the list. `_myYouthAll` is the unfiltered population; the
