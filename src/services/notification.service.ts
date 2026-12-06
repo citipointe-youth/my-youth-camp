@@ -169,6 +169,8 @@ export function makeNotificationService(
       const existing = await notifRepo.findById(id);
       if (!existing) throw new NotFoundError('Notification not found');
       const oversight = isOversight(actor);
+      // INC-4: a system alert (incident) keeps its 12 h self-destruct; only oversight may edit it.
+      if (existing.leadersOnly && !oversight) throw new ForbiddenError('System alerts cannot be edited');
       if (!oversight && existing.senderId !== actor.id) {
         throw new ForbiddenError('You can only edit notices you created');
       }

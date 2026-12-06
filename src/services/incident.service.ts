@@ -62,7 +62,8 @@ export function makeIncidentService(
       if (incident.severity === 'high') {
         const createdAt = nowISO();
         const notif: Notification = {
-          id: newId('notif'),
+          // INC-3: derived from the incident, so deleting the incident can delete its alert.
+          id: `notif_${incident.id}`,
           scope: 'camp',
           zone: null,
           churchId: null,
@@ -108,6 +109,8 @@ export function makeIncidentService(
       const existing = await incidentRepo.findById(id);
       if (!existing) throw new NotFoundError('Incident not found');
       await incidentRepo.delete(id);
+      // INC-3: take its high-severity alert (summary included) down with it. Most incidents have none.
+      await notifRepo.delete(`notif_${id}`).catch(() => {});
       return { ok: true };
     },
   };

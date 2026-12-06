@@ -50,6 +50,18 @@ export class WipeGuardError extends AppError {
   }
 }
 
+/** DR-?1: a Form commit that would delete many people needs `confirmDeletes` equal to the count. */
+export class ImportDeleteConfirmError extends AppError {
+  constructor(deleted: number, limit: number, campTotal: number) {
+    super(
+      409,
+      'import-delete-confirm-required',
+      `This import would delete ${deleted} of ${campTotal} people. Nothing was imported. Check the list in the app, then confirm the delete.`,
+      { deleted, limit, campTotal },
+    );
+  }
+}
+
 export class MustChangePasswordError extends AppError {
   constructor(m = 'Password must be changed before continuing') {
     super(403, 'MUST_CHANGE_PASSWORD', m);

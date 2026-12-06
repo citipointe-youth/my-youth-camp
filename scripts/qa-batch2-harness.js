@@ -30,6 +30,26 @@ for (const fn of ['_phoneOk', '_faParse', '_faIsAmend', '_noteBodyHtml', '_payme
   vm.runInContext(extract('function ' + fn + '('), ctx);
 }
 
+// INC-1/INC-2 (6 Dec): notice Delete per card mirrors notification.service remove (its per-role test).
+{
+  const notices = {
+    camp: { scope: 'camp', zone: null, senderId: 'dir1' },
+    ownZone: { scope: 'zone', zone: 'Yellow', senderId: 'dir1' },
+    otherZone: { scope: 'zone', zone: 'Blue', senderId: 'dir1' },
+    own: { scope: 'camp', zone: null, senderId: 'u1' },
+  };
+  const table = {
+    admin: [true, true, true, true], director: [true, true, true, true], zoneLeader: [false, true, false, true],
+    church: [false, false, false, true], firstAid: [false, false, false, true], prayer: [false, false, false, true],
+  };
+  for (const [role, want] of Object.entries(table)) {
+    const c = { ACTOR: { id: 'u1', role, zone: role === 'zoneLeader' ? 'Yellow' : null } };
+    vm.createContext(c);
+    vm.runInContext(stmt('const canDel=') + 'globalThis.canDel=canDel;', c);
+    assert.deepStrictEqual(Object.values(notices).map((n) => c.canDel(n)), want, 'canDel ' + role);
+  }
+}
+
 // Item 6: the same answers as isPhoneLike on the server.
 for (const good of ['', '  ', '0411 222 333', '+61 411 222 333', '(07) 3333 4444']) assert.strictEqual(ctx._phoneOk(good), true, good);
 for (const bad of ['abc', '12', '0400 abc 123', '1234567890123456']) assert.strictEqual(ctx._phoneOk(bad), false, bad);
