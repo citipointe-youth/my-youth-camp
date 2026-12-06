@@ -1,5 +1,5 @@
 const CACHE = 'camp-v159';
-const APP_SHELL = ['/'];
+const APP_SHELL = ['/', '/fonts/PlusJakartaSans.woff2'];
 
 // API paths that must NEVER be served from cache. GOTCHA (from connection-made-simple):
 // EVERY top-level API prefix the SPA calls must be listed here. A missing one falls
