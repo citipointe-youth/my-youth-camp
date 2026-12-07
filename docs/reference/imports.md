@@ -310,9 +310,8 @@ additive changes — no matching/merge logic needed to change.
   the new sources. Blank cells now preserve the existing value on update; `'other'` remains the
   create-time default only. `zone` is deliberately still unconditional (it's church-derived, not
   CSV-derived — re-importing is how it stays in sync with the church record).
-- **SPA:** one upload screen, a Form/Ticket List/Invoice `.seg` source selector
-  (`IMPORT_SOURCES`/`setImportSource`/`_importUploadCardHtml`, same segmented-control pattern as
-  the check-in day selector) reusing the existing dry-run→preview→confirm flow, parameterized by
+- **SPA:** one upload screen, a file picker that auto-detects Form/Ticket List/Invoice by headers
+  (`_detectImportType`/`_IMPORT_SIGNATURES`; the old source selector was removed) reusing the existing dry-run→preview→confirm flow, parameterized by
   endpoint. Data tab (`RENDER.data`) gained a `needsReview` filter + column (`reviewCell`/
   `openReviewModal`/`_markReviewed` — PATCHes `needsReview:false`, no merge tool, manual
   reconciliation only) and an `Accommodation` column with an amber "Guessed" pill only on
