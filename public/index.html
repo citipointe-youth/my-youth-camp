@@ -414,7 +414,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .kv2{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:var(--t-body);gap:10px;}
 .kv2:last-child{border:none;}.kv2 .k{color:var(--ink-2);}.kv2 .v{font-weight:600;text-align:right;}
 .med{color:var(--bad);font-size:var(--t-xs);font-weight:700;display:inline-block;margin:5px 0;}
-.seg{display:flex;background:var(--accent-tint);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px;}
+.seg{display:flex;background:var(--accent-tint);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px;}.btn+.seg{margin-top:12px;}
 .seg button{flex:1;border:none;background:none;padding:9px 4px;border-radius:10px;font-size:var(--t-sm);font-weight:700;color:var(--ink-2);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;font-family:inherit;}
 .seg button.on{background:var(--surface);color:var(--accent);}
 /* Check-in session picker can grow to 8-13 buttons on a normal-length camp — scroll instead of squeezing labels unreadable. */
@@ -5193,7 +5193,7 @@ RENDER.notifs=async function(sub){
     window._schedList=list;
     const rows=list.length?list.map(_schedNoticeCard).join('')
       :'<p class="note-hint">No scheduled notices.</p>';
-    paint('notifs',`<button class="btn" style="margin-bottom:12px" onclick="composeNew()">${ic('edit')} Send a notice</button>${seg}${_pushCardHtml()}${rows}`,'Notices','Pending delivery');
+    paint('notifs',`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>${seg}${_pushCardHtml()}${rows}`,'Notices','Pending delivery');
     _renderPushCard();
     return;
   }
@@ -5206,7 +5206,7 @@ RENDER.notifs=async function(sub){
   _setNoticeDot([]);
   // First aid and prayer read only: no Send, no Sent/Scheduled switch, no "who sends" line (L7.4 allows read + push).
   const readOnly=['firstAid','prayer'].includes(ACTOR.role);
-  paint('notifs',`${canSend?`<button class="btn" style="margin-bottom:12px" onclick="composeNew()">${ic('edit')} Send a notice</button>`:readOnly?'':`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
+  paint('notifs',`${canSend?`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>`:readOnly?'':`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
     ${feed.length?'':`<p class="empty-line">No notices yet.</p>`}${feed.map(n=>`<div class="ncard ${n.priority==='urgent'?'urgent':n.scope==='zone'?'zone':''}">
       <div class="ntop"><span class="ntag">${n.scope==='camp'?icSm('diamond')+' Camp-wide':n.scope==='church'?'Church':esc(n.zone||'')+' Zone'}</span>
       ${n.priority==='urgent'?'<span class="ntag" style="background:#fdecec;color:var(--bad)">Urgent</span>':''}
