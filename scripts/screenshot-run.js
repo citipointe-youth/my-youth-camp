@@ -87,9 +87,15 @@ async function login(page, base, user) {
 async function shot(page, role, app, screen, w, how) {
   const file = `${role}-${app}-${screen}-${w}.png`;
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+  // S38: >=900px the screen scrolls inside #stage, so a full-page shot stops at the viewport. Grow the viewport to the
+  // pane's content height for the shot and the lint, then put it back.
+  const vp = page.viewportSize();
+  const tall = await page.evaluate(() => { const s = [...document.querySelectorAll('#stage .screen')].filter((x) => x.offsetParent || x.getClientRects().length); if (!s.length || getComputedStyle(document.body).overflow !== 'hidden') return 0; const top = document.getElementById('stage').getBoundingClientRect().top; return Math.ceil(top + Math.max(...s.map((x) => x.scrollHeight))); }).catch(() => 0);
+  if (vp && tall > vp.height) { await page.setViewportSize({ width: vp.width, height: tall }); await page.waitForTimeout(200); }
   await page.waitForTimeout(150);
   await page.screenshot({ path: OUT + file, fullPage: true });
   for (const f of await page.evaluate(layoutLint).catch((e) => [{ rule: 'error', sel: String(e).slice(0, 120) }])) lint.push({ shot: file, screen, width: w, role, ...f });
+  if (vp && tall > vp.height) await page.setViewportSize(vp);
   index.push({ file, role, app, screen, width: w, how });
 }
 const wrap = async (what, fn) => { try { await fn(); } catch (e) { index.push({ error: what, message: String(e).split('\n')[0].slice(0, 200) }); } };

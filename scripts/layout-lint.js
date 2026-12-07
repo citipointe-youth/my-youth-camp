@@ -1,6 +1,6 @@
 // Layout lint (layout round, Dec 2026). Run inside the page by scripts/screenshot-run.js:
 //   page.evaluate(layoutLint) -> [{ rule, sel, px, text }]
-// Rules: overlap (a), wrap (b), gap (c), level (d), overflow (e). See docs/reference/spa-platform-lessons.md.
+// Rules: overlap (a), wrap (b), gap (c), level (d), overflow (e), tight (f), midword (g). See docs/reference/spa-platform-lessons.md.
 // The function must stay self-contained: Playwright serialises it into the page.
 function layoutLint() {
   // Allow list: { rule, sel: RegExp source matched against the selector, why }. Keep each reason.
@@ -9,6 +9,7 @@ function layoutLint() {
     { rule: 'wrap', sel: '\\.vpdbg', why: 'camp-only: debug readout, off by default' },
     { rule: 'wrap', sel: '\\.pill\\.medsum', why: 'camp-only: the list medical summary wraps on purpose; medical text is never cut off' },
     { rule: 'wrap', sel: 'kv2\\.ct > span\\.k', why: 'camp-only: a long contact name wraps under itself rather than being cut; rule (d) still checks the number stays level with its first line' },
+    { rule: 'tight', sel: 'wide-nav', why: 'camp-only: the desktop sidebar and the header are grid areas that meet by design' },
     { rule: 'level', sel: '\\.pcons', why: 'camp-only: the consents row holds two stacked consent lines, not a label/value pair' },
   ];
   const out = [];
@@ -109,6 +110,32 @@ function layoutLint() {
     if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
     const px = cross(A.rs, B.rs);
     if (px) add('overlap', B.el, px, { with: sel(A.el) });
+  }
+
+  // (f) tight: two stacked boxes (each with a border or a fill) under 4 px apart, touching included. Rows of the same
+  // kind (same tag and first class) are a joined list, and table parts are joined by design; both are skipped.
+  const boxed = (el) => { const c = getComputedStyle(el); return parseFloat(c.borderTopWidth) > 0 || parseFloat(c.borderBottomWidth) > 0 || (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent'); };
+  const boxes = all.filter((el) => !pinned(el) && !/^(TR|TD|TH|TBODY|THEAD)$/.test(el.tagName) && el.getBoundingClientRect().height > 8 && boxed(el)).map((el) => ({ el, r: el.getBoundingClientRect() }));
+  for (const B of boxes) for (const A of boxes) {
+    if (A === B || A.el.contains(B.el) || B.el.contains(A.el)) continue;
+    const g = B.r.top - A.r.bottom, ox = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
+    if (g > -0.5 && g < 4 && ox > 8 && !(A.el.tagName === B.el.tagName && A.el.classList[0] && A.el.classList[0] === B.el.classList[0])) add('tight', B.el, g, { gap: +g.toFixed(2), with: sel(A.el) });
+  }
+
+  // (g) midword: a text line that breaks between two letters with no hyphen ("Bartholome / w")
+  const LET = /\p{L}/u;
+  for (const el of all) for (const n of el.childNodes) {
+    if (n.nodeType !== 3 || n.textContent.trim().length < 2 || pinned(el)) continue;
+    const rg = document.createRange(); rg.selectNodeContents(n);
+    if (rg.getClientRects().length < 2) continue;
+    const s = n.textContent; let prevTop = null;
+    for (let i = 0; i < s.length; i++) {
+      if (/\s/.test(s[i])) continue;
+      rg.setStart(n, i); rg.setEnd(n, i + 1);
+      const r = rg.getBoundingClientRect(); if (!r.height) continue;
+      if (prevTop !== null && r.top > prevTop + r.height / 2 && LET.test(s[i]) && i > 0 && LET.test(s[i - 1])) { add('midword', el, 0, { at: s.slice(Math.max(0, i - 12), i) + '|' + s.slice(i, i + 8) }); break; }
+      prevTop = r.top;
+    }
   }
   return out;
 }
