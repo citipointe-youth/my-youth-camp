@@ -23,7 +23,7 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
   A screenshot run also runs layout-lint (`scripts/layout-lint.js`, output `layout-lint.json` beside the shots); a layout fix is
   closed only by a passing lint plus the after shot. No need to poll Vercel after a push,
   but confirm `/sw.js` shows the new `CACHE` label before asking Tom to test on a device.
-- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v161 (layout round 2026-12-07; camp-v160 was Ship B of round 2026-12-06)**; rollback: revert commit + new label).
+- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v162 (layout round 2, 2026-12-07; camp-v161 was layout round 1)**; rollback: revert commit + new label).
   Round spec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md`.
   Find a label with `git log -S"camp-vNNN" -- public/sw.js`, not commit messages.
 - Apply a migration to prod **before** pushing code that needs it; reconcile its history label to `'00NN'`.

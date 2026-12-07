@@ -397,7 +397,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    single-gender so theirs read uniformly. Replaces the old round initials bubble on those rows. */
 .gbadge{display:inline-flex;align-items:center;justify-content:center;width:52px;height:23px;border-radius:6px;font-size:.68rem;font-weight:700;padding:0 6px;color:var(--surface);background:#94a3b8;flex:none;line-height:1;letter-spacing:.02em;}
 .gbadge.male{background:var(--male-bg);color:var(--male);}.gbadge.female{background:var(--female-bg);color:#be185d;}
-.gbadge:not(.male):not(.female){background:var(--surface-2);color:var(--ink-2);}
+.gbadge:not(.male):not(.female):not(.leader){background:var(--surface-2);color:var(--ink-2);}
 .gbadge.leader{background:var(--accent-tint);color:var(--accent-press);}
 .nm{font-weight:700;font-size:var(--t-body);color:var(--ink);}.sub{font-size:var(--t-xs);color:var(--ink-2);}
 .chev{color:var(--line-2);font-size:var(--t-h3);font-weight:700;}
@@ -659,10 +659,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .ci-gh b{color:var(--ink);}.ci-gn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.ci-gn .sub{display:block;overflow:hidden;text-overflow:ellipsis;}.ci-gh .cp-num{display:none;}
 summary{list-style:none;}summary::-webkit-details-marker{display:none;}
 details:not(.setg):not(.la-row)>summary::after{content:'›';display:inline-block;margin-left:8px;color:var(--ink-2);font-weight:700;transition:transform .15s;}
-details:not(.setg):not(.la-row)>summary.row::after{margin-left:auto;}
+details:not(.setg):not(.la-row)>summary.row::after{margin-left:auto;}details:not(.setg):not(.la-row)>summary:not(.row)::after{float:right;}
 details[open]:not(.setg):not(.la-row)>summary::after{transform:rotate(90deg);}
 details[data-nmopen]:not([open])>summary.row{margin-bottom:0;}
-input[type=file]::file-selector-button{font:inherit;font-weight:700;color:var(--accent-press);background:var(--accent-tint);border:0;border-radius:10px;padding:8px 13px;margin-right:10px;cursor:pointer;}
+input[type=file]::file-selector-button{font:inherit;font-weight:700;color:var(--accent-press);background:var(--accent-tint);border:0;border-radius:10px;padding:4px 10px;margin-right:10px;cursor:pointer;}
 .ci-nos>summary{cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px;}
 .ci-nos-lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer;}
 .st{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:var(--t-xs);font-weight:600;white-space:nowrap;vertical-align:middle;}
@@ -750,7 +750,7 @@ textarea{min-height:84px;resize:vertical;}
 .btn{display:block;width:100%;background:var(--accent);color:var(--surface);border:none;border-radius:14px;padding:14px;font-size:var(--t-body);font-weight:700;text-align:center;cursor:pointer;margin-top:8px;letter-spacing:.01em;}
 .btn:active{background:var(--accent-press);}.btn.ghost:active{background:var(--accent-tint);}.btn.alt{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);background:none;}
 .btn.sm{width:auto;padding:8px 13px;margin:0;font-size:var(--t-xs);border-radius:10px;}
-:has(>select)>.btn.sm{align-self:stretch;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+:has(>select,>input.fld)>.btn.sm{align-self:stretch;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
 .btn.red{background:var(--bad);}
 .btn.outred{background:none;color:var(--bad);border:1.5px solid var(--bad);}
 
@@ -961,7 +961,7 @@ summary.row:has(>.nm-cnt){gap:5px;}
   .bud-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start;}
   .bud-right>.card:first-child{margin-top:0 !important;} /* S15: tops line up with the hero */
   /* Layout round 2 (S23, S24): label and value sit near each other on a wide screen. */
-  .card .kv2,.imp-stamps,.bymin{max-width:640px;}
+  .kv2,.imp-stamps,.bymin{max-width:640px;}
   #budChurch{max-width:420px;}
 }
 @media(min-width:1280px){
