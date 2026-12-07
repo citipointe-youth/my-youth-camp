@@ -85,7 +85,7 @@
 html,body{min-height:100dvh;}
 /* A1: explicit root size (= the previous implicit 16px), scaled up at tablet/laptop so
    every rem-based size grows proportionally. This is the core fluid-type mechanism. */
-html{font-size:16px;}
+html{font-size:16px;touch-action:manipulation;} /* layout round 2: no double-tap zoom, no tap delay; pinch zoom stays */
 /* 2026-07-26 — the light-purple strip under the bottom nav (and under the login card) on iOS.
    The CANVAS background is what paints the area below the body box — the region iOS exposes for a
    moment when the dynamic toolbar retracts or the keyboard dismisses, before the visual viewport
@@ -181,7 +181,6 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .tab .tb{position:absolute;top:4px;right:50%;transform:translateX(16px);background:var(--bad);color:var(--surface);font-size:var(--t-micro);font-weight:700;border-radius:var(--r-pill);min-width:16px;height:16px;padding:0 4px;display:none;place-items:center;}
 .hero{background:var(--navy);color:var(--surface);border-radius:var(--r-3);padding:18px;margin-bottom:14px;position:relative;overflow:hidden;}
 .hero:after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;background:rgba(255,255,255,.06);border-radius:50%;}
-.hero:before{content:"";position:absolute;left:-20px;bottom:-30px;width:100px;height:100px;background:rgba(124,58,237,.3);border-radius:50%;}
 .hero .k{font-size:var(--t-2xs);letter-spacing:.16em;color:#d8b4fe;font-weight:700;}
 .hero h2{font-size:var(--t-h1);margin:5px 0 2px;font-weight:700;}
 /* Bug 14 (2026-07-28): a church login's greeting is now the FULL ministry name (backend
@@ -196,8 +195,8 @@ body{font:var(--t-body)/1.55 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFon
 .nownext .now,.nownext .nx{padding:2px 0;}.nownext .nx{font-size:var(--t-sm);color:var(--ink-2);}
 .hero.flat:before,.hero.flat:after{display:none;}.hero.flat .k{color:var(--line-2);}
 .hero-sub{font-size:var(--t-sm);margin-top:6px;display:flex;align-items:center;gap:6px;}
-.zdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;}
-.hlist{padding:0 14px;}
+.zdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;}.hero-sub .zdot{box-shadow:0 0 0 1.5px var(--surface);}
+.hlist{padding:0 14px;}.card.hlist{padding-top:2px;padding-bottom:2px;}.hrow>span{font-weight:600;}
 .hrow{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;}
 .hlist>.hrow:first-child,.nownext>.hrow:first-child,#homePulse+.hrow{border-top:0;}
 .nownext .hrow{border-top:1px solid var(--line);margin-top:6px;}
@@ -252,6 +251,7 @@ h3.sec{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;color:var(--in
    container widens (min tile 132px), instead of a single 2→3 jump at 980px. */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:11px;margin-bottom:4px;grid-auto-rows:1fr;}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 10px;min-height:92px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;transition:transform .12s,box-shadow .12s;position:relative;}
+#admin .tile{min-height:118px;}
 .tile:active{transform:scale(.95);box-shadow:none;}.tile .ic{font-size:1.65rem;display:block;color:var(--accent);}.tile .l{font-size:var(--t-xs);font-weight:700;margin-top:7px;color:var(--ink);}
 .tile .sub{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* Item 8: greyed (time-locked) controls — visibly disabled but still tappable to explain why. */
@@ -395,13 +395,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 /* Grade badge shown to the LEFT of a name on the check-in + My-group rows (items 5/9/11).
    Gender-coloured so admin/director/zoneLeader can read gender at a glance; church logins are
    single-gender so theirs read uniformly. Replaces the old round initials bubble on those rows. */
-.gbadge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:23px;border-radius:6px;font-size:.68rem;font-weight:700;padding:0 6px;color:var(--surface);background:#94a3b8;flex:none;line-height:1;letter-spacing:.02em;}
+.gbadge{display:inline-flex;align-items:center;justify-content:center;width:52px;height:23px;border-radius:6px;font-size:.68rem;font-weight:700;padding:0 6px;color:var(--surface);background:#94a3b8;flex:none;line-height:1;letter-spacing:.02em;}
 .gbadge.male{background:var(--male-bg);color:var(--male);}.gbadge.female{background:var(--female-bg);color:#be185d;}
 .gbadge:not(.male):not(.female){background:var(--surface-2);color:var(--ink-2);}
 .gbadge.leader{background:var(--accent-tint);color:var(--accent-press);}
 .nm{font-weight:700;font-size:var(--t-body);color:var(--ink);}.sub{font-size:var(--t-xs);color:var(--ink-2);}
 .chev{color:var(--line-2);font-size:var(--t-h3);font-weight:700;}
-.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent);}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--field);border-radius:14px;padding:11px 13px;margin-bottom:12px;transition:border-color .15s,box-shadow .15s;}.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint);}
 .search input{border:none;outline:none;font-size:var(--t-lg);flex:1;background:none;font-family:inherit;}
 .faq-item{background:var(--surface);border:1px solid var(--line);border-radius:13px;margin-bottom:8px;overflow:hidden;}
 .faq-item .q{padding:13px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600;font-size:var(--t-body);gap:10px;}
@@ -420,8 +420,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 /* Check-in session picker can grow to 8-13 buttons on a normal-length camp — scroll instead of squeezing labels unreadable. */
 #dayseg{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;flex-wrap:nowrap;}
 #dayseg button{flex:0 0 auto;min-width:68px;scroll-snap-align:start;}
-.filters{display:flex;gap:8px;margin-bottom:11px;}
-.filters select{flex:1;font-size:max(16px,var(--t-sm));padding:8px 10px;}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:11px;}
+.filters select{flex:1 1 8.5em;min-width:0;font-size:max(16px,var(--t-sm));padding:8px 10px;}
 .ncard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px;}
 .ncard .ntop::before{content:'';flex:none;width:8px;height:8px;border-radius:var(--r-pill);background:var(--line-2);}
 .ncard.urgent .ntop::before{background:var(--bad);}.ncard.zone .ntop::before{background:var(--teal);}
@@ -430,7 +430,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .ntitle{font-weight:700;font-size:var(--t-body);}.nbody{font-size:var(--t-sm);color:#475569;margin-top:2px;}.nfrom{font-size:var(--t-xs);color:#94a3b8;margin-top:5px;}
 .noteitem{background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:var(--t-sm);}
 .noteitem .meta{font-size:var(--t-2xs);color:#94a3b8;margin-top:3px;}
+.sub,.note-hint{text-wrap:pretty;}
 .note-hint{font-size:var(--t-xs);color:var(--ink-2);text-align:center;margin-top:10px;}
+@media(max-width:480px){#dataTbl td{max-width:36vw !important;}}
 /* ── Phase 4 — First-aid screens (Student Info / Records / log action) ──────────
    Calm, legible, token-only. Softened medical alert + consent (no alarm red/green);
    ministry-leader contacts are the focus; parent sits quietly at the bottom. */
@@ -518,7 +520,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    category = one CSS line + one SCHED_CATEGORIES entry. Row HEIGHT is inline
    (`min-height`, from `_schedHeight`) because it is data-derived, not a style choice. */
 .sch-list{display:flex;flex-direction:column;gap:5px;}
-.sch-item{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;
+.sch-item{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;
   background:var(--sch-bg);border:1px solid var(--line);border-left:5px solid var(--sch);
   border-radius:var(--r-2);padding:7px 11px;}
 /* 2026-07-29: the duration moved ONTO the time line ("9:00 · 30m") instead of sitting on a
@@ -526,9 +528,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    _schedHeight curve, is what makes the rows ~30% shorter. If you narrow this column again,
    the duration wraps and the height saving is lost. */
 .sch-time{font-weight:700;color:var(--sch);font-size:var(--t-sm);line-height:1.25;white-space:nowrap;}
-.sch-dur{font-weight:600;font-size:var(--t-2xs);color:var(--ink-2);letter-spacing:.01em;}
+.sch-dur{font:inherit;color:inherit;}
 .sch-title{font-weight:700;font-size:var(--t-lg);color:var(--ink);line-height:1.3;}
-.sch-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.sch-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
 .sch-key{font-size:var(--t-2xs);font-weight:700;padding:3px 9px;border-radius:var(--r-pill);
   background:var(--sch-bg);color:var(--sch);border:1px solid var(--sch);}
 .sch-session{--sch:var(--accent);--sch-bg:var(--surface-2);}
@@ -604,10 +606,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
    cramped scrolling box on iOS. This is a button + panel that borrows the .fld/select box
    styling so the four controls read as one row of dropdowns. */
 .msel{position:relative;}
-.msel-btn{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.msel-btn{width:100%;border:1.5px solid var(--field);border-radius:12px;padding:11px 13px;font-size:var(--t-body);font-family:inherit;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:6px;}
 .msel-btn:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 10%,transparent);outline:none;}
 .msel-btn .msel-v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.msel-btn .msel-c{flex:0 0 auto;opacity:.55;font-size:var(--t-xs);}
+.msel-btn .msel-c{flex:0 0 auto;color:var(--ink);font-size:var(--t-sm);}
 /* z-index sits above cards but well under the nav (100) — see the overlay ladder note. */
 .msel-pop{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;max-height:260px;overflow-y:auto;}
 .msel.open .msel-pop{display:block;}
@@ -655,6 +657,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 /* L3.7 church groups: the header is one height with or without Call and Msg (the number itself is left out). L3.6 Not on site fold. */
 .ci-gh{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;font-size:var(--t-sm);color:var(--ink-2);}
 .ci-gh b{color:var(--ink);}.ci-gn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.ci-gn .sub{display:block;overflow:hidden;text-overflow:ellipsis;}.ci-gh .cp-num{display:none;}
+summary{list-style:none;}summary::-webkit-details-marker{display:none;}
+details:not(.setg):not(.la-row)>summary::after{content:'›';display:inline-block;margin-left:8px;color:var(--ink-2);font-weight:700;transition:transform .15s;}
+details:not(.setg):not(.la-row)>summary.row::after{margin-left:auto;}
+details[open]:not(.setg):not(.la-row)>summary::after{transform:rotate(90deg);}
+details[data-nmopen]:not([open])>summary.row{margin-bottom:0;}
+input[type=file]::file-selector-button{font:inherit;font-weight:700;color:var(--accent-press);background:var(--accent-tint);border:0;border-radius:10px;padding:8px 13px;margin-right:10px;cursor:pointer;}
 .ci-nos>summary{cursor:pointer;color:var(--ink-2);font-size:.85rem;padding:8px 12px;}
 .ci-nos-lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer;}
 .st{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:var(--t-xs);font-weight:600;white-space:nowrap;vertical-align:middle;}
@@ -742,6 +750,7 @@ textarea{min-height:84px;resize:vertical;}
 .btn{display:block;width:100%;background:var(--accent);color:var(--surface);border:none;border-radius:14px;padding:14px;font-size:var(--t-body);font-weight:700;text-align:center;cursor:pointer;margin-top:8px;letter-spacing:.01em;}
 .btn:active{background:var(--accent-press);}.btn.ghost:active{background:var(--accent-tint);}.btn.alt{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);background:none;}
 .btn.sm{width:auto;padding:8px 13px;margin:0;font-size:var(--t-xs);border-radius:10px;}
+:has(>select)>.btn.sm{align-self:stretch;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
 .btn.red{background:var(--bad);}
 .btn.outred{background:none;color:var(--bad);border:1.5px solid var(--bad);}
 
@@ -795,17 +804,16 @@ textarea{min-height:84px;resize:vertical;}
 .tgl input:checked+.track{background:var(--accent);}
 .tgl input:checked+.track::before{transform:translateX(20px);}
 .selrow{display:flex;gap:8px;margin-bottom:12px;}.selrow>div{flex:1;}.selrow label{margin-top:0;}
-.needs{font-size:var(--t-xs);color:var(--alert-ink);margin-top:4px;}.snapline{margin-bottom:10px;gap:8px;flex-wrap:wrap;}
-.lead-tag{font-size:var(--t-micro);font-weight:700;background:var(--accent-tint);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
+.needs{font-size:var(--t-xs);color:var(--alert-ink);margin-top:4px;}.snapline+.needs{margin:-4px 0 12px;}.snapline{margin-bottom:10px;gap:8px;flex-wrap:wrap;}
+.lead-tag{font-size:var(--t-micro);font-weight:700;background:var(--accent-tint);color:var(--accent-press);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap;}.fd-info .lead-tag{margin-left:0;}
 .med-txt{color:var(--bad);font-weight:700;white-space:nowrap;}
 .gradepill{font-size:var(--t-micro);font-weight:700;background:var(--surface-2);color:var(--ink-2);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap;}
 /* LS3: "Already signed in" rows at phone width: the section heading already says In, so the pill gives its room to the name. */
 @media(max-width:480px){.fd-in{display:none;}}
-/* Layout round: sign-in rows: the name stays whole and the grade pill wraps under it as a unit. A long name (over 20 characters)
-   drops Sign out of camp under it, right-aligned, so the name does not wrap to 3-4 lines.
-   ponytail: character count stands in for measured width; measure in JS if real names still wrap badly. */
+/* Layout round 2: sign-in rows: the name stays whole and the grade pill wraps under it as a unit. At phone width every
+   Already-signed-in row has the same shape: avatar + name, then Sign out of camp under the name (S20). */
 .fd-info{flex:1;min-width:0;}.fd-info>.nm{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;}.fd-info .gradepill{margin-left:0;}
-.fd-long{flex-wrap:wrap;row-gap:6px;}.fd-long>.fd-info{flex-basis:calc(100% - 60px);}.fd-long>.btn{margin-left:auto;}
+@media(max-width:480px){.fd-done{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:6px;}.fd-done>.btn{grid-column:2;justify-self:start;}}
 .dietic{color:var(--female);margin-left:4px;vertical-align:middle;}
 .err{background:var(--surface);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r-1);padding:9px 12px;font-size:var(--t-sm);margin-top:8px;display:none;}
 .err.err-line{display:block;}
@@ -918,7 +926,7 @@ summary.row:has(>.nm-cnt){gap:5px;}
   html,body{height:100dvh;overflow:hidden;}
   /* Full-width on large screens (owner: no centred bars on a 1080p display) — the cap
      and auto-margins were leaving ~160px gutters each side at 1920px. */
-  #app{max-width:none;margin:0;width:100%;display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"header header" "widenav main";height:100dvh;min-height:0;}
+  #app{max-width:none;margin:0;width:100%;display:grid;grid-template-columns:minmax(220px,max-content) 1fr;grid-template-rows:auto 1fr;grid-template-areas:"header header" "widenav main";height:100dvh;min-height:0;}
   #bar{grid-area:header;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink);height:var(--hdr-h);padding:0 20px;position:relative;top:auto;}
   #previewBanner.show{grid-column:1 / -1;}
   #tabs{display:none;}
@@ -929,7 +937,7 @@ summary.row:has(>.nm-cnt){gap:5px;}
   #stage>#netStrip{margin:12px var(--pad) 0;flex:none;}
   #stage:has(>#netStrip) .screen.active{position:relative;inset:auto;flex:1 1 auto;min-height:0;}
   .wide-nav{grid-area:widenav;display:flex;flex-direction:column;gap:2px;padding:14px 10px;border-right:1px solid var(--line);background:#f9f8ff;overflow-y:auto;}
-  .wide-nav-item{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:12px;cursor:pointer;font-size:var(--t-body);font-weight:500;color:var(--ink);text-decoration:none;transition:background .12s;}
+  .wide-nav-item{display:flex;align-items:center;gap:10px;white-space:nowrap;padding:10px 13px;border-radius:12px;cursor:pointer;font-size:var(--t-body);font-weight:500;color:var(--ink);text-decoration:none;transition:background .12s;}
   @media(hover:hover){.wide-nav-item:hover{background:var(--accent-tint);}}
   .wide-nav-item.on{background:var(--line-2);color:var(--accent-press);font-weight:700;}
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
@@ -951,6 +959,10 @@ summary.row:has(>.nm-cnt){gap:5px;}
      summary (2/3) + discount codes (1/3) side by side; the discount card still starts collapsed
      (no .open class by default) same as on mobile. */
   .bud-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start;}
+  .bud-right>.card:first-child{margin-top:0 !important;} /* S15: tops line up with the hero */
+  /* Layout round 2 (S23, S24): label and value sit near each other on a wide screen. */
+  .card .kv2,.imp-stamps,.bymin{max-width:640px;}
+  #budChurch{max-width:420px;}
 }
 @media(min-width:1280px){
   html{font-size:18px;}              /* A1: laptop root bump → all rem text grows again */
@@ -1524,11 +1536,11 @@ const ZONES=['Yellow','Blue','Black','Red'];
 const ZONE_COLORS={Yellow:'var(--zone-yellow)',Blue:'var(--zone-blue)',Black:'var(--zone-black)',Red:'var(--zone-red)'};
 const zoneAccentStyle=z=>ZONE_COLORS[z]?`border-left:4px solid ${ZONE_COLORS[z]};`:'';
 // Grade/gender badge shown to the LEFT of a name on the check-in + My-group rows (items 5/9/11).
-// Youth → "Y<grade>" (e.g. Y11); leaders → "LDR". Coloured by gender (leaders violet).
+// Youth → "Y<grade>" (e.g. Y11); leaders → "Leader" (layout round 2: one sentence-case Leader pill everywhere). Coloured by gender (leaders violet).
 function gbadge(c){
   const lead=(c.kind==='leader');
   const cls=lead?'leader':((c.gender==='male'||c.gender==='female')?c.gender:'');
-  return `<span class="gbadge ${cls}">${lead?'LDR':'Y'+(c.grade||'?')}</span>`;
+  return `<span class="gbadge ${cls}">${lead?'Leader':'Y'+(c.grade||'?')}</span>`;
 }
 
 /* ===== UTILS ===== */
@@ -3085,7 +3097,7 @@ RENDER.home=async function renderHome(skipModeSync){
         <span style="text-align:center;white-space:nowrap"><b style="color:var(--male)">${c.maleLeaders}</b><b style="color:var(--female);margin-left:9px">${c.femaleLeaders}</b></span><span></span>
         <span style="text-align:center;font-weight:700;color:var(--ink)">${c.total}</span>
       </div>`).join('');
-      body+=`<div class="card" style="padding:8px 12px">${hdr}${rows}</div>`;
+      body+=`<div class="card bymin" style="padding:8px 12px">${hdr}${rows}</div>`;
     }
   }
   // Bug-2 follow-up: the church/zoneLeader "Accommodation registrations" card was removed —
@@ -3110,10 +3122,10 @@ function _digestCardHtml(d){
   const expected=d.sessionExpected||0;
   const checkedIn=Math.max(0,expected-(d.checkInsDue||0));
   const seg=(html,onclick)=>`<span${onclick?` style="cursor:pointer;text-decoration:underline dotted" onclick="${onclick}"`:''}>${html}</span>`;
-  return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.25);display:flex;flex-wrap:wrap;gap:6px 10px;font-size:.78rem;color:#e0e7ff">
-    ${seg('Day '+day)}<span style="opacity:.55">·</span>
-    ${seg('<span id="digestCheckin">'+checkedIn+'/'+expected+'</span> checked in this session',"gotoTab('checkin')")}<span style="opacity:.55">·</span>
-    ${seg('<span id="digestChurches">…</span>',"gotoTab('checkin')")}<span style="opacity:.55">·</span>
+  return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.25);display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.78rem;color:#e0e7ff">
+    ${seg('Day '+day)}
+    ${seg('<span id="digestCheckin">'+checkedIn+'/'+expected+'</span> checked in this session',"gotoTab('checkin')")}
+    ${seg('<span id="digestChurches">…</span>',"gotoTab('checkin')")}
     ${seg('<span id="digestFirstAid">…</span>',"go('notes','firstaid')")}
   </div>`;
 }
@@ -3315,7 +3327,7 @@ function _contactsCardHtml(){
   return `<div class="card tap" onclick="go('mycontacts')"><div class="rowsb">
     <div><div style="font-weight:600">Leader contacts</div>
     <div class="sub" id="homeContactsSub">Guys and girls leaders</div></div>
-    <span class="pill info">›</span></div></div>`;
+    <span class="chev">›</span></div></div>`;
 }
 /* L5.6 (HB-B7, HB-Q13): the card says what is set: "Guys: Sam Lee, Jo Park · Girls: not set". Filled after paint; fails soft. */
 function _contactsLine(ct){
@@ -3593,7 +3605,7 @@ RENDER.people=async function renderPeople(){
   CHURCHES=Object.entries(map).map(([id,name])=>({id,name}));
   const isDir=_isWideRole();
   const genderSel=`<div><label>Gender</label><select id="myGender" onchange="drawPeople()"><option value="all">All</option><option value="male">Guys</option><option value="female">Girls</option></select></div>`;
-  const gradeSel=`<div><label>Grade</label><select id="myGrade" onchange="drawPeople()"><option value="all">All grades</option>${GRADES.map(g=>`<option value="${g}">Grade ${g}</option>`).join('')}</select></div>`;
+  const gradeSel=`<div><label>Grade</label><select id="myGrade" onchange="drawPeople()"><option value="all">All</option>${GRADES.map(g=>`<option value="${g}">Grade ${g}</option>`).join('')}</select></div>`;
   const needSel=`<div><label>Still needed</label><select id="myNeed" onchange="drawPeople()">${[['all','All'],['any','Anything missing'],['blue','Blue card'],['pay','Payment'],['consent','Medical consent'],['other','Other details']].map(o=>`<option value="${o[0]}"${o[0]===(_pendingNeed||'all')?' selected':''}>${o[1]}</option>`).join('')}</select></div>`;
   _pendingNeed=null;
   const churchSel=isDir?`<div><label>Church</label><select id="myChurch" onchange="drawPeople()"><option value="all">All churches</option>${CHURCHES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>`:'';
@@ -3668,7 +3680,7 @@ function personRow(s){
   if(bc==='expiring')tags.push('<span class="pill warn">Expires before camp</span>');
   if(_medAlertRows(s).length)tags.push(`<span class="pill medsum">${icSm('medical')} ${esc(_medAlertRows(s).map(r=>r.b).join(', '))}</span>`);
   if(!tags.length&&!need.length)tags.push('<span class="pill ok">All good</span>');
-  const tag=isL?'<span class="lead-tag">LEADER</span>':`<span class="gradepill">Grade ${s.grade}</span>`;
+  const tag=isL?'<span class="lead-tag">Leader</span>':`<span class="gradepill">Grade ${s.grade}</span>`;
   return `<div class="row" role="button" tabindex="0" onclick="openPerson('${s.id}',{src:'registrant'})"><div class="av ${esc(s.gender)}">${initials(s.firstName+' '+s.lastName)}</div>
     <div style="flex:1;min-width:0"><div class="nm">${esc(s.firstName+' '+s.lastName)}${tag}${dot}</div>
     <div class="sub">${esc(accDisplay(s))}${_isWideRole()?' · '+esc(s.churchName):''}</div>
@@ -4640,7 +4652,7 @@ function _medAlertRows(c){return [
 ];}
 function _medAlertHtml(c){const rows=_medAlertRows(c);return rows.length?`<div class="fa-alert"><div class="ah">${icSm('medical')} Medical alert</div>
   ${rows.map(r=>`<div class="row"><span class="tag">${esc(r.tag)}</span><span class="b">${esc(r.b)}</span></div>`).join('')}</div>`:'';}
-const _medPill=()=>' <span class="med-txt">· Medical</span>';
+const _medPill=()=>'&nbsp;<span class="med-txt">·&nbsp;Medical</span>';
 /* Bug 20 (2026-07-28): "Signed in" filter, ON by default on BOTH first-aid lists. A first-aider
    is almost always dealing with someone physically on site, so the default view hides people who
    have not signed in (or have signed out). Toggling it off restores the full roster — the rows
@@ -5181,7 +5193,7 @@ RENDER.notifs=async function(sub){
     window._schedList=list;
     const rows=list.length?list.map(_schedNoticeCard).join('')
       :'<p class="note-hint">No scheduled notices.</p>';
-    paint('notifs',`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>${seg}${_pushCardHtml()}${rows}`,'Notices','Pending delivery');
+    paint('notifs',`<button class="btn" style="margin-bottom:12px" onclick="composeNew()">${ic('edit')} Send a notice</button>${seg}${_pushCardHtml()}${rows}`,'Notices','Pending delivery');
     _renderPushCard();
     return;
   }
@@ -5194,7 +5206,7 @@ RENDER.notifs=async function(sub){
   _setNoticeDot([]);
   // First aid and prayer read only: no Send, no Sent/Scheduled switch, no "who sends" line (L7.4 allows read + push).
   const readOnly=['firstAid','prayer'].includes(ACTOR.role);
-  paint('notifs',`${canSend?`<button class="btn" onclick="composeNew()">${ic('edit')} Send a notice</button>`:readOnly?'':`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
+  paint('notifs',`${canSend?`<button class="btn" style="margin-bottom:12px" onclick="composeNew()">${ic('edit')} Send a notice</button>`:readOnly?'':`<p class="note-hint">Church accounts receive notices; zone leaders, directors and admins send.</p>`}${seg}${_pushCardHtml()}
     ${feed.length?'':`<p class="empty-line">No notices yet.</p>`}${feed.map(n=>`<div class="ncard ${n.priority==='urgent'?'urgent':n.scope==='zone'?'zone':''}">
       <div class="ntop"><span class="ntag">${n.scope==='camp'?icSm('diamond')+' Camp-wide':n.scope==='church'?'Church':esc(n.zone||'')+' Zone'}</span>
       ${n.priority==='urgent'?'<span class="ntag" style="background:#fdecec;color:var(--bad)">Urgent</span>':''}
@@ -6551,7 +6563,7 @@ RENDER.accom=async function(){
      `drawAccom()` rewrites that div on every allocation change, and a button rebuilt there
      would lose its disabled state mid-export. It reads `window._accom*` at click time, so it
      always exports the CURRENT allocation without needing to be re-rendered. */
-  paint('accom',`<button class="btn alt" id="accomExportBtn" onclick="exportAccommodation()">${icSm('download')} Export (Excel)</button>
+  paint('accom',`<button class="btn alt" id="accomExportBtn" style="margin-bottom:12px" onclick="exportAccommodation()">${icSm('download')} Export (Excel)</button>
     <div id="accomBody"></div>${_accomOverrideCard(churches)}`,'Accommodation allocations','Classrooms by ministry & gender');
   drawAccom();
 };
@@ -6992,10 +7004,18 @@ function drawAccom(){
     return `<div class="card" style="${over>0?'border:2px solid var(--bad);background:#fdecec':'border-left:5px solid '+tint.edge+';background:'+tint.bg}"><div class="rowsb"><div style="font-weight:600">${icSm('classroom')} ${esc(rm.name)} <span class="sub">· cap ${rm.capacity}</span></div><span class="pill ${tone}">${lbl}</span></div>${chips}${addSel}</div>`;
   };
   // Rooms grouped + shaded by building — see `_roomBuildings`. DISPLAY ONLY.
-  const roomCards=rooms.length?_roomBuildings(rooms).map(({name:b,rooms:list,tint},i)=>{
+  // Layout round 2 (S35, S8): a one-room building's header only repeated its card, so one-room buildings drop it and share
+  // one grid that fills across a wide screen; a building with several rooms keeps its header and its own grid.
+  let roomCards='',solo=[],gi=0;
+  const flush=()=>{if(solo.length)roomCards+=`<div class="accom-rooms" style="margin-top:${gi++?18:4}px">${solo.join('')}</div>`;solo=[];};
+  if(rooms.length)_roomBuildings(rooms).forEach(({name:b,rooms:list,tint})=>{
+    if(list.length===1){solo.push(_roomCard(list[0],tint));return;}
+    flush();
     const used=list.reduce((s,rm)=>s+_accomRoomUsed(alloc,rm.id),0);
-    return _roomBuildingHead(b,list,tint,i,used)+`<div class="accom-rooms">${list.map(rm=>_roomCard(rm,tint)).join('')}</div>`;
-  }).join(''):'<p class="note-hint">No classroom rooms yet. Add them in Admin → Accommodation.</p>';
+    roomCards+=_roomBuildingHead(b,list,tint,gi++,used)+`<div class="accom-rooms">${list.map(rm=>_roomCard(rm,tint)).join('')}</div>`;
+  });
+  flush();
+  if(!rooms.length)roomCards='<p class="note-hint">No classroom rooms yet. Add them in Admin → Accommodation.</p>';
   // Two separate lists (previously one merged table): groups still waiting on a room spot
   // (incl. anyone with no accommodation type recorded yet) vs. ministries under the 75%
   // classroom threshold, whose people are auto-counted in Tent City below instead.
@@ -7216,11 +7236,11 @@ function fdDraw(){
     const diet=(c.dietaryRequirements||[]).filter(Boolean);
     const dietIc=diet.length?`<span class="dietic" title="Dietary: ${esc(diet.join(', '))}" aria-label="Dietary requirement">${icSm('diet')}</span>`:'';
     const nmAttr=`data-nm="${esc(_nmKey(c.firstName+' '+c.lastName))}"`;
-    const info=`<div class="fd-info"><div class="nm"><span>${esc(c.firstName+' '+c.lastName)}</span>${gradeLabel?`<span class="gradepill">${gradeLabel}</span>`:''}${dietIc}</div><div class="sub">${esc(c.churchName)}</div></div>`;
+    const info=`<div class="fd-info"><div class="nm"><span>${esc(c.firstName+' '+c.lastName)}</span>${gradeLabel?`<span class="${c.kind==='leader'?'lead-tag':'gradepill'}">${gradeLabel}</span>`:''}${dietIc}</div><div class="sub">${esc(c.churchName)}</div></div>`;
     if(done){
       // AC-2: an already-signed-in student can be signed OUT here to correct a mistake.
       const nm=(c.firstName+' '+c.lastName).replace(/'/g,"\\'");
-      return `<div class="row fd-done${(c.firstName+' '+c.lastName).length>20?' fd-long':''}" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="signOutPrompt('${c.id}','${esc(jsq(nm))}')">${av}${info}<span class="pill ok fd-in">${icSm('check')} In</span><button class="btn ghost sm" style="flex:none" onclick="event.stopPropagation();signOutPrompt('${c.id}','${esc(jsq(nm))}')">Sign out of camp</button></div>`;
+      return `<div class="row fd-done" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="signOutPrompt('${c.id}','${esc(jsq(nm))}')">${av}${info}<span class="pill ok fd-in">${icSm('check')} In</span><button class="btn ghost sm" style="flex:none" onclick="event.stopPropagation();signOutPrompt('${c.id}','${esc(jsq(nm))}')">Sign out of camp</button></div>`;
     }
     const sel=pending.has(c.id);
     return `<div class="row ${sel?'checked':''}" role="button" tabindex="0" ${nmAttr} style="cursor:pointer" onclick="fdToggle('${c.id}',this)" data-id="${c.id}">
@@ -7367,7 +7387,8 @@ function setMyFilter(){
 function filterMyYouth(){
   const ch=MY_FILTER.church,gen=MY_FILTER.gender,gr=MY_FILTER.grade;
   const matchF=c=>(ch==='all'||c.churchName===ch)&&(gen==='all'||c.gender===gen)&&(gr==='all'||(gr==='leaders'?c.kind==='leader':String(c.grade)===gr));
-  const all=(window._myYouthAll||[]).filter(matchF);
+  // Layout round 2 (E18): leaders are listed only in the Leaders card below, so they leave At camp / Signed out and the counts.
+  const all=(window._myYouthAll||[]).filter(c=>c.kind!=='leader').filter(matchF);
   const signedOut=all.filter(c=>!c.atCamp&&c.signOutHistory&&c.signOutHistory.length>0);
   const atCamp=all.filter(c=>c.atCamp);
   // "Not signed in" moved here from the daily check-in screen (with the same one-tap sign-in button).
@@ -7443,7 +7464,7 @@ function filterMyYouth(){
   /* The saved-view strip goes ABOVE the list. `_myYouthAll` is the unfiltered population; the
      leaders block is deliberately excluded from the count because it is filtered on different
      rules (zone/gender but never grade — a leader has no year level). */
-  const totalAll=(window._myYouthAll||[]).length;
+  const totalAll=(window._myYouthAll||[]).filter(c=>c.kind!=='leader').length;
   el.innerHTML=_filterBanner('my',all.length,totalAll)+html;
   const scr=el.closest('.screen');if(scr&&scr.id)_applyNameFilter(scr.id,_ciQ); // name search (display-only)
 }
@@ -7884,7 +7905,7 @@ function _schedMinutes(a,b){
    `min(190,max(54,40+mins*0.38))` — a 30m slot 54->38px, an hour 63->44px, the overnight
    cap 190->133px. The compression (rather than a linear scale) is still deliberate: a
    30-minute item has to stay tappable and an 8-hour block must not push the day off screen. */
-function _schedHeight(mins){return Math.round(Math.min(133,Math.max(38,28+mins*0.27)));}
+function _schedHeight(mins){return Math.round(Math.min(64,Math.max(36,30+mins*0.1)));} // layout round 2: tighter (was max 133px)
 function _schedDur(mins){const h=Math.floor(mins/60),m=mins%60;return h&&m?h+'h '+m+'m':h?h+'h':m+'m';}
 // The end is when the next item starts; the day's last item has nothing to end it, so shows none.
 function _schedEnd(start,mins){const [h,m]=String(start||'0:0').split(':').map(Number);const t=(h*60+m+mins)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}
@@ -7918,8 +7939,8 @@ RENDER.schedule=async function(){
       <div class="sch-time">${esc(i.startTime||'')}${ix+1<items.length?`<span class="sch-dur">&ndash;${esc(_schedEnd(i.startTime,mins))}</span>`:''}</div>
       <div class="sch-body"><div class="sch-title">${esc(i.title)}</div></div></div>`;
   }).join('');
-  const legend=items.length?`<div class="sch-legend">${SCHED_CATEGORIES.map(c=>`<span class="sch-key sch-${c[0]}">${esc(c[1])}</span>`).join('')}</div>`:'';
-  paint('schedule',daySeg+(items.length?`<div class="sch-list">${rows}</div>${legend}`
+  const legend=items.length?`<div class="sch-legend">${SCHED_CATEGORIES.map(c=>`<span class="sch-key sch-${c[0]}">${esc(c[1])}</span>`).join('')}<span class="sch-key sch-other">Other</span></div>`:'';
+  paint('schedule',daySeg+(items.length?`${legend}<div class="sch-list">${rows}</div>`
     :'<p class="empty-line">Nothing on the schedule today.</p>'),'Schedule',dayLong(SCHED_DAY));
 };
 function selSchedDay(d){SCHED_DAY=d;RENDER.schedule();}
@@ -8131,7 +8152,7 @@ RENDER.notes=async function(presetFilter){
   // /notes/recent read is already zone-scoped server-side. director/admin genuinely see the
   // whole camp, so their subtitle is unchanged.
   const notesSubtitle=ACTOR.role==='zoneLeader'?`Your zone: ${esc(ACTOR.zone||'')}`:'All zones · whole camp';
-  paint('notes',`<button class="btn alt" onclick="exportNotes()">${icSm('download')} Export (CSV)</button>
+  paint('notes',`<button class="btn alt" style="margin-bottom:12px" onclick="exportNotes()">${icSm('download')} Export (CSV)</button>
     <div class="selrow">${recSel}${daySel}</div><div class="selrow">${zoneSel}${minSel}</div>
     <div id="notesList"></div>`,'Notes & testimonies',notesSubtitle);
   drawNotes();
@@ -8231,7 +8252,7 @@ RENDER.incidents=async function(){
       <textarea class="fld" id="incSummary" placeholder="Describe the incident: who, what, when, action taken" style="min-height:120px"></textarea>
       <label style="margin-top:8px">When did it happen? <span class="sub">(optional)</span></label>
       <input class="fld" type="datetime-local" id="incOccurred">
-      <p class="note-hint" style="margin:4px 0 0">Leave blank if it's happening now, as the time you log it is always recorded.</p>
+      <p class="note-hint" style="margin:4px 0 0;text-align:left">Leave blank if it's happening now, as the time you log it is always recorded.</p>
       <label style="margin-top:8px">Severity</label>
       <div class="seg" style="margin-top:4px">
         <button type="button" class="on" id="incSev-low" onclick="setIncSeverity('low')">Low · record</button>
@@ -10874,7 +10895,7 @@ RENDER.data=async function(){
     </div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
       <input class="fld" id="dfQ" type="search" inputmode="search" autocomplete="off" spellcheck="false"
-        placeholder="Search name, mobile, medical, dietary, code…" aria-label="Search the registration table"
+        placeholder="Name, mobile, medical…" aria-label="Search the registration table"
         style="flex:1;min-width:0" oninput="_dataQInput()">
       <button class="btn ghost sm" style="flex:0 0 auto" onclick="dataClearQ()">Clear</button>
     </div>

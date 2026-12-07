@@ -113,13 +113,13 @@ function layoutLint() {
   }
 
   // (f) tight: two stacked boxes (each with a border or a fill) under 4 px apart, touching included. Rows of the same
-  // kind (same tag and first class) are a joined list, and table parts are joined by design; both are skipped.
+  // kind (same tag and first class, or class-less siblings) are a joined list, and table parts are joined by design; both are skipped.
   const boxed = (el) => { const c = getComputedStyle(el); return parseFloat(c.borderTopWidth) > 0 || parseFloat(c.borderBottomWidth) > 0 || (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent'); };
   const boxes = all.filter((el) => !pinned(el) && !/^(TR|TD|TH|TBODY|THEAD)$/.test(el.tagName) && el.getBoundingClientRect().height > 8 && boxed(el)).map((el) => ({ el, r: el.getBoundingClientRect() }));
   for (const B of boxes) for (const A of boxes) {
     if (A === B || A.el.contains(B.el) || B.el.contains(A.el)) continue;
     const g = B.r.top - A.r.bottom, ox = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
-    if (g > -0.5 && g < 4 && ox > 8 && !(A.el.tagName === B.el.tagName && A.el.classList[0] && A.el.classList[0] === B.el.classList[0])) add('tight', B.el, g, { gap: +g.toFixed(2), with: sel(A.el) });
+    if (g > -0.5 && g < 4 && ox > 8 && !(A.el.tagName === B.el.tagName && A.el.classList[0] === B.el.classList[0] && (A.el.classList[0] || A.el.parentElement === B.el.parentElement))) add('tight', B.el, g, { gap: +g.toFixed(2), with: sel(A.el) });
   }
 
   // (g) midword: a text line that breaks between two letters with no hyphen ("Bartholome / w")
