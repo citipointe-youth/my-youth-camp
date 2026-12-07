@@ -305,7 +305,7 @@ Deployment Runbook) — code alone does not change prod data.
   same empty value — never stored as ciphertext (`maybeEncrypt`/`maybeDecrypt`).
 - **Key management:** `FIELD_ENCRYPTION_KEY` (base64, 32 bytes, active) + optional
   `FIELD_ENCRYPTION_KEY_ID` (default `k1`); `FIELD_ENCRYPTION_KEY_PREV` / `_PREV_ID` (default
-  `k0`) for decrypt-only during rotation. See `SECURITY-ACTIONS.md` "1b" for generation +
+  `k0`) for decrypt-only during rotation. See `docs/archive/SECURITY-ACTIONS.md` "1b" for generation +
   the rotation procedure. **Losing the key = losing the data permanently — that is the
   security property, not a bug.**
 - **Rollout (Deployment Runbook in the plan, operator-gated):** apply `022` → deploy the

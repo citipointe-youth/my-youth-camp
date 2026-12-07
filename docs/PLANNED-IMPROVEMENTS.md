@@ -179,7 +179,7 @@ something that was declined.
 | 4 | Should a zone leader be able to file against another zone? | **Keep allowed.** The existing test pinning this (`incident.service.test.ts:51`) stands. Zone was still constrained to the four `ZONE_NAMES` so a typo can't mis-file a record. |
 | 5 | Is web push actually shipping, or is the in-app notice the whole feature? | **Web push IS shipping for this camp.** Phases 4–6 built and deployed 2026-07-30, inert until the VAPID keys are set. |
 | 6 | The four organisational questions in the web-push design §12 | **ANSWERED 2026-07-31** — see the 2026-07-31 section below. Nothing organisational gates rollout now. |
-| 7 | Turn the tick on this session? | **No** — the owner is doing the Supabase/Vercel configuration themselves. See `docs/DEPLOY-NEXT-STEPS-2026-07-30.md`. |
+| 7 | Turn the tick on this session? | **No** — the owner is doing the Supabase/Vercel configuration themselves. See `docs/archive/DEPLOY-NEXT-STEPS-2026-07-30.md`. |
 
 ### ⚠ Declined — do NOT build these without asking again
 

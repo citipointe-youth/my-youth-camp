@@ -640,7 +640,7 @@ earliest possible prompt is a tap after first launch.
 ## The tick is LIVE — secrets set, `0014` applied, warning proven end-to-end — 2026-07-31
 
 Config + verification only. **No application code changed** (this section and the redaction in
-`docs/DEPLOY-NEXT-STEPS-2026-07-30.md` are the entire diff). The chain described in the two
+`docs/archive/DEPLOY-NEXT-STEPS-2026-07-30.md` are the entire diff). The chain described in the two
 2026-07-30 sections above is now actually running.
 
 - **Vercel env vars set** (Production **and** Preview): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`

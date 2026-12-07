@@ -48,7 +48,7 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
 ## Commands
 `npm install`, `npm run dev` (port 4200, `PORT` overrides), `npm run typecheck`, `npm test`, `npm run harness`.
 `PERSISTENCE=memory` (default, demo seed) | `json` (`DATA_DIR`) | `supabase` (prod, needs `DATABASE_URL`).
-Other env vars: `CORS_ORIGINS`, `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY` (+ `_ID`, `_PREV`, `_PREV_ID`; see `SECURITY-ACTIONS.md`), `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` (push), `CRON_SECRET`, `LOG_LEVEL`, `PORT`, `DATA_DIR`.
+Other env vars: `CORS_ORIGINS`, `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY` (+ `_ID`, `_PREV`, `_PREV_ID`; see `docs/archive/SECURITY-ACTIONS.md`), `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` (push), `CRON_SECRET`, `LOG_LEVEL`, `PORT`, `DATA_DIR`.
 
 ## Architecture
 `api (Express) -> controllers -> services -> repositories (interfaces) -> core`
@@ -90,7 +90,7 @@ after arrival (T-2). `attendance:write` is separate from `checkin:write`. Admin-
 ## Where things live
 - `docs/reference/` — read the matching file before editing an area: accommodation, at-camp-screens, auth-and-accounts,
   budget-money, imports, infrastructure-and-safety, notifications-push, spa-platform-lessons.
-- `docs/PLANNED-IMPROVEMENTS.md` backlog and rulings (declined items: do not build without asking). `docs/PROGRAM-LOG.md`, `docs/CODE-QUALITY-LOG.md`.
+- `docs/PLANNED-IMPROVEMENTS.md` backlog and rulings (declined items: do not build without asking). `docs/archive/PROGRAM-LOG.md`, `docs/archive/CODE-QUALITY-LOG.md`.
 - `debug.md` symptom router (grep symbol names; line numbers drift). `docs/archive/` is historical.
 - Round records outside the repo: `C:\Users\ThomasPC\src\camp-arch-2026-11-07\` (REPORT.md, STATUS.md, RULINGS.md).
 - Round spec 6 Dec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md` (Ship B `camp-v160`, migrations 0034-0036; layout rounds `camp-v161`, `camp-v162`).
