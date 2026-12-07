@@ -1,6 +1,6 @@
 # CLAUDE.md — Youth Camp Platform (My Youth Camp)
 
-Durable rules and pointers only. History lives in `git log`, `CHANGELOG.txt` (stops 2026-07-31), `docs/`.
+Durable rules and pointers only. History lives in `git log`, `CHANGELOG.txt` (kept to 2026-07-31, plus the 7 Nov arch-round entries), `docs/`.
 The full pre-trim file is `docs/archive/CLAUDE.full-2026-11-09.md` (also `CLAUDE.full-2026-10-02.md`).
 Dates in docs are hand-written and drift: trust `git log` over a dated heading.
 
@@ -17,17 +17,16 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
 - Never run `newYear` / `reset` / Reset logs against prod without Tom. Since 2026-11-07 each needs an audit
   workbook export after the last wipe, even with `force`, and each nulls `lastExportedAt`. Reset logs deletes
   ~8,300 history rows: fresh export first. Admin UI sends `force` + `confirmWipe`; `newYear` needs a saved defaults snapshot.
-- Verify with `npm run typecheck` + `npm test` + `npm run harness` (16 SPA harnesses, after SPA edits). Build lanes still do not start a
+- Verify with `npm run typecheck` + `npm test` + `npm run harness` (26 SPA harnesses, after SPA edits). Build lanes still do not start a
   dev server or drive a browser (flag CSS/layout for Tom to eyeball on a phone); only `node scripts/screenshot-run.js` drives a
   browser, on its own memory-mode instances (ports 4293/4294), never prod or the shared demo ports.
   A screenshot run also runs layout-lint (`scripts/layout-lint.js`, output `layout-lint.json` beside the shots); a layout fix is
   closed only by a passing lint plus the after shot. No need to poll Vercel after a push,
   but confirm `/sw.js` shows the new `CACHE` label before asking Tom to test on a device.
-- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v162 (layout round 2, 2026-12-07; camp-v161 was layout round 1)**; rollback: revert commit + new label).
-  Round spec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md`.
+- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v162** = layout round 2, 7 Dec 2026; rollback: revert commit + new label).
   Find a label with `git log -S"camp-vNNN" -- public/sw.js`, not commit messages.
 - Apply a migration to prod **before** pushing code that needs it; reconcile its history label to `'00NN'`.
-  `supabase/migrations/` is truth (0001-0033 in repo; check `supabase_migrations.schema_migrations` for what is applied).
+  `supabase/migrations/` is truth: 0001-0037 in repo, **0036 is the latest applied**. `0037` (drops dead tables/columns) is NOT applied: apply it alone, only after its header's ship condition holds. Check `supabase_migrations.schema_migrations` for what is applied.
 - Two deploy-only gotchas (not caught by tsc/vitest): `tsconfig` must emit CommonJS (`module: CommonJS`,
   `moduleResolution: Node`); `.gitignore` must keep `/data/` anchored (else `src/data/seed.ts` drops from git).
 - Security rulings in force (do not re-raise): `docs/reference/auth-and-accounts.md`. Accepted limits: deleted or
@@ -48,7 +47,8 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
 
 ## Commands
 `npm install`, `npm run dev` (port 4200, `PORT` overrides), `npm run typecheck`, `npm test`, `npm run harness`.
-`PERSISTENCE=memory` (default, demo seed) | `json` (`DATA_DIR`) | `supabase` (prod). Also `CORS_ORIGINS`, `SESSION_SECRET`.
+`PERSISTENCE=memory` (default, demo seed) | `json` (`DATA_DIR`) | `supabase` (prod, needs `DATABASE_URL`).
+Other env vars: `CORS_ORIGINS`, `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY` (+ `_ID`, `_PREV`, `_PREV_ID`; see `SECURITY-ACTIONS.md`), `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` (push), `CRON_SECRET`, `LOG_LEVEL`, `PORT`, `DATA_DIR`.
 
 ## Architecture
 `api (Express) -> controllers -> services -> repositories (interfaces) -> core`
@@ -91,8 +91,9 @@ after arrival (T-2). `attendance:write` is separate from `checkin:write`. Admin-
 - `docs/reference/` — read the matching file before editing an area: accommodation, at-camp-screens, auth-and-accounts,
   budget-money, imports, infrastructure-and-safety, notifications-push, spa-platform-lessons.
 - `docs/PLANNED-IMPROVEMENTS.md` backlog and rulings (declined items: do not build without asking). `docs/PROGRAM-LOG.md`, `docs/CODE-QUALITY-LOG.md`.
-- `DEBUG.md` symptom router (grep symbol names; line numbers drift). `docs/archive/` is historical.
+- `debug.md` symptom router (grep symbol names; line numbers drift). `docs/archive/` is historical.
 - Round records outside the repo: `C:\Users\ThomasPC\src\camp-arch-2026-11-07\` (REPORT.md, STATUS.md, RULINGS.md).
+- Round spec 6 Dec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md` (Ship B `camp-v160`, migrations 0034-0036; layout rounds `camp-v161`, `camp-v162`).
 - Shipped 7 Nov 2026 arch round: Phase A `camp-v151` (6e44f59), B `camp-v152` (faf06d1), C1-C16 `camp-v153` to `v157`, final patch `camp-v158` (be3e29c);
   1737 tests. QA round `camp-v146` to `v148`; security batch `camp-v149`; Undo cancel `camp-v150`.
 - Demo seed logins (`victory`, `yellowzone`, `director`, `admin`; password `demo1234`) exist only in `PERSISTENCE=memory`.

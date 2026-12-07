@@ -4,10 +4,11 @@ These documents predate the production-deployment work that began 2026-06-18. Th
 kept for provenance but are **no longer authoritative** — do not plan from them.
 
 For current state, use:
-- `../../CHANGELOG.txt` — what's been done + KNOWN RISKS
-- `../DEPLOYMENT-DESIGN.md` — the deployment design + phased plan
-- `../REMAINING-WORK.md` — what's left, sequenced, with open questions
-- `../../CLAUDE.md` — package guidance (has the "Production deployment IN PROGRESS" section)
+- `../../CLAUDE.md` — current rules and pointers
+- `../PLANNED-IMPROVEMENTS.md` — backlog and rulings
+- `../reference/` — per-area detail
+- `../../CHANGELOG.txt` — history to 2026-07-31 (later: `git log`)
+- `DEPLOYMENT-DESIGN.md`, `REMAINING-WORK.md` are archived here too (June 2026, historical)
 
 ## What's here
 
