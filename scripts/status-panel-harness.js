@@ -54,13 +54,13 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   ok(ctx._churchesNotArrived([], regs) === 2, 'empty roster counts Alpha + Beta');
   const digest = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const card = extract('function _digestCardHtml');
-  ok(card.includes('id="digestNotArrived"') && card.includes("gotoTab('checkin')"), 'card has the segment and taps Check-in');
+  ok(card.includes('id="digestNotArrived"') && card.includes("gotoTab('checkin')") && !card.includes('display:none'), 'card has one node for the segment and taps Check-in');
   // _renderDirectorDigest with stubs
-  const run = async ({ day, session, status, regsRes }) => {
-    const els = {}; const el = id => els[id] || (els[id] = { textContent: '', parentNode: { style: { display: 'none' } } });
+  const run = async ({ day, session, status, regsRes, days = ['D1', 'D2'] }) => {
+    const els = {}; const el = id => els[id] || (els[id] = { textContent: '' });
     let regsCalls = 0;
     const c = {
-      ACTOR: { role: 'admin' }, CAMP_MODE: 'at-camp', _realCampDayNumber: () => day, localDateISO: () => 'D', _faIsAmend: () => false, _scoped: p => p,
+      ACTOR: { role: 'admin' }, CAMP_MODE: 'at-camp', SETTINGS: { checkInDays: days }, _realCampDayNumber: () => day, localDateISO: () => 'D', _faIsAmend: () => false, _scoped: p => p,
       document: { getElementById: el },
       api: async p => {
         if (p === '/checkin/sessions/current') return session;
@@ -70,9 +70,9 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
       },
       _churchesNotArrived: ctx._churchesNotArrived,
     };
-    vm.createContext(c); vm.runInContext(extract('async function _renderDirectorDigest'), c);
+    vm.createContext(c); vm.runInContext(extract('async function _day1NotArrived'), c); vm.runInContext(extract('async function _renderDirectorDigest'), c);
     await c._renderDirectorDigest();
-    return { text: el('digestNotArrived').textContent, shown: el('digestNotArrived').parentNode.style.display === '', regsCalls };
+    return { text: el('digestNotArrived').textContent, shown: !!el('digestNotArrived').textContent, regsCalls };
   };
   const st = { checkedInCount: 1, totalCount: 2, roster: [{ church: 'Alpha', checkedIn: true }, { church: 'Alpha', checkedIn: false }] };
   PENDING.push((async () => {
@@ -90,6 +90,8 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
     ok(r.text === '' && !r.shown, 'day 1 with failed /status: hidden');
     r = await run({ day: 1, session: { id: 'X~pm' }, status: { checkedInCount: 0, totalCount: 0, roster: [] }, regsRes: regs });
     ok(r.text === '' && !r.shown, 'day 1 with empty roster: hidden');
+    r = await run({ day: 1, session: { id: 'X~pm' }, status: st, regsRes: regs, days: [] });
+    ok(r.text === '' && !r.shown && r.regsCalls === 0, 'day 1 with no check-in days: hidden, no extra read');
   })());
 }
 
@@ -197,13 +199,13 @@ function loaderCtx(o) {
   const el = { innerHTML: '' };
   const c = Object.assign({
     localDateISO: _lDate, dtFmt: _dtFmt, esc: _esc, brisbaneNowTime: () => '10:00', _scoped: p => p, _realCampDayNumber: () => 2,
-    PREVIEW_MODE: false, ACCOUNT_PREVIEW: false, ACTOR: { role: 'admin' }, CAMP_MODE: 'pre-camp',
+    PREVIEW_MODE: false, ACCOUNT_PREVIEW: false, ACTOR: { role: 'admin' }, CAMP_MODE: 'pre-camp', SETTINGS: { checkInDays: ['D1', 'D2'] },
     document: { getElementById: id => (id === 'statusPanel' ? el : null) }, console,
     AbortController, setTimeout, clearTimeout,
     fetch: async () => resp(200, { status: 'ready', db: 'ok' }),
   }, o);
   vm.createContext(c);
-  ['const IMPORT_LEAD_DAYS', 'function _statusRows', 'function _statusPill', 'function _statusPanelHtml', 'function _pushReached', 'function _readyState', 'function _churchesNotArrived', 'async function _readyProbe', 'async function _loadStatusPanel'].forEach(n => vm.runInContext(extract(n), c));
+  ['const IMPORT_LEAD_DAYS', 'function _statusRows', 'function _statusPill', 'function _statusPanelHtml', 'function _pushReached', 'function _readyState', 'function _churchesNotArrived', 'async function _day1NotArrived', 'async function _readyProbe', 'async function _loadStatusPanel'].forEach(n => vm.runInContext(extract(n), c));
   c.__el = el;
   return c;
 }
@@ -261,6 +263,8 @@ PENDING.push((async () => {
   const st = { roster: [{ church: 'Alpha', checkedIn: true }] };
   c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 1, api: apiOf({ '/checkin/sessions/current': { id: 'X~pm' }, '/checkin/sessions/X~pm/status': st, '/registrants': regs }) });
   await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Churches not arrived') && c.__el.innerHTML.includes('>1<'), 'day 1: churches not arrived row');
+  c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 1, SETTINGS: { checkInDays: [] }, api: apiOf({ '/checkin/sessions/current': { id: 'X~pm' }, '/checkin/sessions/X~pm/status': st, '/registrants': regs }) });
+  await c._loadStatusPanel(); ok(!c.__el.innerHTML.includes('Churches not arrived'), 'day 1 with no check-in days: row hidden');
   c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 1, api: apiOf({ '/checkin/sessions/current': null, '/registrants': regs }) });
   await c._loadStatusPanel(); ok(!c.__el.innerHTML.includes('Churches not arrived'), 'day 1 with no open session: row hidden');
   c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 1, api: apiOf({ '/checkin/sessions/current': { id: 'X~pm' }, '/checkin/sessions/X~pm/status': fail(500), '/registrants': regs }) });

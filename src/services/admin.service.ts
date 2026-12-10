@@ -313,6 +313,7 @@ export function makeAdminService(
         throw new NotFoundError('No defaults snapshot saved — run Save Defaults before New Year');
       }
       await clearExportStamp();
+      // ponytail: an incident filed between assertExported's read and the deletes below is deleted unexported (camp-day guard makes it very unlikely); one transaction (re-check + delete) if it ever matters.
 
       // Purge this year's people + transient data. Allocations are people-dependent
       // and never restored from the scaffold snapshot — wipe them here too.

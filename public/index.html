@@ -1131,7 +1131,7 @@ function _invalidate(path){
     // goes through `api()`, whose 30s GET cache returned the PRE-allocation arrays, so the person
     // stayed in "Unallocated" and never appeared under "Designated from OTHER" until the cache
     // aged out. The write had actually succeeded; only the screen was stale.
-    // '/settings' too: the import and audit-export stamps (lastImportedAt, lastExportedAt) live there.
+    // '/settings' too: the import and audit-export stamps (formImportedAt, ticketsImportedAt, invoicesImportedAt, lastExportedAt) live there.
     Cache.del('/registrants','/campers','/accommodation','/checkin','/import','/settings');
   }
   else if(path.startsWith('/accounts'))Cache.del('/accounts','/registrants');
@@ -3128,7 +3128,7 @@ function _digestCardHtml(d){
     ${seg('<span id="digestCheckin">'+checkedIn+'/'+expected+'</span> checked in this session',"gotoTab('checkin')")}
     ${seg('<span id="digestChurches">…</span>',"gotoTab('checkin')")}
     ${seg('<span id="digestFirstAid">…</span>',"go('notes','firstaid')")}
-    <span style="display:none;cursor:pointer;text-decoration:underline dotted" onclick="gotoTab('checkin')"><span id="digestNotArrived"></span></span>
+    <span id="digestNotArrived" style="cursor:pointer;text-decoration:underline dotted" onclick="gotoTab('checkin')"></span>
   </div>`;
 }
 /* H-?9: churches with registrants still not arrived. /registrants holds only not-yet-arrived people, so a church
@@ -3139,15 +3139,24 @@ function _churchesNotArrived(roster,regs){
   for(const r of regs||[]){if(r.kind!=='leader'&&r.status!=='cancelled'&&r.churchName&&!seen.has(r.churchName))out.add(r.churchName);}
   return out.size;
 }
+/* Day-1 "churches not arrived" count for the digest and the status panel; null = hide it. Null unless it is at-camp day 1
+   with check-in days set, a session is open, and both its roster and /registrants were read (else every church would count). */
+async function _day1NotArrived(){
+  if(CAMP_MODE!=='at-camp'||!((SETTINGS||{}).checkInDays||[]).length||_realCampDayNumber()!==1)return null;
+  try{
+    const cur=await api('/checkin/sessions/current');if(!cur)return null;
+    const st=await api('/checkin/sessions/'+encodeURIComponent(cur.id)+'/status');
+    const rg=await api(_scoped('/registrants'));
+    return st&&st.roster&&st.roster.length&&Array.isArray(rg)?_churchesNotArrived(st.roster,rg):null;
+  }catch(e){return null;}
+}
 async function _renderDirectorDigest(){
   if(!ACTOR||!['director','admin'].includes(ACTOR.role))return;
-  let roster=null; // set only when the status roster was actually read (else "not arrived" would count every church)
   try{
     const session=await api('/checkin/sessions/current').catch(()=>null);
     const el=document.getElementById('digestChurches');
     if(session){
       const st=await api('/checkin/sessions/'+encodeURIComponent(session.id)+'/status').catch(()=>null);
-      roster=st&&st.roster&&st.roster.length?st.roster:null;
       const byChurch={};
       (st&&st.roster||[]).forEach(r=>{
         if(!byChurch[r.church])byChurch[r.church]={done:0,total:0};
@@ -3161,14 +3170,8 @@ async function _renderDirectorDigest(){
       if(el)el.textContent=`${complete}/${churches.length} churches complete`;
     }else if(el)el.textContent='No session today';
   }catch(e){}
-  if(roster&&CAMP_MODE==='at-camp'&&_realCampDayNumber()===1){
-    try{
-      const regs=await api(_scoped('/registrants')).catch(()=>null);
-      const el=document.getElementById('digestNotArrived');
-      const n=Array.isArray(regs)?_churchesNotArrived(roster,regs):0;
-      if(el&&n>0){el.textContent=`${n} church${n===1?'':'es'} not arrived yet`;el.parentNode.style.display='';}
-    }catch(e){}
-  }
+  const n=await _day1NotArrived(),na=document.getElementById('digestNotArrived');
+  if(na&&n>0)na.textContent=`${n} church${n===1?'':'es'} not arrived yet`;
   try{
     const recs=await api('/notes/firstaid?limit=100').catch(()=>[]);
     const today=localDateISO();
@@ -8331,8 +8334,7 @@ function _statusRows(x){
   const out=[],admin=x.role==='admin',pre=x.mode==='pre-camp',s=x.s;
   if(!admin&&x.role!=='director')return out;
   const add=(id,name,state,value,means,todo)=>out.push({id,name,state,value,means,todo:todo||''});
-  // A director cannot open Data Import or Camp settings: "Admin > Camp settings: set dates." becomes "Ask an admin to set dates."
-  const ask=line=>{if(admin||!line)return line;const m=/^Admin > [^:]*: (.*)$/.exec(line);const r=m?m[1]:line.split(':')[0]+'.';return 'Ask an admin to '+r.charAt(0).toLowerCase()+r.slice(1);};
+  // A director cannot open Data Import or Camp settings, so each "what to do" line below has a director wording: "Ask an admin to ...".
   if(s){
     const stampDay=s.formImportedAt?localDateISO(s.formImportedAt):null;
     const from=s.startDate?new Date(Date.parse(s.startDate+'T00:00:00Z')-IMPORT_LEAD_DAYS*864e5).toISOString().slice(0,10):null;
@@ -8340,11 +8342,12 @@ function _statusRows(x){
     const late=inWin&&x.now>='09:30'&&(!stampDay||stampDay<x.today);
     add('imp','Imports',late?'warn':'ok',(late?'Late · ':'')+(s.formImportedAt?'Form: '+dtFmt(s.formImportedAt):'Form: never imported'),
       late?"Today's import has not arrived: the Form stamp is older than today 09:30.":inWin?"Today's import arrived. Nothing to do.":'The daily import runs from '+IMPORT_LEAD_DAYS+' days before camp to the last camp day.',
-      late?ask('Do the 3-file hand import: Admin > Data Import, upload the Form, Ticket List and Invoice exports from Elvanto (Form first).'):'');
+      late?(admin?'Do the 3-file hand import: Admin > Data Import, upload the Form, Ticket List and Invoice exports from Elvanto (Form first).':'Ask an admin to do the 3-file hand import.'):'');
   }
   if(x.ready){
-    const R={ok:['ok','Database OK','The app can reach its database.',''],
-      'n/a':['ok','Demo (no database)','The app can reach its database.',''],
+    const reach='The app can reach its database.';
+    const R={ok:['ok','Database OK',reach,''],
+      'n/a':['ok','Demo (no database)',reach,''],
       down:['bad','Database not answering','The app is up but cannot reach its database.','Tell leaders to keep tapping and not to sign out: taps wait on their phones. Follow the "Camp is broken" box on the run-sheet.'],
       unknown:['warn',"Can't reach the app",'This phone could not reach the app. It may be this phone\'s signal, not the app.','Check the phone\'s signal or switch to mobile data, then reload. If other phones fail too, follow the "Camp is broken" box on the run-sheet.']}[x.ready];
     if(R)add('app','App healthy',R[0],R[1],R[2],R[3]);
@@ -8355,7 +8358,7 @@ function _statusRows(x){
   }
   if(x.unalloc!=null){
     const n=x.unalloc;
-    add('una','Unallocated',n>0?(pre?'warn':'bad'):'ok',n>0?n+' people':'0',n>0?n+' imported people have no church, so no church can check them in.':'Everyone imported has a church.',n>0?ask('Admin > Data Import > Unallocated people: pick a church for each.'):'');
+    add('una','Unallocated',n>0?(pre?'warn':'bad'):'ok',n>0?n+' people':'0',n>0?n+' imported people have no church, so no church can check them in.':'Everyone imported has a church.',n>0?(admin?'Admin > Data Import > Unallocated people: pick a church for each.':'Ask an admin to pick a church for each.'):'');
   }
   if(pre&&x.review!=null){
     const n=x.review;
@@ -8372,10 +8375,10 @@ function _statusRows(x){
   if(s){
     const newer=x.usersNewest&&s.defaultsSavedAt&&Date.parse(x.usersNewest)>Date.parse(s.defaultsSavedAt);
     let r=null;
-    if(pre&&s.endDate&&s.endDate<x.today)r=["Dates are last year's","The camp dates are last camp's.","Admin > Camp settings: set next camp's dates."];
-    else if(pre&&s.churchLoginLocked)r=['Church logins locked','Church logins are locked, so every church password fails.','Admin > Camp settings: turn off Lock church logins.'];
+    if(pre&&s.endDate&&s.endDate<x.today)r=["Dates are last year's","The camp dates are last camp's.",admin?"Admin > Camp settings: set next camp's dates.":"Ask an admin to set next camp's dates."];
+    else if(pre&&s.churchLoginLocked)r=['Church logins locked','Church logins are locked, so every church password fails.',admin?'Admin > Camp settings: turn off Lock church logins.':'Ask an admin to turn off Lock church logins.'];
     else if(admin&&pre&&(!s.defaultsSavedAt||newer))r=['Save defaults','A login was added after your last Save defaults, so the next roll-over would lose it.','Admin > Data Export/Reset > Save defaults.'];
-    if(r)add('set','Setup','warn',r[0],r[1],ask(r[2]));
+    if(r)add('set','Setup','warn',r[0],r[1],r[2]);
     else add('set','Setup','ok','Dates, logins and defaults OK','Camp dates are current, church logins are open and your defaults snapshot is saved.');
   }
   return out;
@@ -8385,9 +8388,14 @@ function _statusPill(rows){return rows.some(r=>r.state==='bad')?'Act now':rows.s
 function _statusPanelHtml(rows){
   if(!rows||!rows.length)return '';
   const pill=_statusPill(rows),pc=pill==='All good'?'ok':pill==='Check'?'amb':'warn';
-  const row=r=>`<details${r.state==='ok'?'':' open'} style="border-top:1px solid var(--line-2)"><summary style="display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;list-style:none"><span style="width:10px;height:10px;border-radius:50%;flex:none;background:var(--${r.state})"></span><b>${esc(r.name)}</b><span style="margin-left:auto;text-align:right;color:var(--ink-2);font-size:var(--t-xs)">${esc(r.value)}</span></summary>
-    <div style="padding:0 12px 10px 30px;font-size:var(--t-xs)"><div class="lbl" style="margin:2px 0 2px">What it means</div>${esc(r.means)}${r.todo?`<div class="lbl" style="margin:8px 0 2px">What to do</div>${esc(r.todo)}`:''}</div></details>`;
-  return `<div class="card" style="padding:0;overflow:hidden;margin:10px 0 0"><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><b>Camp status</b><span class="pill ${pc}">${pill}</span></div>${rows.map(row).join('')}</div>`;
+  const todo=r=>r.todo?`<div class="lbl" style="margin:8px 0 2px">What to do</div>${esc(r.todo)}`:'';
+  const row=r=>`<details${r.state==='ok'?'':' open'} style="border-top:1px solid var(--line-2)">
+    <summary style="display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;list-style:none">
+      <span style="width:10px;height:10px;border-radius:50%;flex:none;background:var(--${r.state})"></span><b>${esc(r.name)}</b>
+      <span style="margin-left:auto;text-align:right;color:var(--ink-2);font-size:var(--t-xs)">${esc(r.value)}</span></summary>
+    <div style="padding:0 12px 10px 30px;font-size:var(--t-xs)"><div class="lbl" style="margin:2px 0 2px">What it means</div>${esc(r.means)}${todo(r)}</div></details>`;
+  return `<div class="card" style="padding:0;overflow:hidden;margin:10px 0 0">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><b>Camp status</b><span class="pill ${pc}">${pill}</span></div>${rows.map(row).join('')}</div>`;
 }
 // /ready is read with a plain fetch, not api(): its 503 body ({status:'degraded',db:'error'}) is not an app error shape,
 // so api() would throw it without a .status and a real database outage would read as "can't reach the app".
@@ -8407,7 +8415,7 @@ async function _readyProbe(){
 async function _loadStatusPanel(){
   const el=document.getElementById('statusPanel');
   if(!el||PREVIEW_MODE||ACCOUNT_PREVIEW||!ACTOR||!['admin','director'].includes(ACTOR.role))return;
-  const admin=ACTOR.role==='admin',pre=CAMP_MODE==='pre-camp',day1=CAMP_MODE==='at-camp'&&_realCampDayNumber()===1;
+  const admin=ACTOR.role==='admin',pre=CAMP_MODE==='pre-camp';
   const nul=p=>p.catch(()=>null);
   const [s,ready,un,regs,users,dev,notArrived]=await Promise.all([
     nul(api('/settings')),
@@ -8416,12 +8424,7 @@ async function _loadStatusPanel(){
     pre?nul(api(_scoped('/registrants?includeCancelled=1'))):null,
     admin?nul(api('/accounts/users')):null,
     admin?nul(api('/push/devices',{noCache:true})):null,
-    day1?nul((async()=>{ // the S15 count; null (row hidden) unless the roster was actually read
-      const cur=await api('/checkin/sessions/current');if(!cur)return null;
-      const st=await api('/checkin/sessions/'+encodeURIComponent(cur.id)+'/status');
-      const rg=await api(_scoped('/registrants'));
-      return st&&st.roster&&st.roster.length&&Array.isArray(rg)?_churchesNotArrived(st.roster,rg):null;
-    })()):null,
+    nul(_day1NotArrived()), // the S15 count; null (row hidden) unless the roster was actually read
   ]);
   const x={role:ACTOR.role,mode:CAMP_MODE,today:localDateISO(),now:brisbaneNowTime(),s,ready,unalloc:null,review:null,alerts:null,failed15:null,notArrived:null,usersNewest:null};
   if(s){ // with /settings failing the panel is the App row alone
@@ -10259,7 +10262,11 @@ async function exportRegistrationPngs(){
 /* A session counts only once it has opened (AM at its window start, PM at the PM start, both from
    Settings): a day's PM that has not opened yet must not read as "everyone missed". Read-only report
    helper; it does not touch the check-in clock or the tap. */
-function _csStarted(s,today,now){if(s.day!==today)return s.day<today;return now>=(s.id.endsWith('~am')?((SETTINGS||{}).checkinWindowAmStart||'06:00'):((SETTINGS||{}).checkinWindowPmStart||'12:00'));}
+function _csStarted(s,today,now){
+  if(s.day!==today)return s.day<today;
+  const cfg=SETTINGS||{};
+  return now>=(s.id.endsWith('~am')?cfg.checkinWindowAmStart||'06:00':cfg.checkinWindowPmStart||'12:00');
+}
 async function _csGather(say){
   const day=sel('csDay');
   if(!day){toast('Pick a day first');return null;}
