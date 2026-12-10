@@ -10099,6 +10099,10 @@ async function exportRegistrationPngs(){
 
    Rows are grouped by CHURCH, with the b-/g- logins summed (owner's choice) — that is who
    gets chased, and a church appears once. */
+/* A session counts only once it has opened (AM at its window start, PM at the PM start, both from
+   Settings): a day's PM that has not opened yet must not read as "everyone missed". Read-only; does not
+   touch _sessionNow / _windowClosed / _rosterClock. */
+function _csStarted(s,today,now){if(s.day!==today)return s.day<today;return now>=(s.id.endsWith('~am')?((SETTINGS||{}).checkinWindowAmStart||'06:00'):((SETTINGS||{}).checkinWindowPmStart||'12:00'));}
 async function _csGather(say){
   const day=sel('csDay');
   if(!day){toast('Pick a day first');return null;}
@@ -10106,8 +10110,11 @@ async function _csGather(say){
   let sessions;
   try{sessions=await api('/checkin/sessions');}
   catch(e){say('');toast(e.message,{error:1});return null;}
-  const daySessions=(sessions||[]).filter(s=>s.day===day);
-  if(!daySessions.length){say('');toast('No check-in sessions on that day');return null;}
+  const onDay=(sessions||[]).filter(s=>s.day===day);
+  if(!onDay.length){say('');toast('No check-in sessions on that day');return null;}
+  const today=localDateISO(),nowT=brisbaneNowTime();
+  const daySessions=onDay.filter(s=>_csStarted(s,today,nowT));
+  if(!daySessions.length){say('');toast('No check-in session has started on that day yet');return null;}
   say('Loading check-in status…');
   // Per church: {missed, total}. `total` is the roster size summed over the day's sessions —
   // it is what makes "9 missed" readable as 9 out of how many.
