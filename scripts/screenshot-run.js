@@ -1,5 +1,6 @@
 // LS.1: screenshot run. Memory-mode instances of THIS worktree only (4293 Hub pre-camp, 4294 Portal camp mode).
 // node scripts/screenshot-run.js [outDir] [--only=role[,role]:width]   (default outDir C:/Users/ThomasPC/wt/camp-run/shots/)
+// node scripts/screenshot-run.js <outDir> --scenes[=390,820,1366]   handover gate scenes (status panel states, roll-over, Home line, cancel card, Accommodation, Expired pill, settings hint, mode sheet); fresh servers per width.
 // Files: <role>-<hub|portal>-<screen>-<width>.png, plus index.json. Servers are stopped by PID at the end / on error.
 process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH || 'C:/Users/ThomasPC/AppData/Local/ms-playwright';
 const { chromium } = require('C:/dev/e2e-console/node_modules/playwright');
@@ -155,6 +156,133 @@ async function throttledCheckin(browser, app) {
   } finally { await ctx.close(); }
 }
 
+// ---- Handover gate scenes (--scenes): a fresh pair of servers per width, fictional seed only, camp dates set per scene. ----
+const SCENE_W = { 390: 844, 820: 1180, 1366: 900 };
+const brisbaneDay = (n = 0) => new Date(Date.now() + 10 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+const mkApi = (port) => async (p, method = 'GET', body, tok) => {
+  const r = await fetch(`http://127.0.0.1:${port}` + p, { method, headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return r.ok ? j : Object.assign(new Error(t.slice(0, 200)), { status: r.status });
+};
+const scenePage = async (browser, port, w) => {
+  const ctx = await browser.newContext(w === 390 ? { viewport: { width: w, height: SCENE_W[w] }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: w, height: SCENE_W[w] } });
+  const page = await ctx.newPage(); await login(page, `http://127.0.0.1:${port}`, 'admin'); return { ctx, page };
+};
+async function injectPanel(page, mode, patch) { // real _statusRows/_statusPanelHtml, synthetic inputs for states the memory server cannot reach
+  await page.evaluate(({ mode, patch }) => {
+    const iso = (n) => new Date(Date.now() + 10 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+    const pre = mode === 'pre-camp';
+    const x = { role: 'admin', mode, today: localDateISO(), now: '10:00', ready: 'ok', unalloc: 0, review: 0, alerts: { on: 3, total: 3 }, failed15: 0, notArrived: null, usersNewest: null,
+      s: { startDate: pre ? iso(40) : iso(0), endDate: pre ? iso(43) : iso(2), formImportedAt: new Date().toISOString(), defaultsSavedAt: new Date().toISOString(), churchLoginLocked: false } };
+    if (!pre) x.review = null;
+    const { s, ...rest } = patch; Object.assign(x, rest); Object.assign(x.s, s || {});
+    if (typeof x.s.formImportedAt === 'number') x.s.formImportedAt = new Date(Date.now() + x.s.formImportedAt * 864e5).toISOString();
+    document.getElementById('statusPanel').innerHTML = _statusPanelHtml(_statusRows(x));
+  }, { mode, patch });
+}
+async function runScenes(browser, w) {
+  const A = mkApi(4293), B = mkApi(4294), t0 = brisbaneDay(0);
+  const snap = async (page, app, name, how) => { await page.waitForTimeout(500); await shot(page, 'admin', app, name, w, how); };
+  const sc = (name, fn) => wrap(`scene ${name}/${w}`, fn);
+  const ta = (await A('/auth/login', 'POST', { username: 'admin', password: PW })).token;
+  const tb = (await B('/auth/login', 'POST', { username: 'admin', password: PW })).token;
+  await B('/settings', 'PATCH', { startDate: t0, endDate: brisbaneDay(2), checkInDays: [t0, brisbaneDay(1), brisbaneDay(2)] }, tb); // Brisbane today (seed used UTC)
+  // ---- Hub 4293, pre-camp, seed dates past ----
+  let { ctx, page } = await scenePage(browser, 4293, w);
+  await sc('home-last-camp-ended', async () => { await page.evaluate(() => go('home')); await page.waitForTimeout(1500); await snap(page, 'hub', 'home-last-camp-ended', 'Home, seed dates past'); });
+  await sc('status-setup-a-real', async () => { await page.evaluate(() => go('admin')); await page.waitForSelector('#statusPanel details', { timeout: 8000 }); await snap(page, 'hub', 'status-setup-a-real', 'Admin, real panel, dates last year'); });
+  await ctx.close();
+  await A('/settings', 'PATCH', { startDate: brisbaneDay(40), endDate: brisbaneDay(43), checkInDays: [brisbaneDay(40), brisbaneDay(41), brisbaneDay(42), brisbaneDay(43)] }, ta);
+  ({ ctx, page } = await scenePage(browser, 4293, w));
+  await page.evaluate(() => go('admin')); await page.waitForSelector('#statusPanel details', { timeout: 8000 }).catch(() => {});
+  await sc('status-real-pre', async () => snap(page, 'hub', 'status-real-pre', 'Admin, real panel, future dates, memory server'));
+  const PRE = [['all-good', {}], ['late-import', { s: { formImportedAt: -1 } }], ['never-imported-late', { s: { formImportedAt: null } }], ['app-down', { ready: 'down' }], ['app-demo', { ready: 'n/a' }], ['app-unreachable', { ready: 'unknown' }],
+    ['unalloc-pre', { unalloc: 5 }], ['needs-review', { review: 3 }], ['failed-signins', { failed15: 2 }], ['setup-a', { s: { startDate: brisbaneDay(-200), endDate: brisbaneDay(-197) } }], ['setup-b', { s: { churchLoginLocked: true } }], ['setup-c', { s: { defaultsSavedAt: null } }],
+    ['director-late', { role: 'director', alerts: null, failed15: null, s: { formImportedAt: -1 } }], ['alerts-off-pre', { alerts: { on: 1, total: 3 } }]];
+  for (const [n, p] of PRE) await sc('status-' + n, async () => { await injectPanel(page, 'pre-camp', p); await snap(page, 'hub', 'status-' + n, 'injected inputs: ' + JSON.stringify(p)); });
+  await sc('settings-hint', async () => { await page.evaluate(() => go('adminSettings')); await page.waitForSelector('details.setg summary'); await page.evaluate(() => { document.querySelector('details.setg').open = true; }); await snap(page, 'hub', 'settings-hint', 'Camp settings, Camp details and dates open'); });
+  await sc('mode-confirm-sheet', async () => { await page.evaluate(() => go('admin')); await page.waitForTimeout(800); await page.evaluate(() => switchMode()); await snap(page, 'hub', 'mode-confirm-sheet', 'switchMode() sheet, pre-camp to camp'); await page.evaluate(() => closeModal()); });
+  await sc('expired-pill', async () => {
+    const regs = await A('/registrants', 'GET', null, ta); const lead = regs.find((p) => p.kind === 'leader');
+    const r = await A('/registrants/' + lead.id, 'PATCH', { blueCardCollected: true, blueCardNumber: 'BC1234567', blueCardExpiry: brisbaneDay(-30) }, ta);
+    if (r instanceof Error) index.push({ error: 'expired seed', message: r.message });
+    await ctx.close(); ({ ctx, page } = await scenePage(browser, 4293, w)); // fresh page: the SPA caches /registrants
+    await page.evaluate(() => { go('people'); }); await page.waitForTimeout(1500);
+    await page.evaluate(() => { const q = document.getElementById('pq'); if (q) { q.value = 'Marlow'; drawPeople(); } });
+    await snap(page, 'hub', 'expired-pill-list', 'People list, leader with expired blue card');
+    await page.evaluate((id) => openPerson(id, { src: 'registrant' }), lead.id); await page.waitForTimeout(1500);
+    await snap(page, 'hub', 'expired-pill-person', 'Person screen, Blue card row');
+  });
+  await ctx.close();
+  // ---- roll-over flow (Hub) ----
+  const rollover = async (name, how) => { const r = await scenePage(browser, 4293, w); const pg = r.page; try {
+    await pg.evaluate(() => go('adminCloseOut')); await pg.waitForSelector('#co1'); for (const i of [1, 2, 3]) await pg.check('#co' + i);
+    await pg.click('#coConfirmBtn'); await pg.waitForTimeout(900); await snap(pg, 'hub', name, how); } finally { await r.ctx.close(); } };
+  await A('/settings', 'PATCH', { startDate: t0, endDate: t0, checkInDays: [t0] }, ta);
+  await sc('rollover-campday', () => rollover('rollover-campday-refusal', 'Close-out, Roll over on a camp day'));
+  await A('/settings', 'PATCH', { startDate: brisbaneDay(40), endDate: brisbaneDay(43), checkInDays: [brisbaneDay(40), brisbaneDay(43)] }, ta);
+  await A('/admin/defaults', 'POST', {}, ta);
+  await fetch('http://127.0.0.1:4293/export/audit', { headers: { authorization: 'Bearer ' + ta } }).then((r) => r.arrayBuffer());
+  await new Promise((r) => setTimeout(r, 1200));
+  const note = await A('/notes', 'POST', { body: 'Gate note after the export.', category: 'note' }, ta);
+  if (note instanceof Error) index.push({ error: 'stale setup note', message: note.message });
+  await sc('rollover-stale', () => rollover('rollover-stale-export-refusal', 'Close-out, export older than a new note'));
+  await fetch('http://127.0.0.1:4293/export/audit', { headers: { authorization: 'Bearer ' + ta } }).then((r) => r.arrayBuffer());
+  await sc('rollover-success', () => rollover('rollover-success', 'Close-out, defaults saved, fresh export'));
+  // ---- Portal 4294, at camp, arrivals present ----
+  ({ ctx, page } = await scenePage(browser, 4294, w));
+  await page.evaluate(() => go('admin')); await page.waitForSelector('#statusPanel details', { timeout: 8000 }).catch(() => {});
+  await sc('status-real-camp', async () => snap(page, 'portal', 'status-real-camp', 'Admin at camp, real panel'));
+  const CAMP = [['alerts-off-camp', { alerts: { on: 1, total: 3 } }], ['unalloc-camp', { unalloc: 5 }], ['churches-not-arrived', { notArrived: 2 }], ['camp-all-good', { notArrived: 0 }]];
+  for (const [n, p] of CAMP) await sc('status-' + n, async () => { await injectPanel(page, 'at-camp', p); await snap(page, 'portal', 'status-' + n, 'injected inputs: ' + JSON.stringify(p)); });
+  await sc('cancel-card-arrived', async () => {
+    const campers = await B('/campers', 'GET', null, tb); const arr = (Array.isArray(campers) ? campers : campers.items || [])[0];
+    await page.evaluate(() => go('import')); await page.waitForSelector('#allocWrap', { timeout: 8000 }); await page.waitForTimeout(1500);
+    await page.evaluate((id) => { crAdd(id); const d = [...document.querySelectorAll('#allocWrap details')].find((x) => /Registration cancels/.test(x.textContent)); if (d) { d.open = true; d.scrollIntoView(); } }, arr.id);
+    await snap(page, 'portal', 'cancel-card-arrived', 'Data Import, Registration cancels card, arrived student added: ' + arr.firstName);
+  });
+  await ctx.close();
+  // accommodation 8/8: room holds 4 not-yet-arrived + 4 arrived classroom girls
+  await sc('accom-8of8', async () => {
+    const ch = await B('/accounts/churches', 'GET', null, tb); const c = ch[2];
+    const ids = [];
+    for (const f of ['Ivy', 'Kira', 'Lena', 'Mara', 'Nina', 'Orla', 'Pia', 'Quin']) {
+      const p = await B('/registrants', 'POST', { firstName: f, lastName: 'Gatefield', gender: 'female', grade: 8, kind: 'youth', churchId: c.id, churchName: c.name, zone: c.zone, mobile: '0400 111 300', parentName: 'Pat Gatefield', parentPhone: '0411 222 300', paymentStatus: 'paid', accommodationKind: 'classroom' }, tb);
+      if (p && p.id) ids.push(p.id); else index.push({ error: 'accom seed', message: String(p && p.message || p) });
+    }
+    for (const id of ids.slice(0, 4)) await B('/attendance/sign-in', 'POST', { camperId: id, leaderName: 'Staff' }, tb);
+    for (const p of await B('/registrants', 'GET', null, tb)) if (p.churchId === c.id && p.accommodationKind !== 'classroom') await B('/registrants/' + p.id, 'PATCH', { accommodationKind: 'classroom' }, tb);
+    const camp = await B('/campers', 'GET', null, tb);
+    for (const p of (Array.isArray(camp) ? camp : camp.items || [])) if (p.churchId === c.id && p.accommodationKind !== 'classroom') await B('/registrants/' + p.id, 'PATCH', { accommodationKind: 'classroom' }, tb);
+    const rooms = await B('/accommodation/classrooms', 'GET', null, tb);
+    const al = await B('/accommodation/allocations', 'PATCH', { allocations: { [rooms[0].id]: [{ key: `${c.id}|female`, n: 8 }] } }, tb);
+    if (al instanceof Error) index.push({ error: 'accom alloc', message: al.message });
+    const r = await scenePage(browser, 4294, w);
+    try { await r.page.evaluate(() => go('accom')); await r.page.waitForTimeout(2500); await snap(r.page, 'portal', 'accom-8of8', 'Accommodation, Room 1 holds 4 registered + 4 arrived'); } finally { await r.ctx.close(); }
+  });
+}
+async function sceneMain() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const widths = ((args.find((a) => a.startsWith('--scenes=')) || '').slice(9) || '390,820,1366').split(',').map(Number);
+  for (const w of widths) {
+    let browser;
+    try {
+      for (const a of APPS) start(a.port);
+      for (const a of APPS) { await waitUp(a.port); await seed(a.port, a.mode); }
+      browser = await chromium.launch();
+      await wrap(`scenes/${w}`, () => runScenes(browser, w));
+    } finally {
+      if (browser) await browser.close().catch(() => {});
+      stopAll(); procs.length = 0; await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+  fs.writeFileSync(OUT + 'index.json', JSON.stringify(index, null, 1));
+  fs.writeFileSync(OUT + 'layout-lint.json', JSON.stringify(lint, null, 1));
+  const by = {}; for (const f of lint) by[f.rule] = (by[f.rule] || 0) + 1;
+  console.log(`layout-lint: ${lint.length} findings ${JSON.stringify(by)}`);
+  console.log(`${index.filter((i) => i.file).length} shots, ${index.filter((i) => i.error).length} errors -> ${OUT}`);
+}
+if (args.some((a) => a === '--scenes' || a.startsWith('--scenes='))) sceneMain().catch((e) => { stopAll(); console.error(e); process.exitCode = 1; });
+else
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const [oRole, oWidth] = only ? only.split(':') : [];
