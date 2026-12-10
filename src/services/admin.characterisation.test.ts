@@ -467,14 +467,14 @@ describe('AdminService.newYear', () => {
     }
   });
 
-  it('refuses with WipeGuardError when settings are not initialised (no export recorded)', async () => {
-    // A-2 (Q7): force no longer bypasses the export check, so a missing settings row (no
-    // lastExportedAt) now stops at the guard before settingsService.get() is reached.
+  it('refuses with NotFoundError when settings are not initialised', async () => {
+    // Handover B8: the camp-day guard reads settings first, before the export guard, so a
+    // missing settings row now stops there (404) instead of at the export guard (was WipeGuardError).
     const fresh = await makeRepos();
     const svc = build(fresh);
     await expect(
       svc.newYear(actor('admin'), 2027, { force: true, confirmWipe: 'I understand this cannot be undone' }),
-    ).rejects.toBeInstanceOf(WipeGuardError);
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('throws NotFoundError when no defaults snapshot exists (cannot restore scaffold)', async () => {

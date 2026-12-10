@@ -3277,7 +3277,10 @@ function _modeReminderHtml(){
   const today=localDateISO(),admin=ACTOR.role==='admin';
   const days=Math.round((Date.parse(start+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5);
   const row=(txt,act)=>act==='switch'?`<button type="button" class="hrow remind" onclick="switchMode()"><span>${esc(txt)}</span><i>›</i></button>`
-    :act==='export'?`<button type="button" class="hrow remind" onclick="go('adminData')"><span>${esc(txt)}</span><i>›</i></button>`:`<p class="remind">${esc(txt)}</p>`;
+    :act==='export'?`<button type="button" class="hrow remind" onclick="go('adminData')"><span>${esc(txt)}</span><i>›</i></button>`
+    :act==='dates'?`<button type="button" class="hrow remind" onclick="go('adminSettings')"><span>${esc(txt)}</span><i>›</i></button>`:`<p class="remind">${esc(txt)}</p>`;
+  // Handover B7: the roll-over keeps last year's dates, so until new ones are saved Home asks for them.
+  if(CAMP_MODE==='pre-camp'&&end&&today>end)return admin?row(`Last camp ended ${_dm(end)}. Set next camp's dates`,'dates'):row(`Last camp ended ${_dm(end)}. An admin sets next camp's dates.`);
   if(CAMP_MODE==='pre-camp'&&days<=3&&(!end||today<=end)){
     const when=days>=0?`Camp starts ${dayFmt(start)}.`:`Camp started ${dayFmt(start)}.`;
     return admin?row(when+' Switch to camp mode','switch'):row(when+' An admin switches the app to camp mode.');
@@ -9154,7 +9157,9 @@ async function doNewYear(){
         <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
     }else if(e.message&&e.message.toLowerCase().includes('export')){
       // Gate A UX 4: the user is already on the close-out page; point at Step 1's Download button.
-      toast('Download the audit workbook first (Step 1, the Download button), then roll over again.');
+      // Handover B10: an export older than the newest record gets its own reason (server text unchanged).
+      if(/newer than the last audit export/i.test(e.message))toast('There are check-ins, notes, first-aid records or incidents newer than the last audit export. Download the audit workbook again (Step 1 on this page), then roll over again.',{error:1});
+      else toast('Download the audit workbook first (Step 1, the Download button), then roll over again.');
     }else{toast(e.message,{error:1});}
   }
 }
