@@ -33,14 +33,14 @@ function sandbox(api, batch) {
     JSON, Map, String, Promise, api,
     document: { getElementById: (id) => (id === 'impResult' ? box : null) },
     esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
-    icSm: () => '', zoneSel: () => '', toast: () => {}, _loadImportStamps: () => {}, confirmSheet: (o) => { ctxSheets.push(o); return Promise.resolve(sheetAnswer); },
+    icSm: () => '', zoneSel: () => '', toast: () => {}, _loadImportStamps: () => {}, _loadAllocation: () => { ctx.allocCalls = (ctx.allocCalls || 0) + 1; }, confirmSheet: (o) => { ctxSheets.push(o); return Promise.resolve(sheetAnswer); },
   };
   vm.createContext(ctx);
   for (const decl of ['const IMPORT_TYPES={', 'const IMPORT_WARN_LABELS={', 'const _WARN_SEV_ORDER={', 'const _WARN_SEV_COLOR={',
     'function _warnMeta(', 'function _warnGroupHtml(', 'function _importExtraLine(', 'function _nameRow(', 'function _deleteListHtml(', 'async function _renderImportPreview(', 'async function _confirmImport(']) {
     vm.runInContext(extract(decl), ctx);
   }
-  vm.runInContext(SRC.match(/^const WARN_ROW_CAP=.*$/m)[0] + SRC.match(/^const _WARN_HEAD=.*$/m)[0] + 'let _importPreview=null;let _importBatch=' + JSON.stringify(batch) + ';', ctx);
+  vm.runInContext(SRC.match(/^const _NEW_LOGINS_HINT=.*$/m)[0] + SRC.match(/^const WARN_ROW_CAP=.*$/m)[0] + SRC.match(/^const _WARN_HEAD=.*$/m)[0] + 'let _importPreview=null;let _importBatch=' + JSON.stringify(batch) + ';', ctx);
   return { ctx, box };
 }
 
@@ -190,6 +190,33 @@ function sandbox(api, batch) {
     const { ctx } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'F' }]);
     await ctx._renderImportPreview(); await ctx._confirmImport();
     assert.strictEqual(posts[0].confirmDeletes, 0, 'Form commit always sends confirmDeletes, even 0');
+  }
+  // S9: a committed import refreshes the allocation cards beside the stamps (B9).
+  {
+    const f = { created: 1, updated: 0, skipped: 0, deleted: 0, deleteConfirmRequired: false, campTotal: 5, errors: [], warnings: [] };
+    const api = (p, o) => { if (p === '/settings') return Promise.resolve({}); if (p === '/import/batch') return Promise.resolve({ dryRun: true, results: [{ type: 'form', result: f }] }); return Promise.resolve(f); };
+    const { ctx } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'F' }]);
+    await ctx._renderImportPreview(); await ctx._confirmImport();
+    assert.strictEqual(ctx.allocCalls, 1, 'commit success calls _loadAllocation');
+  }
+  // S13/K1: phantom-church copy says what creating does and that the import is the next step; plural logic kept.
+  for (const [names, head] of [[['East Church'], '1 unrecognised church in the Form file'], [['East Church', 'West Church'], '2 unrecognised churches in the Form file']]) {
+    const f = { created: 1, updated: 0, skipped: 0, deleted: 0, errors: [], warnings: [], phantomChurches: names };
+    const api = (p) => Promise.resolve(p === '/settings' ? {} : { dryRun: true, results: [{ type: 'form', result: f }] });
+    const { ctx, box } = sandbox(api, [{ type: 'form', name: 'form.csv', csvData: 'F' }]);
+    await ctx._renderImportPreview();
+    assert.ok(box.innerHTML.includes(head + '. Set the zone and username base, then create them. Creating saves the churches and their logins now; the import is the next step.'), 'phantom copy: ' + box.innerHTML.slice(0, 300));
+  }
+  // S9: any /import write also clears the cached /settings (so Last exported / imported stamps re-read); other branches untouched.
+  {
+    const src = SRC.slice(SRC.indexOf('const Cache=(()=>'), SRC.indexOf('})();', SRC.indexOf('const Cache=(()=>')) + 5) + extract('function _invalidate(');
+    const c = {}; vm.createContext(c); vm.runInContext(src, c);
+    const has = (k) => vm.runInContext('Cache.get(' + JSON.stringify(k) + ')', c) !== null;
+    const seed = () => vm.runInContext("['/settings','/registrants','/checkin'].forEach(k=>Cache.set(k,{x:1}))", c);
+    seed(); vm.runInContext("_invalidate('/import/csv')", c);
+    assert.ok(!has('/settings') && !has('/registrants'), 'POST /import/csv clears /settings and /registrants');
+    seed(); vm.runInContext("_invalidate('/checkin')", c);
+    assert.ok(has('/settings'), '/checkin branch does not touch /settings');
   }
   // UX 3: all ticket orphans are near-miss spellings -> no "import the Form first" advice.
   {

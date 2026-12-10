@@ -1131,7 +1131,8 @@ function _invalidate(path){
     // goes through `api()`, whose 30s GET cache returned the PRE-allocation arrays, so the person
     // stayed in "Unallocated" and never appeared under "Designated from OTHER" until the cache
     // aged out. The write had actually succeeded; only the screen was stale.
-    Cache.del('/registrants','/campers','/accommodation','/checkin','/import');
+    // '/settings' too: the import and audit-export stamps (lastImportedAt, lastExportedAt) live there.
+    Cache.del('/registrants','/campers','/accommodation','/checkin','/import','/settings');
   }
   else if(path.startsWith('/accounts'))Cache.del('/accounts','/registrants');
   // Check-in SESSIONS derive from settings.checkInDays, so a settings write can change them →
@@ -3700,6 +3701,7 @@ function personRow(s){
   const tags=[];
   if(isL&&bc==='ok')tags.push('<span class="pill ok">'+icSm('check')+' Blue card'+(s.blueCardExpiry?' · expires '+esc(_dmy(s.blueCardExpiry)):'')+'</span>');
   if(bc==='expiring')tags.push('<span class="pill warn">Expires before camp</span>');
+  if(bc==='expired')tags.push('<span class="pill warn">Expired</span>');
   if(_medAlertRows(s).length)tags.push(`<span class="pill medsum">${icSm('medical')} ${esc(_medAlertRows(s).map(r=>r.b).join(', '))}</span>`);
   if(!tags.length&&!need.length)tags.push('<span class="pill ok">All good</span>');
   const tag=isL?'<span class="lead-tag">Leader</span>':`<span class="gradepill">Grade ${s.grade}</span>`;
@@ -3747,11 +3749,12 @@ function _paymentMissing(s){
   if(s.registrationCost!=null)return s.registrationCost-(s.discountAmount||0)-(s.amountPaid||0)>0;
   return s.paymentStatus==='deposit'||s.amountPaid==null;
 }
-/* L5.1 blue card: 'none' = not collected; 'expiring' = collected but it expires before camp ends (red, and it counts as
+/* L5.1 blue card: 'none' = not collected; 'expired' = expiry already passed; 'expiring' = collected but it expires before camp ends (red, and it counts as
    needing a blue card); 'ok'. blueCardExpiry is an ISO date, as imported. */
 function _blueCardState(s){
   if(!s.blueCardCollected)return 'none';
   const end=(SETTINGS||{}).endDate,x=s.blueCardExpiry&&String(s.blueCardExpiry).slice(0,10);
+  if(x&&x<localDateISO())return 'expired'; // already lapsed; callers test !=='ok', so it still counts as missing
   return x&&end&&x<end?'expiring':'ok';
 }
 const _dmy=iso=>{try{return new Date(String(iso).slice(0,10)+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}catch(e){return iso||'';}};
@@ -5928,6 +5931,12 @@ function computeDiscountSummaryClient(regs,filterId){
     .sort((a,b)=>b.count-a.count||a.code.localeCompare(b.code));
   return {totalInScope:people.length,rows};
 }
+/* Anyone who has arrived drops out of /registrants (lifecycle !== 'registered'); /campers has them.
+   Merge deduped by id, registrant copy wins. /campers never returns cancelled people. */
+function _withCampers(regs,campers){
+  const ids=new Set((regs||[]).map(r=>r.id));
+  return [...(regs||[]),...(campers||[]).filter(c=>!ids.has(c.id))];
+}
 async function _budLoadRegs(){
   /* ⚠️ This used to be `.catch(()=>[])` — a failure silently dropped every already-arrived
      person (all leaders, and every student who has signed in) from the budget, with no error,
@@ -5945,8 +5954,7 @@ async function _budLoadRegs(){
   // Anyone already at camp (esp. leaders, bulk-signed-in on the mode switch) has
   // lifecycle !== 'registered' and drops out of /registrants — merge in /campers
   // (deduped by id) so registration fees for arrived people still count.
-  const regIds=new Set((regs||[]).map(r=>r.id));
-  window._budgetRegs=[...(regs||[]),...campers.filter(c=>!regIds.has(c.id))];
+  window._budgetRegs=_withCampers(regs,campers);
   window._budgetFetch={count:window._budgetRegs.length,error:fetchErr};
   return regs;
 }
@@ -6575,8 +6583,8 @@ RENDER.accom=async function(){
   // tents while the server treats it as placeable (the 2026-08-01 `.catch(()=>[])` lesson).
   // `/accommodation/state` (2026-09-24) = the healed stored map + soft-freeze snapshot + which stale
   // placements were cleared. Stale entries are never on the client, so a request can't resend them.
-  const [regs,rooms,st,churches]=await Promise.all([api(_scoped('/registrants?includeCancelled=1')),api('/accommodation/classrooms'),api('/accommodation/state'),api('/accounts/churches')]);
-  window._accomRegs=regs||[];window._accomRooms=rooms||[];_accomApplyState(st);
+  const [regs,rooms,st,churches,campers]=await Promise.all([api(_scoped('/registrants?includeCancelled=1')),api('/accommodation/classrooms'),api('/accommodation/state'),api('/accounts/churches'),api(_scoped('/campers'))]);
+  window._accomRegs=_withCampers(regs,Array.isArray(campers)?campers:(campers&&campers.items)||[]);window._accomRooms=rooms||[];_accomApplyState(st);
   window._accomPerReg=Object.fromEntries((churches||[]).filter(c=>c.accommodationPerRegistration).map(c=>[c.id,true]));
   /* The overrides card sits OUTSIDE `#accomBody` on purpose — `drawAccom()` rewrites that div on
      every allocation change, and rebuilding the card there would slam the <details> shut (and drop
@@ -7665,7 +7673,7 @@ function _pFacts(p,x,role,src){
   if(on('facts.blueCard')){ // L5.1 + L5.6: one row. Collected · expires 3 Mar 2027 · Undo, or red Expires before camp, or Outstanding · Mark collected.
     const st=_blueCardState(p),ex=on('slot.blueCardExpiry')?_personSlotBlueCard(p):'',pId=esc(jsq(p.id));
     h.push(_pf('facts.blueCard','Blue card '+helpTip(_BLUE_CARD_HELP)+' '
-      +(st==='none'?'<span class="pill warn">Outstanding</span>':st==='expiring'?'<span class="pill warn">Expires before camp</span>':'<span class="pill ok">'+icSm('check')+' Collected</span>')
+      +(st==='none'?'<span class="pill warn">Outstanding</span>':st==='expiring'?'<span class="pill warn">Expires before camp</span>':st==='expired'?'<span class="pill warn">Expired</span>':'<span class="pill ok">'+icSm('check')+' Collected</span>')
       +(ex?' <span data-pf="slot.blueCardExpiry">· '+ex+'</span>':'')
       +(dir?' · <button type="button" class="linkbtn" onclick="'+(st==='none'?'markReg(&#39;'+pId+'&#39;,{blueCardCollected:true})">Mark collected':'blueCardUndo(&#39;'+pId+'&#39;)">Undo')+'</button>':'')));
   }
@@ -9213,18 +9221,25 @@ function _exportName(base,ext){
 }
 // B-13: through _doFetch's blob mode, so a wifi sign-in page is never saved as the file, a 401 ends
 // the session and a stalled network times out. _doFetch, not api(): a Blob must not enter Cache.
-async function downloadAuditExport(){return downloadCsvExport('/export/audit',_exportName('audit-workbook','xlsx'));}
+// Returns true once the file is saved: the stamp `lastExportedAt` moved on the server, so drop the cached
+// /settings and, if the Data screen is open, redraw it so "Last exported" is not stale.
+async function downloadAuditExport(){
+  const ok=await downloadCsvExport('/export/audit',_exportName('audit-workbook','xlsx'));
+  if(ok){Cache.del('/settings');if(_navId==='adminData')RENDER.adminData();}
+  return ok;
+}
 // Gate B UX 5: one download at a time (a slow one can take 90 s, and a second tap made a second
 // file), with a "working" toast up front and the file name on success.
 let _dlBusy=false;
 async function downloadCsvExport(path,filename){
-  if(_dlBusy){toast('Still preparing the last file. Please wait.');return;}
+  if(_dlBusy){toast('Still preparing the last file. Please wait.');return false;}
   _dlBusy=true;toast('Preparing the file. This can take up to a minute.');
   try{
     const blob=await _doFetch(path,{as:'blob'});
     _rlSaveBlob(blob,filename);
     toast('Downloaded '+filename+'. Check your Downloads folder.');
-  }catch(e){toast(e.message||'Export failed');}
+    return true;
+  }catch(e){toast(e.message||'Export failed');return false;}
   finally{_dlBusy=false;}
 }
 
@@ -10670,19 +10685,21 @@ async function _loadAllocation(){
   const wrap=document.getElementById('allocWrap'); if(!wrap) return;
   _allocErrs=[];
   const grab=(p,label)=>api(p).catch(e=>{_allocErrs.push(label+': '+((e&&e.message)||'failed'));return [];});
-  const [unallocated,allRegs,churches,overrides]=await Promise.all([
+  const [unallocated,allRegs,churches,overrides,campersRaw]=await Promise.all([
     grab('/import/unallocated','Unallocated registrants'),
     grab(_scoped('/registrants?includeCancelled=1'),'Registrants'),
     grab('/accounts/churches','Churches'),
     grab('/import/allocations','Church overrides'),
+    grab(_scoped('/campers'),'Arrived people'),
   ]);
   /* ONE fetch, two views. `regs` stays exactly what it always was — active registrants — so the
      unallocated/designated/church-override cards and their search are untouched. `regsAll` keeps
      the cancelled people the cancels/refunds card needs to still show after a cancel lands.
      A church login is re-gated server-side and just gets the active list back either way. */
   const _all=allRegs||[];
+  const _arrived=Array.isArray(campersRaw)?campersRaw:(campersRaw&&campersRaw.items)||[];
   _allocState={unallocated:unallocated||[],regs:_all.filter(r=>r.status!=='cancelled'),
-    regsAll:_all,churches:churches||[],overrides:overrides||[]};
+    regsAll:_withCampers(_all,_arrived),churches:churches||[],overrides:overrides||[]};
   _renderAllocCards();
 }
 
@@ -11575,7 +11592,7 @@ async function _renderImportPreview(){
         <div style="flex:1;min-width:130px"><label style="font-size:var(--t-micro)">Zone</label>${zoneSel('pzZone_'+i)}</div>
         <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Username base</label><input class="fld" id="pzUser_${i}" value="${esc(autoUser(n))}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
       </div></div>`).join('');
-    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file. Set the zone and username base, then create them.</div>
+    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file. Set the zone and username base, then create them. Creating saves the churches and their logins now; the import is the next step.</div>
       <p class="note-hint" style="margin:0 0 8px">${_NEW_LOGINS_HINT}</p>
       ${rows}
       <button class="btn" onclick="_createPhantomChurches(${esc(JSON.stringify(phantoms))})">Create ${phantoms.length} church${phantoms.length===1?'':'es'} ${icSm('arrowr')}</button>`;
@@ -11630,6 +11647,7 @@ async function _confirmImport(){
   const reviewBtn=(flagged||unmatched)?`<button class="btn alt" style="margin-top:8px" onclick="_goReviewData()">${icSm('alert')} Review ${flagged+unmatched} flagged record${flagged+unmatched===1?'':'s'} ${icSm('arrowr')}</button>`:'';
   if(box){box.style.display='block';box.innerHTML=`<div class="callbox"><b>Imported. ${done.reduce((a,x)=>a+(x.r.created||0),0)} added${done.some(x=>x.r.deleted)?', '+done.reduce((a,x)=>a+(x.r.deleted||0),0)+' removed':''}.</b></div>${lines}${reviewBtn}`;}
   _loadImportStamps(); // refresh the per-source "last imported" lines
+  _loadAllocation(); // the Unallocated / designated cards re-read the people just imported
   toast('Import complete');
 }
 async function _goReviewData(){await go('data');const r=document.getElementById('dfReview');if(r){r.value='1';dataApply();}}

@@ -234,7 +234,7 @@ describe('TicketImportService.importTicketsCsv — null raw with an individual o
     const csv = 'First Name,Last Name,Ticket Number\nAda,Lovelace,TKT-9'; // no Ticket Type column
     await svc.importTicketsCsv(actor('admin'), { csvData: csv });
     const all = await personRepo.findAll();
-    expect(all[0]!.accommodationKind).toBeNull();
+    expect(all[0]!.accommodationKind).toBe('classroom'); // read resolves override ?? raw (B4)
     expect(all[0]!.accommodationKindRaw).toBeNull();
     // The override itself is untouched — this importer never reads or writes it.
     expect(all[0]!.accommodationOverride).toBe('classroom');

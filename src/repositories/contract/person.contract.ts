@@ -176,6 +176,37 @@ export function personRepositoryContract(name: string, make: () => Promise<IPers
       expect(await r.findAll()).toEqual([]);
     });
 
+    it('accommodation override is resolved on read (override ?? kind), raw kept aside, and save never bakes it in (B4)', async () => {
+      const r = await make();
+      await r.save(person({ accommodationKind: 'tent', accommodationOverride: 'classroom' }));
+      const read = (await r.findById('p1'))!;
+      expect(read.accommodationKind).toBe('classroom');
+      expect(read.accommodationKindRaw).toBe('tent');
+      expect((await r.findAll())[0]!.accommodationKind).toBe('classroom');
+      expect((await r.findByChurch('c1'))[0]!.accommodationKind).toBe('classroom');
+      expect((await r.findByZone('Yellow'))[0]!.accommodationKind).toBe('classroom');
+      expect((await r.search('ada'))[0]!.accommodationKind).toBe('classroom');
+      // saving the read-back person keeps the raw kind
+      await r.save(read);
+      expect((await r.findById('p1'))!.accommodationKindRaw).toBe('tent');
+      await r.saveMany([read]);
+      expect((await r.findById('p1'))!.accommodationKindRaw).toBe('tent');
+      // clearing the override reads the raw kind again
+      await r.save({ ...read, accommodationOverride: null });
+      const cleared = (await r.findById('p1'))!;
+      expect(cleared.accommodationKind).toBe('tent');
+    });
+
+    it('a presence transition does not leak the resolved kind into the raw column (B4)', async () => {
+      const r = await make();
+      await r.save(person({ accommodationKind: 'tent', accommodationOverride: 'classroom' }));
+      await r.transition('p1', () => signIn('e1'));
+      await r.transitionMany(['p1'], () => ({ ...signIn('e2') }));
+      const p = (await r.findById('p1'))!;
+      expect(p.accommodationKind).toBe('classroom');
+      expect(p.accommodationKindRaw).toBe('tent');
+    });
+
     it('reads are copies: mutating a result does not change the store', async () => {
       const r = await make();
       await r.save(person());
