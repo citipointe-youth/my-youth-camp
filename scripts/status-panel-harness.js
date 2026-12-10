@@ -6,10 +6,12 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 function extract(decl) {
   const i = SRC.indexOf(decl); if (i < 0) throw new Error('not found: ' + decl);
+  if (decl === 'const IMPORT_LEAD_DAYS') return SRC.slice(i, SRC.indexOf('\n', i));
   let d = 0, st = false;
   for (let j = i; j < SRC.length; j++) { if (SRC[j] === '{') { d++; st = true; } else if (SRC[j] === '}') { d--; if (st && d === 0) return SRC.slice(i, j + 1); } }
   throw new Error('unbalanced: ' + decl);
 }
+const PENDING = [];
 let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
 
 // ---- S11: _csStarted ----
@@ -73,7 +75,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
     return { text: el('digestNotArrived').textContent, shown: el('digestNotArrived').parentNode.style.display === '', regsCalls };
   };
   const st = { checkedInCount: 1, totalCount: 2, roster: [{ church: 'Alpha', checkedIn: true }, { church: 'Alpha', checkedIn: false }] };
-  (async () => {
+  PENDING.push((async () => {
     let r = await run({ day: 1, session: { id: 'X~pm' }, status: st, regsRes: regs });
     ok(r.text === '1 church not arrived yet' && r.shown, 'day 1: segment filled and shown');
     r = await run({ day: 1, session: { id: 'X~pm' }, status: st, regsRes: [{ churchName: 'B' }, { churchName: 'C' }] });
@@ -88,7 +90,177 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
     ok(r.text === '' && !r.shown, 'day 1 with failed /status: hidden');
     r = await run({ day: 1, session: { id: 'X~pm' }, status: { checkedInCount: 0, totalCount: 0, roster: [] }, regsRes: regs });
     ok(r.text === '' && !r.shown, 'day 1 with empty roster: hidden');
-    console.log('status-panel-harness (async): ok');
-  })().catch(e => { console.error(e); process.exit(1); });
+  })());
 }
-console.log('status-panel-harness: ' + pass + ' checks passed');
+
+
+// ---- S16: _statusRows / _statusPill ----
+const _lDate = (at) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Brisbane', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at ? new Date(at) : new Date());
+const _dtFmt = (iso) => 'DT(' + iso + ')';
+const _esc = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function panelCtx(extra) {
+  const c = Object.assign({ localDateISO: _lDate, dtFmt: _dtFmt, esc: _esc, console }, extra || {});
+  vm.createContext(c);
+  ['const IMPORT_LEAD_DAYS', 'function _statusRows', 'function _statusPill', 'function _statusPanelHtml'].forEach(n => vm.runInContext(extract(n), c));
+  return c;
+}
+{
+  const c = panelCtx();
+  const base = { role: 'admin', mode: 'pre-camp', today: '2027-01-10', now: '10:00', s: { startDate: '2027-01-20', endDate: '2027-01-23', formImportedAt: '2027-01-10T00:30:00Z', churchLoginLocked: false, defaultsSavedAt: '2027-01-09T00:00:00Z' }, ready: 'ok', unalloc: 0, review: 0, alerts: { on: 3, total: 3 }, failed15: 0, notArrived: null, usersNewest: '2027-01-01T00:00:00Z' };
+  const rows = (o) => c._statusRows(Object.assign({}, base, o));
+  const row = (o, id) => rows(o).find(r => r.id === id);
+  ok(vm.runInContext('IMPORT_LEAD_DAYS', c) === 90, 'IMPORT_LEAD_DAYS is 90');
+  // imports
+  let r = row({}, 'imp');
+  ok(r.state === 'ok' && r.value.startsWith('Form: DT(') && r.means === "Today's import arrived. Nothing to do.", 'imports ok in window (stamp 10:30 Brisbane today)');
+  r = row({ s: Object.assign({}, base.s, { formImportedAt: '2027-01-08T00:30:00Z' }) }, 'imp');
+  ok(r.state === 'warn' && r.value.startsWith('Late \u00b7 Form: DT(') && r.means === "Today's import has not arrived: the Form stamp is older than today 09:30." && r.todo.startsWith('Do the 3-file hand import: Admin > Data Import, upload the Form, Ticket List and Invoice exports from Elvanto (Form first).'), 'imports late');
+  r = row({ s: Object.assign({}, base.s, { formImportedAt: null }) }, 'imp');
+  ok(r.state === 'warn' && r.value === 'Late \u00b7 Form: never imported', 'imports never');
+  r = row({ today: '2026-09-01', s: Object.assign({}, base.s, { formImportedAt: null }) }, 'imp');
+  ok(r.state === 'ok' && r.means === 'The daily import runs from 90 days before camp to the last camp day.', 'imports outside window (before lead)');
+  r = row({ today: '2027-02-01', s: Object.assign({}, base.s, { formImportedAt: null }) }, 'imp');
+  ok(r.state === 'ok', 'imports outside window (after end)');
+  r = row({ now: '09:29', s: Object.assign({}, base.s, { formImportedAt: '2027-01-08T00:30:00Z' }) }, 'imp');
+  ok(r.state === 'ok', 'imports before 09:30 is not late');
+  r = row({ now: '09:30', s: Object.assign({}, base.s, { formImportedAt: '2027-01-08T00:30:00Z' }) }, 'imp');
+  ok(r.state === 'warn', 'imports exactly 09:30 is late');
+  // 2027-01-09T23:30Z = 2027-01-10 09:30 Brisbane: previous UTC day, today in Brisbane
+  r = row({ s: Object.assign({}, base.s, { formImportedAt: '2027-01-09T23:30:00Z' }) }, 'imp');
+  ok(r.state === 'ok', 'a Form stamp late on the previous UTC day that is today in Brisbane counts as arrived');
+  // app
+  r = row({}, 'app'); ok(r.state === 'ok' && r.value === 'Database OK', 'app ok');
+  r = row({ ready: 'down' }, 'app'); ok(r.state === 'bad' && r.value === 'Database not answering' && r.todo.startsWith('Tell leaders to keep tapping'), 'app down');
+  r = row({ ready: 'n/a' }, 'app'); ok(r.state === 'ok' && r.value === 'Demo (no database)', 'app n/a');
+  r = row({ ready: 'unknown' }, 'app');
+  ok(r.state === 'warn' && r.value === "Can't reach the app" && r.means.startsWith('This phone could not reach the app.') && r.todo.startsWith("Check the phone's signal"), 'app unknown');
+  ok(!JSON.stringify(rows({ ready: 'unknown' })).includes('Database not answering'), 'unknown never says Database not answering');
+  ok(c._statusPill(rows({ ready: 'unknown' })) === 'Check', 'unknown -> pill Check');
+  // alerts
+  r = row({}, 'alr'); ok(r.state === 'ok' && r.value === '3 of 3 church logins', 'alerts all on');
+  r = row({ mode: 'at-camp', alerts: { on: 2, total: 3 } }, 'alr'); ok(r.state === 'warn' && r.value === '2 of 3 church logins', 'alerts one off at-camp warn');
+  r = row({ alerts: { on: 2, total: 3 } }, 'alr'); ok(r.state === 'ok', 'alerts one off pre-camp ok');
+  // unallocated
+  r = row({}, 'una'); ok(r.state === 'ok' && r.value === '0', 'unallocated 0');
+  r = row({ unalloc: 4 }, 'una'); ok(r.state === 'warn' && r.value === '4 people' && r.means === '4 imported people have no church, so no church can check them in.' && r.todo === 'Admin > Data Import > Unallocated people: pick a church for each.', 'unallocated pre-camp warn');
+  r = row({ unalloc: 4, mode: 'at-camp' }, 'una'); ok(r.state === 'bad', 'unallocated at-camp bad');
+  // needs review
+  r = row({ review: 5 }, 'rev'); ok(r.state === 'warn' && r.value === '5 people', 'review pre-camp warn');
+  ok(!row({ mode: 'at-camp', review: 5 }, 'rev'), 'review not shown at camp');
+  // failed sign-ins
+  r = row({ failed15: 2 }, 'sig'); ok(r.state === 'warn' && r.value === '2 logins in the last 15 min', 'failed sign-ins warn');
+  r = row({}, 'sig'); ok(r.state === 'ok' && r.value === '0', 'failed sign-ins 0');
+  // churches not arrived
+  r = row({ mode: 'at-camp', notArrived: 2 }, 'chu'); ok(r.state === 'warn' && r.value === '2', 'churches not arrived warn');
+  ok(!row({ mode: 'at-camp', notArrived: null }, 'chu') && !row({ notArrived: 2 }, 'chu'), 'churches row only at camp with a count');
+  // setup
+  r = row({ s: Object.assign({}, base.s, { endDate: '2027-01-05' }) }, 'set'); ok(r.state === 'warn' && r.value === "Dates are last year's" && r.todo === "Admin > Camp settings: set next camp's dates.", 'setup (a)');
+  r = row({ s: Object.assign({}, base.s, { churchLoginLocked: true }) }, 'set'); ok(r.value === 'Church logins locked' && r.todo === 'Admin > Camp settings: turn off Lock church logins.', 'setup (b)');
+  r = row({ s: Object.assign({}, base.s, { defaultsSavedAt: '2026-12-01T00:00:00Z' }) }, 'set'); ok(r.state === 'warn' && r.value === 'Save defaults' && r.todo === 'Admin > Data Export/Reset > Save defaults.', 'setup (c) older');
+  r = row({ s: Object.assign({}, base.s, { defaultsSavedAt: null }) }, 'set'); ok(r.value === 'Save defaults', 'setup (c) null');
+  r = row({ s: Object.assign({}, base.s, { endDate: '2027-01-05', churchLoginLocked: true }) }, 'set'); ok(r.value === "Dates are last year's", 'setup first match wins');
+  r = row({}, 'set'); ok(r.state === 'ok' && r.value === 'Dates, logins and defaults OK', 'setup ok');
+  r = row({ mode: 'at-camp', s: Object.assign({}, base.s, { endDate: '2027-01-05', churchLoginLocked: true }) }, 'set'); ok(r.state === 'ok', 'setup rules are pre-camp only');
+  // nulls omit rows
+  const bare = c._statusRows({ role: 'admin', mode: 'pre-camp', today: base.today, now: base.now, s: null, ready: 'unknown', unalloc: null, review: null, alerts: null, failed15: null, notArrived: null, usersNewest: null });
+  ok(bare.length === 1 && bare[0].id === 'app', 'null inputs leave rows out; s null leaves only App');
+  ok(!row({ unalloc: null }, 'una') && !row({ review: null }, 'rev') && !row({ alerts: null }, 'alr') && !row({ failed15: null }, 'sig'), 'each null omits its row');
+  // director
+  const dir = rows({ role: 'director', unalloc: 3, s: Object.assign({}, base.s, { formImportedAt: null }) });
+  const dirSet = rows({ role: 'director', s: Object.assign({}, base.s, { endDate: '2027-01-05' }) });
+  ok(!dir.find(x => x.id === 'alr') && !dir.find(x => x.id === 'sig'), 'director: no Alerts/Failed rows');
+  ok(dir.find(x => x.id === 'imp').todo === 'Ask an admin to do the 3-file hand import.', 'director imports todo: ' + dir.find(x => x.id === 'imp').todo);
+  ok(dir.find(x => x.id === 'una').todo === 'Ask an admin to pick a church for each.', 'director unallocated todo');
+  ok(dirSet.find(x => x.id === 'set').todo === "Ask an admin to set next camp's dates.", 'director setup todo');
+  ok(!rows({ role: 'director', defaultsSavedAt: null, s: Object.assign({}, base.s, { defaultsSavedAt: null }) }).find(x => x.id === 'set' && x.value === 'Save defaults'), 'director never gets setup (c)');
+  // pill
+  ok(c._statusPill(rows({})) === 'All good', 'pill all good');
+  ok(c._statusPill(rows({ review: 2 })) === 'Check', 'pill check');
+  ok(c._statusPill(rows({ ready: 'down', review: 2 })) === 'Act now', 'pill worst wins');
+}
+
+// ---- S16: _statusPanelHtml ----
+{
+  const c = panelCtx();
+  const rs = [{ id: 'app', name: 'App healthy', state: 'ok', value: 'Database OK', means: 'M1', todo: '' }, { id: 'una', name: 'Unallocated', state: 'warn', value: '2 people', means: 'M2', todo: 'T2' }];
+  const h = c._statusPanelHtml(rs);
+  ok(h.includes('Camp status') && h.includes('Check'), 'panel header and pill');
+  ok((h.match(/<details/g) || []).length === 2 && (h.match(/<details open/g) || []).length === 1, 'one row each; only the not ok row starts open');
+  ok(h.includes('What it means') && h.includes('What to do') && h.includes('T2'), 'means and todo shown');
+  ok(c._statusPanelHtml([]) === '', 'no rows, no panel');
+}
+
+// ---- S16: _loadStatusPanel ----
+function loaderCtx(o) {
+  const el = { innerHTML: '' };
+  const c = Object.assign({
+    localDateISO: _lDate, dtFmt: _dtFmt, esc: _esc, brisbaneNowTime: () => '10:00', _scoped: p => p, _realCampDayNumber: () => 2,
+    PREVIEW_MODE: false, ACCOUNT_PREVIEW: false, ACTOR: { role: 'admin' }, CAMP_MODE: 'pre-camp',
+    document: { getElementById: id => (id === 'statusPanel' ? el : null) }, console,
+  }, o);
+  vm.createContext(c);
+  ['const IMPORT_LEAD_DAYS', 'function _statusRows', 'function _statusPill', 'function _statusPanelHtml', 'function _pushReached', 'function _readyState', 'function _churchesNotArrived', 'async function _loadStatusPanel'].forEach(n => vm.runInContext(extract(n), c));
+  c.__el = el;
+  return c;
+}
+const SETTINGS_OK = { startDate: '2999-01-20', endDate: '2999-01-23', formImportedAt: null, churchLoginLocked: false, defaultsSavedAt: '2999-01-01T00:00:00Z' };
+const fail = (status) => { const e = new Error('x'); if (status) e.status = status; return e; };
+PENDING.push((async () => {
+  // preview / other role / no slot
+  let c = loaderCtx({ PREVIEW_MODE: true, api: async () => { throw new Error('no reads in a preview'); } });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML === '', 'renders nothing in a preview');
+  c = loaderCtx({ ACCOUNT_PREVIEW: true, api: async () => { throw new Error('no reads'); } });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML === '', 'renders nothing in an account preview');
+  c = loaderCtx({ ACTOR: { role: 'church' }, api: async () => { throw new Error('no reads'); } });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML === '', 'renders nothing for another role');
+  // everything rejects with no status (offline)
+  c = loaderCtx({ api: async () => { throw fail(); } });
+  await c._loadStatusPanel();
+  ok(c.__el.innerHTML.includes("Can't reach the app") && !c.__el.innerHTML.includes('Database not answering') && (c.__el.innerHTML.match(/<details/g) || []).length === 1, 'offline: App row alone, Can\'t reach the app');
+  // /settings alone failing
+  const good = { '/ready': { status: 'ready', db: 'ok' }, '/import/unallocated': [], '/registrants?includeCancelled=1': [], '/accounts/users': [], '/push/devices': { byUser: {} }, '/settings': SETTINGS_OK };
+  const apiOf = (over) => async (p) => { const v = Object.prototype.hasOwnProperty.call(over, p) ? over[p] : good[p]; if (v instanceof Error) throw v; return v; };
+  c = loaderCtx({ api: apiOf({ '/settings': fail() }) });
+  await c._loadStatusPanel(); ok((c.__el.innerHTML.match(/<details/g) || []).length === 1 && c.__el.innerHTML.includes('Database OK'), '/settings failing: App row only');
+  // 503 -> down
+  c = loaderCtx({ api: apiOf({ '/ready': fail(503) }) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Database not answering') && c.__el.innerHTML.includes('Act now'), '/ready 503 -> down');
+  // db n/a
+  c = loaderCtx({ api: apiOf({ '/ready': { status: 'ready', db: 'n/a' } }) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Demo (no database)'), '/ready db n/a');
+  // alerts join
+  const users = [{ id: 'u1', role: 'church', loginHistory: [], failedLoginHistory: [] }, { id: 'u2', role: 'church', loginHistory: [], failedLoginHistory: [] }, { id: 'u3', role: 'director', loginHistory: [], failedLoginHistory: [] }];
+  c = loaderCtx({ CAMP_MODE: 'at-camp', api: apiOf({ '/accounts/users': users, '/push/devices': { byUser: { u1: [{ lastSuccessAt: '2999-01-01T00:00:00Z' }], u2: [{}] } } }) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('1 of 2 church logins'), 'alerts join: 1 of 2 church logins');
+  // failed sign-ins inside / outside 15 min
+  const recent = new Date(Date.now() - 5 * 60000).toISOString(), old = new Date(Date.now() - 60 * 60000).toISOString();
+  const us2 = [{ id: 'u1', role: 'church', failedLoginHistory: [recent] }, { id: 'u2', role: 'church', failedLoginHistory: [old] }, { id: 'u3', role: 'church', failedLoginHistory: [recent, old] }];
+  c = loaderCtx({ api: apiOf({ '/accounts/users': us2 }) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('2 logins in the last 15 min'), 'failed sign-ins: 2 logins inside 15 min, the old one outside');
+  // needs review count excludes cancelled
+  c = loaderCtx({ api: apiOf({ '/registrants?includeCancelled=1': [{ needsReview: true, status: 'registered' }, { needsReview: true, status: 'cancelled' }, { needsReview: false, status: 'registered' }] }) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('1 people'), 'needs review excludes cancelled');
+  // director whose /import/unallocated rejects: no Unallocated row; director makes no /accounts/users read
+  const seen = [];
+  c = loaderCtx({ ACTOR: { role: 'director' }, api: async (p) => { seen.push(p); return apiOf({ '/import/unallocated': fail(403) })(p); } });
+  await c._loadStatusPanel(); ok(!c.__el.innerHTML.includes('Unallocated') && c.__el.innerHTML.includes('Camp status'), 'director with failed unallocated read: no Unallocated row');
+  ok(!seen.includes('/accounts/users') && !seen.includes('/push/devices'), 'director reads no admin-only endpoints');
+  // at camp: no registrants read for needs-review; day 1 not-arrived needs roster
+  const seen2 = [];
+  c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 2, api: async (p) => { seen2.push(p); return apiOf({})(p); } });
+  await c._loadStatusPanel(); ok(!seen2.some(p => p.startsWith('/registrants')) && !c.__el.innerHTML.includes('Needs review'), 'at camp day 2: no registrants read, no review row');
+  const regs = [{ churchName: 'Alpha', kind: 'student', status: 'registered' }, { churchName: 'Beta', kind: 'student', status: 'registered' }];
+  const st = { roster: [{ church: 'Alpha', checkedIn: true }] };
+  c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 1, api: apiOf({ '/checkin/sessions/current': { id: 'X~pm' }, '/checkin/sessions/X~pm/status': st, '/registrants': regs }) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Churches not arrived') && c.__el.innerHTML.includes('>1<'), 'day 1: churches not arrived row');
+  c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 1, api: apiOf({ '/checkin/sessions/current': null, '/registrants': regs }) });
+  await c._loadStatusPanel(); ok(!c.__el.innerHTML.includes('Churches not arrived'), 'day 1 with no open session: row hidden');
+  c = loaderCtx({ CAMP_MODE: 'at-camp', _realCampDayNumber: () => 1, api: apiOf({ '/checkin/sessions/current': { id: 'X~pm' }, '/checkin/sessions/X~pm/status': fail(500), '/registrants': regs }) });
+  await c._loadStatusPanel(); ok(!c.__el.innerHTML.includes('Churches not arrived'), 'day 1 with failed /status: row hidden');
+  // sw.js API_RE
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
+  const re = vm.runInNewContext(sw.match(/const API_RE = (\/.*\/);/)[1]);
+  ok(re.test('/ready') && re.test('/ready?x=1') && re.test('/settings'), 'API_RE matches /ready');
+})());
+
+Promise.all(PENDING).then(() => console.log('status-panel-harness: ' + pass + ' checks passed')).catch(e => { console.error(e); process.exit(1); });
