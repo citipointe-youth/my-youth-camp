@@ -270,5 +270,13 @@ PENDING.push((async () => {
   const re = vm.runInNewContext(sw.match(/const API_RE = (\/.*\/);/)[1]);
   ok(re.test('/ready') && re.test('/ready?x=1') && re.test('/settings'), 'API_RE matches /ready');
 })());
+// ---- S17 camp part: adminSettings copy ----
+{
+  const i = SRC.indexOf('RENDER.adminSettings=async function'), j = SRC.indexOf('\nasync function setPhaseOverride', i);
+  const as = SRC.slice(i, j);
+  ok(as.includes('The daily importer reads these dates too. It runs each morning from ${IMPORT_LEAD_DAYS} days before the start date to the last day.'), 'import-dates hint interpolates IMPORT_LEAD_DAYS');
+  ok(as.includes('<label>End date</label>') && as.indexOf('The daily importer reads') > as.indexOf('<label>End date</label>'), 'hint sits after the End date row');
+  ok(as.includes('up to 48 hours') && !as.includes('up to 24 hours'), 'lock help says 48 hours');
+}
 
 Promise.all(PENDING).then(() => console.log('status-panel-harness: ' + pass + ' checks passed')).catch(e => { console.error(e); process.exit(1); });

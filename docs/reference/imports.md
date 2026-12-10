@@ -33,6 +33,8 @@ Round folder `src/camp-arch-2026-11-07` (`ITEMS.md`, `RULINGS.md`, `build/*.md`)
 - **Multi-row invoices merge onto this run's result** (A-7): the single-match path reads `touched.get(id)` first, so a later row with a blank total or code keeps the earlier row's values.
 - **Two new warning codes**, `absent-kept-needs-review` and `ticket-possible-match`, in `import-warning.ts` and the SPA mirror (add, never rename). The 11.1 console `WARNING_CODES` table does not have them yet and shows a fallback label; that follow-up is in `docs/PLANNED-IMPROVEMENTS.md`.
 
+- **The 11.1 console reads its dates from the app** (handover round, H-?3, S17). The console no longer keeps camp start/end dates: each camp run logs in with the camp login and reads `GET /settings` (`startDate`, `endDate`, `year`), and saves the last read in its own state as the only fallback. The daily import window is `startDate - IMPORT_LEAD_DAYS` to `endDate` (`IMPORT_LEAD_DAYS` = 90 in `public/index.html`, equal to the console's `CAMP_IMPORT_LEAD_DAYS`; keep it under about 120 because the console reads Elvanto's "Upcoming (4 Months)" events view). The Windows task now runs daily all year and the code gate is the window; a rejected camp login always fails loudly. Naming convention (spec section 4 decision 14, `docs/superpowers/specs/2026-12-10-handover-build.md`): form `YOUTH CAMP {year} |`, event `YOUTH CAMP {year} -`, matched case-insensitively as a substring with `{year}` filled from the app; any side form or event puts the camp name after its own words. The app API is unchanged.
+
 ## Import warnings are grouped and VISIBLE — `code` is an out-of-repo contract — `camp-v108` — 2026-09-04
 
 Backend + SPA. **No schema or migration change** — next migration is still `0023`.

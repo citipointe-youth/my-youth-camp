@@ -9337,6 +9337,7 @@ RENDER.adminSettings=async function(){
           <div><label>Start date</label><input class="fld" id="stStart" type="date" value="${esc(s.startDate||'')}" onchange="onStartDateChange()"></div>
           <div><label>End date</label><input class="fld" id="stEnd" type="date" value="${esc(s.endDate||'')}" onchange="renderCheckinDaysPreview()"></div>
         </div>
+        <p class="note-hint" style="text-align:left">The daily importer reads these dates too. It runs each morning from ${IMPORT_LEAD_DAYS} days before the start date to the last day.</p>
         <label>Camp check-in days (auto-generated)</label>
         <div id="stDaysPreview" class="sub" style="background:var(--surface-2);border-radius:10px;padding:9px 11px;font-size:.8rem;color:var(--accent-press)"></div>
         <p class="note-hint">Check-in days are generated from the dates, one morning and one afternoon session each, and moving the dates carries your schedule and devotionals with them.</p>
@@ -9386,11 +9387,11 @@ RENDER.adminSettings=async function(){
     <details class="setg"><summary>${icSm('key')} Account access ${tick(true)}</summary>
       <div class="card">
         <div class="tglrow">
-          <div><div class="tgl-l">Lock church logins ${helpTip('Stops church logins signing in, though people already signed in stay in for up to 24 hours.')}</div><div class="sub">Turn on after camp to close church access.</div></div>
+          <div><div class="tgl-l">Lock church logins ${helpTip('Stops church logins signing in, though people already signed in stay in for up to 48 hours.')}</div><div class="sub">Turn on after camp to close church access.</div></div>
           <label class="tgl"><input type="checkbox" id="stChurchLock" ${s.churchLoginLocked?'checked':''}><span class="track"></span></label>
         </div>
         <div class="tglrow">
-          <div><div class="tgl-l">Lock zone leader logins ${helpTip('Stops zone leader logins signing in, though people already signed in stay in for up to 24 hours.')}</div><div class="sub">Manual only. Toggle on or off whenever you need.</div></div>
+          <div><div class="tgl-l">Lock zone leader logins ${helpTip('Stops zone leader logins signing in, though people already signed in stay in for up to 48 hours.')}</div><div class="sub">Manual only. Toggle on or off whenever you need.</div></div>
           <label class="tgl"><input type="checkbox" id="stZoneLock" ${s.zoneLeaderLoginLocked?'checked':''}><span class="track"></span></label>
         </div>
       </div>
