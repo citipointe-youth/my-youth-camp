@@ -191,15 +191,19 @@ function panelCtx(extra) {
 }
 
 // ---- S16: _loadStatusPanel ----
+// Response-like stub in the real /ready shapes (express-adapter.ts): 200 {status:'ready',db:'ok'|'n/a'}, 503 {status:'degraded',db:'error'}.
+const resp = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
 function loaderCtx(o) {
   const el = { innerHTML: '' };
   const c = Object.assign({
     localDateISO: _lDate, dtFmt: _dtFmt, esc: _esc, brisbaneNowTime: () => '10:00', _scoped: p => p, _realCampDayNumber: () => 2,
     PREVIEW_MODE: false, ACCOUNT_PREVIEW: false, ACTOR: { role: 'admin' }, CAMP_MODE: 'pre-camp',
     document: { getElementById: id => (id === 'statusPanel' ? el : null) }, console,
+    AbortController, setTimeout, clearTimeout,
+    fetch: async () => resp(200, { status: 'ready', db: 'ok' }),
   }, o);
   vm.createContext(c);
-  ['const IMPORT_LEAD_DAYS', 'function _statusRows', 'function _statusPill', 'function _statusPanelHtml', 'function _pushReached', 'function _readyState', 'function _churchesNotArrived', 'async function _loadStatusPanel'].forEach(n => vm.runInContext(extract(n), c));
+  ['const IMPORT_LEAD_DAYS', 'function _statusRows', 'function _statusPill', 'function _statusPanelHtml', 'function _pushReached', 'function _readyState', 'function _churchesNotArrived', 'async function _readyProbe', 'async function _loadStatusPanel'].forEach(n => vm.runInContext(extract(n), c));
   c.__el = el;
   return c;
 }
@@ -214,19 +218,23 @@ PENDING.push((async () => {
   c = loaderCtx({ ACTOR: { role: 'church' }, api: async () => { throw new Error('no reads'); } });
   await c._loadStatusPanel(); ok(c.__el.innerHTML === '', 'renders nothing for another role');
   // everything rejects with no status (offline)
-  c = loaderCtx({ api: async () => { throw fail(); } });
+  c = loaderCtx({ fetch: async () => { throw new TypeError('Failed to fetch'); }, api: async () => { throw fail(); } });
   await c._loadStatusPanel();
   ok(c.__el.innerHTML.includes("Can't reach the app") && !c.__el.innerHTML.includes('Database not answering') && (c.__el.innerHTML.match(/<details/g) || []).length === 1, 'offline: App row alone, Can\'t reach the app');
   // /settings alone failing
-  const good = { '/ready': { status: 'ready', db: 'ok' }, '/import/unallocated': [], '/registrants?includeCancelled=1': [], '/accounts/users': [], '/push/devices': { byUser: {} }, '/settings': SETTINGS_OK };
+  const good = { '/import/unallocated': [], '/registrants?includeCancelled=1': [], '/accounts/users': [], '/push/devices': { byUser: {} }, '/settings': SETTINGS_OK };
   const apiOf = (over) => async (p) => { const v = Object.prototype.hasOwnProperty.call(over, p) ? over[p] : good[p]; if (v instanceof Error) throw v; return v; };
-  c = loaderCtx({ api: apiOf({ '/settings': fail() }) });
+  c = loaderCtx({ api: apiOf({ '/settings': fail() }) }); // fetch stub: 200 ok
   await c._loadStatusPanel(); ok((c.__el.innerHTML.match(/<details/g) || []).length === 1 && c.__el.innerHTML.includes('Database OK'), '/settings failing: App row only');
   // 503 -> down
-  c = loaderCtx({ api: apiOf({ '/ready': fail(503) }) });
-  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Database not answering') && c.__el.innerHTML.includes('Act now'), '/ready 503 -> down');
+  c = loaderCtx({ fetch: async () => resp(503, { status: 'degraded', db: 'error' }), api: apiOf({}) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Database not answering') && c.__el.innerHTML.includes('Act now'), '/ready 503 {degraded,error} -> down');
+  c = loaderCtx({ fetch: async () => resp(200, { status: 'degraded', db: 'error' }), api: apiOf({}) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Database not answering'), '/ready body db:error -> down');
+  c = loaderCtx({ fetch: async () => resp(404, null), api: apiOf({}) });
+  await c._loadStatusPanel(); ok(c.__el.innerHTML.includes("Can't reach the app"), '/ready 404 (non-5xx failure) -> unknown');
   // db n/a
-  c = loaderCtx({ api: apiOf({ '/ready': { status: 'ready', db: 'n/a' } }) });
+  c = loaderCtx({ fetch: async () => resp(200, { status: 'ready', db: 'n/a' }), api: apiOf({}) });
   await c._loadStatusPanel(); ok(c.__el.innerHTML.includes('Demo (no database)'), '/ready db n/a');
   // alerts join
   const users = [{ id: 'u1', role: 'church', loginHistory: [], failedLoginHistory: [] }, { id: 'u2', role: 'church', loginHistory: [], failedLoginHistory: [] }, { id: 'u3', role: 'director', loginHistory: [], failedLoginHistory: [] }];

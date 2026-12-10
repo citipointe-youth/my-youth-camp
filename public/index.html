@@ -8378,6 +8378,19 @@ function _statusPanelHtml(rows){
     <div style="padding:0 12px 10px 30px;font-size:var(--t-xs)"><div class="lbl" style="margin:2px 0 2px">What it means</div>${esc(r.means)}${r.todo?`<div class="lbl" style="margin:8px 0 2px">What to do</div>${esc(r.todo)}`:''}</div></details>`;
   return `<div class="card" style="padding:0;overflow:hidden;margin:10px 0 0"><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><b>Camp status</b><span class="pill ${pc}">${pill}</span></div>${rows.map(row).join('')}</div>`;
 }
+// /ready is read with a plain fetch, not api(): its 503 body ({status:'degraded',db:'error'}) is not an app error shape,
+// so api() would throw it without a .status and a real database outage would read as "can't reach the app".
+async function _readyProbe(){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+  try{
+    const r=await fetch('/ready',{cache:'no-store',signal:ctrl.signal});
+    if(r.status>=500)return 'down';
+    if(!r.ok)return 'unknown';
+    const j=await r.json().catch(()=>null);
+    return j&&j.db==='n/a'?'n/a':j&&j.db==='error'?'down':'ok';
+  }catch(e){return 'unknown';}
+  finally{clearTimeout(timer);}
+}
 // Gathers in parallel; each failed read becomes null so only the rows it has are drawn. A phone with no signal is
 // 'unknown' (never "Database not answering"): 'down' only when the server answered with a 5xx.
 async function _loadStatusPanel(){
@@ -8387,7 +8400,7 @@ async function _loadStatusPanel(){
   const nul=p=>p.catch(()=>null);
   const [s,ready,un,regs,users,dev,notArrived]=await Promise.all([
     nul(api('/settings')),
-    api('/ready',{noCache:true}).then(r=>r&&r.db==='n/a'?'n/a':'ok',e=>e&&e.status>=500?'down':'unknown'),
+    _readyProbe(),
     nul(api('/import/unallocated')),
     pre?nul(api(_scoped('/registrants?includeCancelled=1'))):null,
     admin?nul(api('/accounts/users')):null,
