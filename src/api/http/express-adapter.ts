@@ -164,7 +164,11 @@ export function createApp(routes: (Route | BufferRoute)[], authService: AuthServ
           if (loginLimiter.isLimited(key)) {
             const retryAfter = loginLimiter.retryAfterSeconds(key);
             res.setHeader('Retry-After', String(retryAfter));
-            res.status(429).json({ code: 'RATE_LIMITED', message: 'Too many login attempts. Try again later.' });
+            const mins = Math.max(1, Math.ceil(retryAfter / 60));
+            res.status(429).json({
+              code: 'RATE_LIMITED',
+              message: `Too many sign-in attempts. Try again in ${mins} min. A new password won't unlock it sooner.`,
+            });
             return;
           }
         }
