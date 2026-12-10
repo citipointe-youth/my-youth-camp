@@ -4,6 +4,12 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Handover round, December 2026: arrived people count, memory override resolves — `camp-v163`
+
+- **Rooms count arrived people (S2).** `RENDER.accom` reads `/campers` as well as `/registrants?includeCancelled=1` and merges them with the pure `_withCampers(regs, campers)` (dedupe by id, the registrant copy wins); the result is `window._accomRegs`. `/registrants` no longer holds a student once they arrive, so before this a room that held 8 read 4/8 at camp, and Remove/Add at camp wrote from the short list. A cancelled person still does not count (`/campers` never returns them). A failed `/campers` read keeps the screen up on the registrant list.
+- **Admin > Accommodation setup and the cancel card** use the same merge in `_loadAllocation`: `regsAll` (the cancel-a-registration search) includes arrived people, `regs` (unallocated, designated, church-override cards) does not. A failed `/campers` read adds an `Arrived people:` line to `_allocErrs`.
+- **In-memory override now resolves on read (S4).** `InMemoryPersonRepository._view` returns `accommodationKind = accommodationOverride` and `accommodationKindRaw = the stored kind` whenever an override is set, as the Supabase read does (`supabase.people.ts`). With no override the object is returned unchanged. `save` keeps the raw kind in the stored copy. Known limit: the return value of `transition` / `transitionMany` still shows the stored (unresolved) kind, because presence code must not be touched. Prod was already correct (43 overrides read back as the kind); this only fixes the demo and tests.
+
 ## Accommodation rooms grouped + shaded by building — `camp-v126` — 2026-09-24 (3rd)
 
 > **Follow-up `camp-v127`:** the logic is now shared top-level helpers — `_roomBuilding(name)`,

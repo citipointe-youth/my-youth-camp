@@ -4,6 +4,14 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Handover round, December 2026: arrived students, arrival day, Check-in status — `camp-v163`
+
+- **Cancel an arrived student (S1).** `_loadAllocation` merges `/campers` into the cancel card's search (`_withCampers`), so an arrived student can be found and cancelled from Admin > Data Import > "Registration cancels / refunds". The server already accepted it (`PATCH /registrants/:id {status:'cancelled'}` signs them out first). The card reads "Registered" for an arrived student. **Undo cancel returns them to `registered` with `atCamp:false`**, so they must be signed in to camp again (a fresh sign-in); nothing restores the old on-site state.
+- **"N churches not arrived yet" (S15, H-?9).** On the director/admin Home digest, camp day 1 only (`CAMP_MODE==='at-camp'&&_realCampDayNumber()===1`), a fifth segment `#digestNotArrived` shows `N church(es) not arrived yet`; tap goes to Check-in, where the Not on site fold lists the people. `_churchesNotArrived(roster, regs)` counts churches with a live registrant and nobody on the roster; unallocated people and leaders are ignored. The segment is hidden when the count is 0, on any other day, when the `/registrants` read fails, or when the status roster is empty or unread (an empty roster would count every church). Read-only; the tap and the queue are untouched.
+- **Check-in status PNG ignores an unopened session (S11, B11).** `_csStarted(s, today, now)` keeps only sessions that have started (earlier days, or today past the AM start `checkinWindowAmStart` or the PM start `checkinWindowPmStart`, default 12:00). A session that has not opened is no longer counted as missed. If nothing on the chosen day has started the toast reads "No check-in session has started on that day yet". It does not call the roster clock functions.
+- **Camp-mode confirm sheet (S14, K8).** Switching to At-Camp now also says "It also deletes all first-aid and prayer records logged before camp." (`switchMode`; the deletion is `setMode`, unchanged).
+- **Expired blue card (S12, B12).** `_blueCardState` returns `'expired'` when the expiry is before today, `'expiring'` when it is before camp ends, else `'ok'`. Both pill sites read "Expired" (class `warn`). Every other caller tests `!=='ok'`, so an expired card still counts as missing.
+
 ## Camp round, December 2026: current behaviour of the at-camp screens
 
 - **Check-in list:** `_ciPaint` draws the list from `_lastRoster` and the queue. A tapped row holds green, then folds out (`_ciFold`); with reduced motion, or a list over 200 rows, the row is removed at once. Row state comes from the queue (`_optimisticState`) so a tap shows before the server answers. Status words (`stHtml`: Sending / Waiting / Not sent) sit on the row and in the offline line. The tap path never disables the button (`busy()` is not used there).

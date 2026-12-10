@@ -621,6 +621,28 @@ tolerate absence via `?? false`.
 
 > **Stale names (checked 2026-12-07 against `public/index.html`).** These appear in older rows below but are no longer in the code: `renderSearchFirstAid`, `runFaSearch`, `openStudentInfo`, `openPrayerInfo`, `_loadPrayerNotes`, `_faScreen`, `_currentStudent`, `faRevealLeader`, `_paintPerson`, `_parentPhoneCell`, `_pendingImportCsv`, `setImportSource`/`IMPORT_SOURCES`, `_retryFailedCheckins`, `_laOnlyMissing`/`_paOnlyMissing`, `_faSignedInFilter`, `heroMark`, `editUsername`, `adminClear`, `notSignedInSection`, `switchDay`. Care-role search and the student card now live in `runSearch`, `faResultRow`, `_paintCareStudents` and `openPerson` (the person screen); the first-aid and prayer log forms are `openFirstAidLog` and `openPrayerLog`. Treat the old rows as history: grep the live name before trusting one. Also gone from the code: `maskParentForFirstAid`, `listMedicalWatch`, `invalidateDashboardCache`, `mergeOwnedFields`, `atCampNow`, `incidentsLinkHtml`, `labelForAmount`, `applyDiscountOverrides` (backend/SPA helpers renamed or inlined; grep before relying on them).
 
+### 2026-12-10 — handover round (`camp-v163`): new behaviours likely to be reported
+
+| Symptom | Go to |
+|---|---|
+| **Admin > Camp status shows only "Can't reach the app"** | `_loadStatusPanel`: `/settings` failed (phone offline, or the app is down), so only the App row renders. Offline is amber "Check", not "Database not answering". If the page loads at all, the app is up: see "At camp: the app is down" in `docs/reference/infrastructure-and-safety.md`. |
+| **App row says "Database not answering"** | `_readyProbe` got a 503 or `db:'error'` from `/ready` (plain `fetch`, not `api()`). `/health` stays green in this case. Run-sheet "camp is broken" box. |
+| **Imports row amber** | `_statusRows` `imp`: in the window `[startDate - IMPORT_LEAD_DAYS, endDate]`, after 09:30 Brisbane, Form stamp older than today. Do the 3-file hand import. Check the console's camp credential and its FAILED emails. |
+| **Imports row never goes amber / console imports outside the expected days** | `IMPORT_LEAD_DAYS` (index.html) and `CAMP_IMPORT_LEAD_DAYS` (console `src/state.js`) must both be 90; and the console needs one press of "Update the camp schedule" after its release. |
+| **Cannot cancel an arrived student** | The cancel card search is `_allocState.regsAll`, built by `_withCampers` in `_loadAllocation` (`/campers` + `/registrants`). Check for an `Arrived people:` line in `_allocErrs`. |
+| **Undone cancel, but the student is not on site** | By design: Undo cancel returns them to `registered`, `atCamp:false`. Sign them in again. |
+| **Room reads 4/8 at camp when it holds 8** | `RENDER.accom` must merge `/campers` (`_withCampers` into `window._accomRegs`). Older builds read only `/registrants`. |
+| **Individual accommodation override has no effect on the demo** | In-memory repo `_view` resolves `accommodationOverride` on read (S4). `transition` return values still show the raw kind. |
+| **Sign-in screen says "Try again in N min"** | `express-adapter.ts` 429 body from `retryAfter`. A new password does not clear it; wait or switch network. |
+| **Roll-over refused: "Camp is running. The roll-over is locked until after the last camp day."** | `newYear` `isCampDay` guard (Brisbane date, any mode), before `assertExported`. Dates must end before today. |
+| **Roll-over refused: "...newer than the last audit export..."** | `doNewYear` shows the stale copy; download the audit workbook again (Step 1) and retry. |
+| **Home says "Last camp ended ... Set next camp's dates"** | `_modeReminderHtml` first branch: pre-camp and `endDate` is past. Set new dates in Camp settings. |
+| **Church logins still locked after roll-over** | Should not happen: `newYear` sets both lock flags false. Check the patch in `admin.service.ts`. |
+| **Blue card pill says "Expired"** | `_blueCardState` returns `'expired'` when expiry is before today; still counts as missing. |
+| **"N churches not arrived yet" missing or wrong** | `_churchesNotArrived` in `_renderDirectorDigest`: camp day 1 only, hidden when the roster or `/registrants` read failed or is empty. |
+| **Check-in status PNG counts a session that has not opened** | `_csStarted` in `_csGather` (AM start `checkinWindowAmStart`, PM start `checkinWindowPmStart`). |
+| **Data Import screen or "Last exported" stale after an import or export** | `_invalidate`'s `/import` branch must clear `/settings`; `downloadAuditExport` clears it after a successful download. |
+
 ### 2026-12-07 — camp round (`camp-v160`): new behaviours likely to be reported
 
 | Symptom | Go to |
