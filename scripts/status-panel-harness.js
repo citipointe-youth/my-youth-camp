@@ -38,6 +38,9 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   ok(sheet.includes("You can't switch back until camp ends. It also deletes all first-aid and prayer records logged before camp."), 'exact copy');
   ctx.CAMP_MODE = 'at-camp'; ctx.switchMode();
   ok(!sheet.includes('deletes all first-aid and prayer records'), 'back sheet does not');
+  ok(/class="btn"/.test(sheet) && !/btn red/.test(sheet), 'back sheet button stays purple');
+  ctx.CAMP_MODE = 'pre-camp'; ctx.switchMode();
+  ok(/class="btn red" onclick="_switchModeConfirmed/.test(sheet), 'at-camp sheet button is red (destructive)');
 }
 // ---- S15: churches not arrived ----
 {
@@ -55,9 +58,10 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   const digest = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const card = extract('function _digestCardHtml');
   ok(card.includes('id="digestNotArrived"') && card.includes("gotoTab('checkin')") && !card.includes('display:none'), 'card has one node for the segment and taps Check-in');
+  ok(/id="digestNotArrived" hidden/.test(card), 'segment starts hidden: no empty flex gap when the count is null or 0');
   // _renderDirectorDigest with stubs
   const run = async ({ day, session, status, regsRes, days = ['D1', 'D2'] }) => {
-    const els = {}; const el = id => els[id] || (els[id] = { textContent: '' });
+    const els = {}; const el = id => els[id] || (els[id] = { textContent: '', hidden: true });
     let regsCalls = 0;
     const c = {
       ACTOR: { role: 'admin' }, CAMP_MODE: 'at-camp', SETTINGS: { checkInDays: days }, _realCampDayNumber: () => day, localDateISO: () => 'D', _faIsAmend: () => false, _scoped: p => p,
@@ -72,7 +76,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
     };
     vm.createContext(c); vm.runInContext(extract('async function _day1NotArrived'), c); vm.runInContext(extract('async function _renderDirectorDigest'), c);
     await c._renderDirectorDigest();
-    return { text: el('digestNotArrived').textContent, shown: !!el('digestNotArrived').textContent, regsCalls };
+    return { text: el('digestNotArrived').textContent, shown: !el('digestNotArrived').hidden, regsCalls };
   };
   const st = { checkedInCount: 1, totalCount: 2, roster: [{ church: 'Alpha', checkedIn: true }, { church: 'Alpha', checkedIn: false }] };
   PENDING.push((async () => {

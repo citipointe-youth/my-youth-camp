@@ -14,7 +14,7 @@ const line = (decl) => { const i = SRC.indexOf(decl); if (i < 0) throw new Error
 const ctx = { String, Number, Math, Set, Date, localDateISO: () => '2027-01-15', /* fixed day, never the real clock */ SETTINGS: { endDate: '2027-07-04' }, ACTOR: { role: 'church' }, CAMP_MODE: 'pre-camp', go() {}, icSm: () => '' };
 vm.createContext(ctx);
 vm.runInContext([line('const esc='), line('const jsq='), line('const _dmy='), line('const _NEED='), line('const _NEED_RANK='), 'let _pendingNeed=null;',
-  ...['_paymentMissing', '_blueCardState', '_missingItems', '_needItems', '_needsCounts', '_stillNeededHtml', '_contactsLine', 'stillNeededGo', 'buildPeopleSnap']
+  ...['_personSlotBlueCard', '_paymentMissing', '_blueCardState', '_missingItems', '_needItems', '_needsCounts', '_stillNeededHtml', '_contactsLine', 'stillNeededGo', 'buildPeopleSnap']
     .map((f) => extract('function ' + f + '(')), extract('async function blueCardUndo(')].join('\n'), ctx);
 
 // Blue card state: expiry before camp end counts as needing one.
@@ -29,6 +29,9 @@ assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-01-15' })), 'exp
 assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-03-03' })), 'expiring', 'mid-camp-window: expiring');
 assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2029-04-30', blueCardCollected: false })), 'none');
 assert.deepStrictEqual(Array.from(ctx._missingItems(L({ blueCardExpiry: '2026-12-01' }))), ['Blue card'], 'expired still counts as missing');
+// S12: the person-screen date next to the pill reads "expired", never "expires", for a past date.
+assert.strictEqual(ctx._personSlotBlueCard(L({ blueCardExpiry: '2027-01-14' })), 'expired 14 Jan 2027', 'past date reads expired');
+assert.strictEqual(ctx._personSlotBlueCard(L({ blueCardExpiry: '2027-03-03' })), 'expires 3 Mar 2027', 'future date still reads expires');
 // Both pill sites render the text Expired for 'expired' (render functions are DOM-bound: source-text check).
 assert.ok(SRC.includes(`st==='expired'?'<span class="pill warn">Expired</span>'`), 'person screen pill');
 assert.ok(SRC.includes(`bc==='expired')tags.push('<span class="pill warn">Expired</span>')`), 'person row pill');

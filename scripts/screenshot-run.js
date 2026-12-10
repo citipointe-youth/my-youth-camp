@@ -1,6 +1,6 @@
 // LS.1: screenshot run. Memory-mode instances of THIS worktree only (4293 Hub pre-camp, 4294 Portal camp mode).
 // node scripts/screenshot-run.js [outDir] [--only=role[,role]:width]   (default outDir C:/Users/ThomasPC/wt/camp-run/shots/)
-// node scripts/screenshot-run.js <outDir> --scenes[=390,820,1366]   handover gate scenes (status panel states, roll-over, Home line, cancel card, Accommodation, Expired pill, settings hint, mode sheet); fresh servers per width.
+// node scripts/screenshot-run.js <outDir> --scenes[=390,820,1366]   handover gate scenes (status panel states, roll-over, Home line, cancel card, Accommodation, Expired pill, settings hint, mode sheet, digest not-arrived segment); fresh servers per width.
 // Files: <role>-<hub|portal>-<screen>-<width>.png, plus index.json. Servers are stopped by PID at the end / on error.
 process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH || 'C:/Users/ThomasPC/AppData/Local/ms-playwright';
 const { chromium } = require('C:/dev/e2e-console/node_modules/playwright');
@@ -234,6 +234,12 @@ async function runScenes(browser, w) {
   await sc('status-real-camp', async () => snap(page, 'portal', 'status-real-camp', 'Admin at camp, real panel'));
   const CAMP = [['alerts-off-camp', { alerts: { on: 1, total: 3 } }], ['unalloc-camp', { unalloc: 5 }], ['churches-not-arrived', { notArrived: 2 }], ['camp-all-good', { notArrived: 0 }]];
   for (const [n, p] of CAMP) await sc('status-' + n, async () => { await injectPanel(page, 'at-camp', p); await snap(page, 'portal', 'status-' + n, 'injected inputs: ' + JSON.stringify(p)); });
+  await sc('digest-churches-not-arrived', async () => { // real Home + real _renderDirectorDigest; only the session endpoints are stubbed (the current session depends on the clock). Day 1, /registrants real.
+    await page.evaluate(() => { const real = window.api; window._realApi = real; window.api = (p, ...r) => p === '/checkin/sessions/current' ? Promise.resolve({ id: 'gate~pm' }) : /^\/checkin\/sessions\/.*\/status/.test(p) ? Promise.resolve({ checkedInCount: 1, totalCount: 2, roster: [{ church: 'Gate A', checkedIn: true }, { church: 'Gate A', checkedIn: false }] }) : real(p, ...r); go('home'); });
+    await page.waitForFunction(() => { const e = document.getElementById('digestNotArrived'); return e && !e.hidden && e.textContent; }, null, { timeout: 8000 });
+    await snap(page, 'portal', 'digest-churches-not-arrived', 'Admin Home at camp day 1, director digest with the not-arrived segment (session endpoints stubbed)');
+    await page.evaluate(() => { window.api = window._realApi; });
+  });
   await sc('cancel-card-arrived', async () => {
     const campers = await B('/campers', 'GET', null, tb); const arr = (Array.isArray(campers) ? campers : campers.items || [])[0];
     await page.evaluate(() => go('import')); await page.waitForSelector('#allocWrap', { timeout: 8000 }); await page.waitForTimeout(1500);

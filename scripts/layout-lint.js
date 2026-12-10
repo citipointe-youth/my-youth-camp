@@ -92,9 +92,18 @@ function layoutLint() {
   // (c) gap of 24 px or more between stacked siblings inside a card
   for (const box of all) {
     if (!box.closest('.card, .fa-alert') || pinned(box)) continue;
-    const kids = [...box.children].filter((c) => vis(c) && c.getBoundingClientRect().height > 0 && getComputedStyle(c).position !== 'absolute');
+    // a closed <details> is one block as tall as its summary (vis() skips it, so it used to vanish and the rows above it read as a gap)
+    const closed = (c) => c.matches('details:not([open])') && c.querySelector(':scope > summary');
+    const rect = (c) => (closed(c) || c).getBoundingClientRect();
+    const kids = [...box.children].filter((c) => (vis(c) || (closed(c) && vis(closed(c)))) && rect(c).height > 0 && getComputedStyle(c).position !== 'absolute');
     for (let i = 1; i < kids.length; i++) {
-      const a = kids[i - 1].getBoundingClientRect(), b = kids[i].getBoundingClientRect();
+      let a = rect(kids[i - 1]); const b = rect(kids[i]);
+      // loose text between the two siblings is content too: measure from the bottom of its last line
+      for (let n = kids[i].previousSibling; n && n !== kids[i - 1]; n = n.previousSibling) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n); const t = rg.getBoundingClientRect();
+        if (t.height > 0) { a = { top: a.top, bottom: Math.max(a.bottom, t.bottom) }; break; }
+      }
       if (b.top >= a.bottom - 1 && b.top - a.bottom >= 24) add('gap', kids[i], b.top - a.bottom);
     }
   }
