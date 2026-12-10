@@ -10223,8 +10223,8 @@ async function exportRegistrationPngs(){
    Rows are grouped by CHURCH, with the b-/g- logins summed (owner's choice) — that is who
    gets chased, and a church appears once. */
 /* A session counts only once it has opened (AM at its window start, PM at the PM start, both from
-   Settings): a day's PM that has not opened yet must not read as "everyone missed". Read-only; does not
-   touch _sessionNow / _windowClosed / _rosterClock. */
+   Settings): a day's PM that has not opened yet must not read as "everyone missed". Read-only report
+   helper; it does not touch the check-in clock or the tap. */
 function _csStarted(s,today,now){if(s.day!==today)return s.day<today;return now>=(s.id.endsWith('~am')?((SETTINGS||{}).checkinWindowAmStart||'06:00'):((SETTINGS||{}).checkinWindowPmStart||'12:00'));}
 async function _csGather(say){
   const day=sel('csDay');
