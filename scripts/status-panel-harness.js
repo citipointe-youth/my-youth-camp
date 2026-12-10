@@ -37,4 +37,58 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   ctx.CAMP_MODE = 'at-camp'; ctx.switchMode();
   ok(!sheet.includes('deletes all first-aid and prayer records'), 'back sheet does not');
 }
+// ---- S15: churches not arrived ----
+{
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(extract('function _churchesNotArrived'), ctx);
+  const regs = [
+    { churchName: 'Alpha', kind: 'student', status: 'registered' },
+    { churchName: 'Beta', kind: 'student', status: 'registered' },
+    { churchName: 'Gamma', kind: 'student', status: 'cancelled' },
+    { churchName: 'Delta', kind: 'leader', status: 'registered' },
+    { churchName: '', kind: 'student', status: 'registered' },
+    { kind: 'student', status: 'registered' },
+  ];
+  ok(ctx._churchesNotArrived([{ church: 'Alpha' }], regs) === 1, '3 churches, 1 on roster, 1 only cancelled -> 1 (Beta); leaders and unallocated ignored');
+  ok(ctx._churchesNotArrived([], regs) === 2, 'empty roster counts Alpha + Beta');
+  const digest = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const card = extract('function _digestCardHtml');
+  ok(card.includes('id="digestNotArrived"') && card.includes("gotoTab('checkin')"), 'card has the segment and taps Check-in');
+  // _renderDirectorDigest with stubs
+  const run = async ({ day, session, status, regsRes }) => {
+    const els = {}; const el = id => els[id] || (els[id] = { textContent: '', parentNode: { style: { display: 'none' } } });
+    let regsCalls = 0;
+    const c = {
+      ACTOR: { role: 'admin' }, CAMP_MODE: 'at-camp', _realCampDayNumber: () => day, localDateISO: () => 'D', _faIsAmend: () => false, _scoped: p => p,
+      document: { getElementById: el },
+      api: async p => {
+        if (p === '/checkin/sessions/current') return session;
+        if (p.startsWith('/checkin/sessions/') && p.endsWith('/status')) { if (status instanceof Error) throw status; return status; }
+        if (p === '/registrants') { regsCalls++; if (regsRes instanceof Error) throw regsRes; return regsRes; }
+        return [];
+      },
+      _churchesNotArrived: ctx._churchesNotArrived,
+    };
+    vm.createContext(c); vm.runInContext(extract('async function _renderDirectorDigest'), c);
+    await c._renderDirectorDigest();
+    return { text: el('digestNotArrived').textContent, shown: el('digestNotArrived').parentNode.style.display === '', regsCalls };
+  };
+  const st = { checkedInCount: 1, totalCount: 2, roster: [{ church: 'Alpha', checkedIn: true }, { church: 'Alpha', checkedIn: false }] };
+  (async () => {
+    let r = await run({ day: 1, session: { id: 'X~pm' }, status: st, regsRes: regs });
+    ok(r.text === '1 church not arrived yet' && r.shown, 'day 1: segment filled and shown');
+    r = await run({ day: 1, session: { id: 'X~pm' }, status: st, regsRes: [{ churchName: 'B' }, { churchName: 'C' }] });
+    ok(r.text === '2 churches not arrived yet', 'plural');
+    r = await run({ day: 2, session: { id: 'X~pm' }, status: st, regsRes: regs });
+    ok(r.text === '' && !r.shown && r.regsCalls === 0, 'day 2: not filled, no extra read');
+    r = await run({ day: 1, session: { id: 'X~pm' }, status: st, regsRes: new Error('x') });
+    ok(r.text === '' && !r.shown, 'failed /registrants: empty, no throw');
+    r = await run({ day: 1, session: null, status: st, regsRes: regs });
+    ok(r.text === '' && !r.shown && r.regsCalls === 0, 'day 1 with no current session: hidden (Review Focus 7)');
+    r = await run({ day: 1, session: { id: 'X~pm' }, status: new Error('x'), regsRes: regs });
+    ok(r.text === '' && !r.shown, 'day 1 with failed /status: hidden');
+    r = await run({ day: 1, session: { id: 'X~pm' }, status: { checkedInCount: 0, totalCount: 0, roster: [] }, regsRes: regs });
+    ok(r.text === '' && !r.shown, 'day 1 with empty roster: hidden');
+    console.log('status-panel-harness (async): ok');
+  })().catch(e => { console.error(e); process.exit(1); });
+}
 console.log('status-panel-harness: ' + pass + ' checks passed');

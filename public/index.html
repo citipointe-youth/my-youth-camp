@@ -3127,15 +3127,26 @@ function _digestCardHtml(d){
     ${seg('<span id="digestCheckin">'+checkedIn+'/'+expected+'</span> checked in this session',"gotoTab('checkin')")}
     ${seg('<span id="digestChurches">…</span>',"gotoTab('checkin')")}
     ${seg('<span id="digestFirstAid">…</span>',"go('notes','firstaid')")}
+    <span style="display:none;cursor:pointer;text-decoration:underline dotted" onclick="gotoTab('checkin')"><span id="digestNotArrived"></span></span>
   </div>`;
+}
+/* H-?9: churches with registrants still not arrived. /registrants holds only not-yet-arrived people, so a church
+   listed there with nobody on the roster has not arrived. Unallocated people (no churchName) and leaders are left out. */
+function _churchesNotArrived(roster,regs){
+  const seen=new Set((roster||[]).map(r=>r.church));
+  const out=new Set();
+  for(const r of regs||[]){if(r.kind!=='leader'&&r.status!=='cancelled'&&r.churchName&&!seen.has(r.churchName))out.add(r.churchName);}
+  return out.size;
 }
 async function _renderDirectorDigest(){
   if(!ACTOR||!['director','admin'].includes(ACTOR.role))return;
+  let roster=null; // set only when the status roster was actually read (else "not arrived" would count every church)
   try{
     const session=await api('/checkin/sessions/current').catch(()=>null);
     const el=document.getElementById('digestChurches');
     if(session){
       const st=await api('/checkin/sessions/'+encodeURIComponent(session.id)+'/status').catch(()=>null);
+      roster=st&&st.roster&&st.roster.length?st.roster:null;
       const byChurch={};
       (st&&st.roster||[]).forEach(r=>{
         if(!byChurch[r.church])byChurch[r.church]={done:0,total:0};
@@ -3149,6 +3160,14 @@ async function _renderDirectorDigest(){
       if(el)el.textContent=`${complete}/${churches.length} churches complete`;
     }else if(el)el.textContent='No session today';
   }catch(e){}
+  if(roster&&CAMP_MODE==='at-camp'&&_realCampDayNumber()===1){
+    try{
+      const regs=await api(_scoped('/registrants')).catch(()=>null);
+      const el=document.getElementById('digestNotArrived');
+      const n=Array.isArray(regs)?_churchesNotArrived(roster,regs):0;
+      if(el&&n>0){el.textContent=`${n} church${n===1?'':'es'} not arrived yet`;el.parentNode.style.display='';}
+    }catch(e){}
+  }
   try{
     const recs=await api('/notes/firstaid?limit=100').catch(()=>[]);
     const today=localDateISO();
