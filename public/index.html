@@ -3678,6 +3678,7 @@ function personRow(s){
   const tags=[];
   if(isL&&bc==='ok')tags.push('<span class="pill ok">'+icSm('check')+' Blue card'+(s.blueCardExpiry?' · expires '+esc(_dmy(s.blueCardExpiry)):'')+'</span>');
   if(bc==='expiring')tags.push('<span class="pill warn">Expires before camp</span>');
+  if(bc==='expired')tags.push('<span class="pill warn">Expired</span>');
   if(_medAlertRows(s).length)tags.push(`<span class="pill medsum">${icSm('medical')} ${esc(_medAlertRows(s).map(r=>r.b).join(', '))}</span>`);
   if(!tags.length&&!need.length)tags.push('<span class="pill ok">All good</span>');
   const tag=isL?'<span class="lead-tag">Leader</span>':`<span class="gradepill">Grade ${s.grade}</span>`;
@@ -3725,11 +3726,12 @@ function _paymentMissing(s){
   if(s.registrationCost!=null)return s.registrationCost-(s.discountAmount||0)-(s.amountPaid||0)>0;
   return s.paymentStatus==='deposit'||s.amountPaid==null;
 }
-/* L5.1 blue card: 'none' = not collected; 'expiring' = collected but it expires before camp ends (red, and it counts as
+/* L5.1 blue card: 'none' = not collected; 'expired' = expiry already passed; 'expiring' = collected but it expires before camp ends (red, and it counts as
    needing a blue card); 'ok'. blueCardExpiry is an ISO date, as imported. */
 function _blueCardState(s){
   if(!s.blueCardCollected)return 'none';
   const end=(SETTINGS||{}).endDate,x=s.blueCardExpiry&&String(s.blueCardExpiry).slice(0,10);
+  if(x&&x<localDateISO())return 'expired'; // already lapsed; callers test !=='ok', so it still counts as missing
   return x&&end&&x<end?'expiring':'ok';
 }
 const _dmy=iso=>{try{return new Date(String(iso).slice(0,10)+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}catch(e){return iso||'';}};
@@ -7648,7 +7650,7 @@ function _pFacts(p,x,role,src){
   if(on('facts.blueCard')){ // L5.1 + L5.6: one row. Collected · expires 3 Mar 2027 · Undo, or red Expires before camp, or Outstanding · Mark collected.
     const st=_blueCardState(p),ex=on('slot.blueCardExpiry')?_personSlotBlueCard(p):'',pId=esc(jsq(p.id));
     h.push(_pf('facts.blueCard','Blue card '+helpTip(_BLUE_CARD_HELP)+' '
-      +(st==='none'?'<span class="pill warn">Outstanding</span>':st==='expiring'?'<span class="pill warn">Expires before camp</span>':'<span class="pill ok">'+icSm('check')+' Collected</span>')
+      +(st==='none'?'<span class="pill warn">Outstanding</span>':st==='expiring'?'<span class="pill warn">Expires before camp</span>':st==='expired'?'<span class="pill warn">Expired</span>':'<span class="pill ok">'+icSm('check')+' Collected</span>')
       +(ex?' <span data-pf="slot.blueCardExpiry">· '+ex+'</span>':'')
       +(dir?' · <button type="button" class="linkbtn" onclick="'+(st==='none'?'markReg(&#39;'+pId+'&#39;,{blueCardCollected:true})">Mark collected':'blueCardUndo(&#39;'+pId+'&#39;)">Undo')+'</button>':'')));
   }

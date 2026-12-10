@@ -42,7 +42,7 @@ const HELPERS = [line('const esc='), line('const jsq='), line('const _ALLERGY_RE
 function store() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; }
 function context(extra) {
   const c = {
-    String, Array, Object, Number, JSON, Promise, Date, Map, Math, isFinite, SETTINGS: {}, _allocState: { regsAll: [] },
+    String, Array, Object, Number, JSON, Promise, Date, Map, Math, isFinite, localDateISO: () => '2027-01-15', SETTINGS: {}, _allocState: { regsAll: [] },
     window: {}, localStorage: store(), ACTOR: null, RENDER: {}, TAB_OF: {}, STACK: ['home'], CAMP_MODE: 'at-camp', PREVIEW_MODE: false, ALLREG: [],
     ic: (n) => '<svg data-ic="' + n + '"></svg>', icSm: (n) => '<svg data-ic="' + n + '"></svg>', dtFmt: (s) => 'when:' + s,
     ...extra,

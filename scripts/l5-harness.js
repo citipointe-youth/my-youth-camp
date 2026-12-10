@@ -11,7 +11,7 @@ function extract(decl) {
   throw new Error('unbalanced ' + decl);
 }
 const line = (decl) => { const i = SRC.indexOf(decl); if (i < 0) throw new Error(decl); return SRC.slice(i, SRC.indexOf('\n', i)); };
-const ctx = { String, Number, Math, Set, Date, SETTINGS: { endDate: '2027-07-04' }, ACTOR: { role: 'church' }, CAMP_MODE: 'pre-camp', go() {}, icSm: () => '' };
+const ctx = { String, Number, Math, Set, Date, localDateISO: () => '2027-01-15', /* fixed day, never the real clock */ SETTINGS: { endDate: '2027-07-04' }, ACTOR: { role: 'church' }, CAMP_MODE: 'pre-camp', go() {}, icSm: () => '' };
 vm.createContext(ctx);
 vm.runInContext([line('const esc='), line('const jsq='), line('const _dmy='), line('const _NEED='), line('const _NEED_RANK='), 'let _pendingNeed=null;',
   ...['_paymentMissing', '_blueCardState', '_missingItems', '_needItems', '_needsCounts', '_stillNeededHtml', '_contactsLine', 'stillNeededGo', 'buildPeopleSnap']
@@ -23,6 +23,15 @@ assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2029-04-30' })), 'ok'
 assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-03-03' })), 'expiring');
 assert.strictEqual(ctx._blueCardState(L({})), 'ok', 'no expiry on file: collected stands');
 assert.strictEqual(ctx._blueCardState(L({ blueCardCollected: false })), 'none');
+// S12: an expiry before today (stubbed 2027-01-15) is 'expired', not 'expiring'; both still count as missing (!=='ok').
+assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-01-14' })), 'expired', 'day before today: expired');
+assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-01-15' })), 'expiring', 'today itself is not yet expired');
+assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2027-03-03' })), 'expiring', 'mid-camp-window: expiring');
+assert.strictEqual(ctx._blueCardState(L({ blueCardExpiry: '2029-04-30', blueCardCollected: false })), 'none');
+assert.deepStrictEqual(Array.from(ctx._missingItems(L({ blueCardExpiry: '2026-12-01' }))), ['Blue card'], 'expired still counts as missing');
+// Both pill sites render the text Expired for 'expired' (render functions are DOM-bound: source-text check).
+assert.ok(SRC.includes(`st==='expired'?'<span class="pill warn">Expired</span>'`), 'person screen pill');
+assert.ok(SRC.includes(`bc==='expired')tags.push('<span class="pill warn">Expired</span>')`), 'person row pill');
 assert.deepStrictEqual(Array.from(ctx._missingItems(L({ blueCardExpiry: '2027-03-03' }))), ['Blue card']);
 assert.ok(vm.runInContext("_dmy('2027-03-03')", ctx).includes('3 Mar 2027'));
 

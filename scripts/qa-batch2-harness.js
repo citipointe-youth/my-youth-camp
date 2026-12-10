@@ -22,7 +22,7 @@ function extract(decl) {
 }
 const stmt = (decl) => { const i = SRC.indexOf(decl); if (i < 0) throw new Error(decl); return SRC.slice(i, SRC.indexOf(';', i) + 1); };
 
-const ctx = { String, Array, Object };
+const ctx = { String, Array, Object, localDateISO: () => '2027-01-15' /* fixed day, never the real clock */ };
 vm.createContext(ctx);
 const escLine = SRC.slice(SRC.indexOf('const esc='), SRC.indexOf('\n', SRC.indexOf('const esc='))); // its body contains ';'
 vm.runInContext(escLine + stmt('const _FA_KEYS=') + stmt('const _ALLERGY_RE='), ctx);
