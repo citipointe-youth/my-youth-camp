@@ -162,12 +162,37 @@ export class InMemoryPersonRepository
     };
   }
 
+  /** Read mapper, as Supabase resolves on read: `accommodationKind` = override ?? raw kind, the raw
+   *  kind rides alongside as `accommodationKindRaw`. Applied to the read methods and the save
+   *  return values only; transition/transitionMany/clearPresence (the presence write path) are
+   *  untouched and return the stored object as before. */
+  private _view(p: Person): Person {
+    if (p.accommodationOverride == null) return p; // nothing to resolve; other shapes stay byte-identical
+    return { ...p, accommodationKind: p.accommodationOverride, accommodationKindRaw: p.accommodationKindRaw ?? p.accommodationKind ?? null };
+  }
+
+  /** Write mapping: store the RAW kind in `accommodationKind`, never the resolved one (hand-built people
+   *  have no raw field). `accommodationKindRaw` itself stays on the stored copy as the caller set it
+   *  (importers read it back). */
+  private _raw(p: Person): Person {
+    return p.accommodationKindRaw !== undefined ? { ...p, accommodationKind: p.accommodationKindRaw } : p;
+  }
+
+  override async findById(id: string): Promise<Person | null> {
+    const p = await super.findById(id);
+    return p ? this._view(p) : null;
+  }
+
+  override async findAll(): Promise<Person[]> {
+    return (await super.findAll()).map((p) => this._view(p));
+  }
+
   override async save(person: Person): Promise<Person> {
-    return super.save(this.keepPresence(person));
+    return this._view(await super.save(this._raw(this.keepPresence(person))));
   }
 
   override async saveMany(people: Person[]): Promise<Person[]> {
-    return super.saveMany(people.map((p) => this.keepPresence(p)));
+    return (await super.saveMany(people.map((p) => this._raw(this.keepPresence(p))))).map((p) => this._view(p));
   }
 
   /** Decide on the stored row and write in one synchronous step (atomic in one Node process). */
@@ -223,19 +248,19 @@ export class InMemoryPersonRepository
         const full = `${p.firstName} ${p.lastName}`.toLowerCase();
         return terms.every((t) => full.includes(t));
       })
-      .map((p) => this.clone(p));
+      .map((p) => this._view(this.clone(p)));
   }
 
   async findByChurch(churchId: string): Promise<Person[]> {
     return Array.from(this.store.values())
       .filter((p) => p.churchId === churchId)
-      .map((p) => this.clone(p));
+      .map((p) => this._view(this.clone(p)));
   }
 
   async findByZone(zone: string): Promise<Person[]> {
     return Array.from(this.store.values())
       .filter((p) => p.zone === zone)
-      .map((p) => this.clone(p));
+      .map((p) => this._view(this.clone(p)));
   }
 
   // deleteAll() is inherited from InMemoryBaseRepository (bulk clear, defect A3).

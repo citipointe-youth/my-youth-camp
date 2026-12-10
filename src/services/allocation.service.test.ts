@@ -102,7 +102,7 @@ describe('allocation service', () => {
     await svc.allocate(admin, { personId: 'p1', churchId: 'c1' });
     const p = await people.findById('p1');
     expect(p!.accommodationKindRaw).toBeNull(); // NOT 'classroom' — the bug this guards against
-    expect(p!.accommodationKind).toBeNull();
+    expect(p!.accommodationKind).toBe('classroom'); // read resolves override ?? raw (B4)
     expect(p!.accommodationOverride).toBe('classroom'); // untouched by allocation.service
   });
 });

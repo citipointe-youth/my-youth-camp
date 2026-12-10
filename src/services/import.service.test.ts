@@ -523,7 +523,7 @@ describe('ImportService.importCsv — null raw with an individual override (fix 
     });
     expect(res).toMatchObject({ created: 0, updated: 1 });
     const after = (await h.personRepo.findAll())[0]!;
-    expect(after.accommodationKind).toBeNull();
+    expect(after.accommodationKind).toBe('classroom'); // read resolves override ?? raw (B4)
     expect(after.accommodationKindRaw).toBeNull();
     // The override itself is untouched — the Form import never reads or writes it.
     expect(after.accommodationOverride).toBe('classroom');
