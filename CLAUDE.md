@@ -17,13 +17,13 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
 - Never run `newYear` / `reset` / Reset logs against prod without Tom. Since 2026-11-07 each needs an audit
   workbook export after the last wipe, even with `force`, and each nulls `lastExportedAt`. Reset logs deletes
   ~8,300 history rows: fresh export first. Admin UI sends `force` + `confirmWipe`; `newYear` needs a saved defaults snapshot.
-- Verify with `npm run typecheck` + `npm test` + `npm run harness` (26 SPA harnesses, after SPA edits). Build lanes still do not start a
+- Verify with `npm run typecheck` + `npm test` + `npm run harness` (28 SPA harnesses, after SPA edits). Build lanes still do not start a
   dev server or drive a browser (flag CSS/layout for Tom to eyeball on a phone); only `node scripts/screenshot-run.js` drives a
   browser, on its own memory-mode instances (ports 4293/4294), never prod or the shared demo ports.
   A screenshot run also runs layout-lint (`scripts/layout-lint.js`, output `layout-lint.json` beside the shots); a layout fix is
   closed only by a passing lint plus the after shot. No need to poll Vercel after a push,
   but confirm `/sw.js` shows the new `CACHE` label before asking Tom to test on a device.
-- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v162** = layout round 2, 7 Dec 2026; rollback: revert commit + new label).
+- Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v163** = handover round, 10 Dec 2026 (status panel, roll-over guards, arrived people); previous camp-v162 = layout round 2, 7 Dec 2026; rollback: revert commit + new label).
   Find a label with `git log -S"camp-vNNN" -- public/sw.js`, not commit messages.
 - Apply a migration to prod **before** pushing code that needs it; reconcile its history label to `'00NN'`.
   `supabase/migrations/` is truth: 0001-0037 in repo, **0036 is the latest applied**. `0037` (drops dead tables/columns) is NOT applied: apply it alone, only after its header's ship condition holds. Check `supabase_migrations.schema_migrations` for what is applied.
@@ -93,6 +93,7 @@ after arrival (T-2). `attendance:write` is separate from `checkin:write`. Admin-
 - `docs/PLANNED-IMPROVEMENTS.md` backlog and rulings (declined items: do not build without asking). `docs/archive/PROGRAM-LOG.md`, `docs/archive/CODE-QUALITY-LOG.md`.
 - `debug.md` symptom router (grep symbol names; line numbers drift). `docs/archive/` is historical.
 - Round records outside the repo: `C:\Users\ThomasPC\src\camp-arch-2026-11-07\` (REPORT.md, STATUS.md, RULINGS.md).
+- Handover round 10 Dec: spec `docs/superpowers/specs/2026-12-10-handover-build.md`, plan `docs/superpowers/plans/2026-12-10-handover-build.md` (`camp-v163`; console reads its dates from the app, so the console release and its "Update the camp schedule" press follow the camp ship).
 - Round spec 6 Dec: `docs/superpowers/specs/2026-12-06-camp-round-spec.md` (Ship B `camp-v160`, migrations 0034-0036; layout rounds `camp-v161`, `camp-v162`).
 - Shipped 7 Nov 2026 arch round: Phase A `camp-v151` (6e44f59), B `camp-v152` (faf06d1), C1-C16 `camp-v153` to `v157`, final patch `camp-v158` (be3e29c);
   1737 tests. QA round `camp-v146` to `v148`; security batch `camp-v149`; Undo cancel `camp-v150`.

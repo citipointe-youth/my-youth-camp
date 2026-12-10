@@ -4,6 +4,12 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Handover round, December 2026: throttle copy, lock help, roll-over unlocks — `camp-v163`
+
+- **The sign-in throttle shows the wait (S3).** After 15 failed logins the 429 body reads `Too many sign-in attempts. Try again in ${mins} min. A new password won't unlock it sooner.` (code `RATE_LIMITED`), `mins = max(1, ceil(retryAfter/60))` from the same `retryAfter` that sets the `Retry-After` header (`express-adapter.ts`). Server-side only: `doLogin` already shows `e.message`; `_doFetch` and `api()` (shared with the check-in queue) are untouched. Resetting the password does not clear the throttle.
+- **Lock help text says 48 hours (S17 camp part).** Both lock help tips (Lock church logins, Lock zone leader logins) now say people already signed in stay in for up to 48 hours (it said 24), matching `TOKEN_TTL_MS`.
+- **`newYear` turns both login locks off (S6).** The settings patch sets `churchLoginLocked:false` and `zoneLeaderLoginLocked:false`; `churchSessionsValidFrom` is left alone. A church temp password from the roll-over result signs in afterwards.
+
 ## Camp round, December 2026: login timing, stale settings, length caps, password sheets
 
 - **Failed login timing (IA-25):** every failed login awaits exactly one `saveFailedLogins` write (`recordFailure` in `auth.service.ts`). A known account stores the attempt (capped by `MAX_FAILED_LOGIN_HISTORY`); an unknown username uses `NO_USER_ID`, matches no row and stores nothing. Both answer "Invalid credentials" and a write failure never changes the answer. A write error here must stay swallowed.

@@ -4,6 +4,26 @@
 
 > Moved out of CLAUDE.md on 2026-10-02. Dated headings may be wrong: trust `git log`.
 
+## Handover round, December 2026: Camp status panel, /ready, roll-over guards, outage steps — `camp-v163`
+
+- **Admin > Camp status (S16).** First thing on the Admin page for admin and director; never on Home, never for other roles, nothing in a preview. `_statusRows(x)` is pure; `_statusPanelHtml` renders it; `_loadStatusPanel` reads in parallel and turns each failed read into `null`, which leaves that row out. Rows: Imports (amber when today is in the window `[startDate - IMPORT_LEAD_DAYS, endDate]`, it is past 09:30 Brisbane and the Form stamp is older than today), App healthy, Alerts (admin, at camp), Unallocated, Needs review (pre-camp), Failed sign-ins (admin), Churches not arrived (camp day 1), Setup. The pill is the worst row: All good, Check, Act now. With `/settings` failing only the App row shows, as "Can't reach the app". A director never sees Alerts or Failed rows, and their "What to do" lines read "Ask an admin to ...".
+- **The App row reads `/ready` with a plain `fetch` (`_readyProbe`), not `api()`.** A 503 or `db:'error'` is "Database not answering" (red); a thrown or aborted fetch (no signal) is "Can't reach the app" (amber), never "Database not answering"; `db:'n/a'` is "Demo (no database)". `/ready` is in `API_RE` in `public/sw.js`, so the service worker always goes to the network for it. `/health` stays green through a database outage: do not use it.
+- **`IMPORT_LEAD_DAYS = 90`** in `public/index.html` must equal `CAMP_IMPORT_LEAD_DAYS` in the console `src/state.js`. Nothing checks it: verify by hand at every ship. It must stay under about 120 (Elvanto's events screen reads the "Upcoming (4 Months)" view).
+- **The Camp settings hint ("The daily importer reads these dates too. It runs each morning from 90 days before the start date to the last day.") is accurate only after the console release and one press of "Update the camp schedule" on each console PC.** Until then the old console still reads its own config dates. After the console release, press "Update the camp schedule" once on each console PC, or the old Windows task keeps its date boundaries. From the same release a dead or rejected camp credential emails a FAILED run every day, all year, until it is fixed.
+- **`newYear` guards (S5, S6, S8, S10).** Refused on a camp day, in any mode, before anything is read for the wipe or written: "Camp is running. The roll-over is locked until after the last camp day." (`isCampDay`, Brisbane date). Then the existing export and defaults-snapshot guards; a stale export now says "There are check-ins, notes, first-aid records or incidents newer than the last audit export. Download the audit workbook again (Step 1 on this page), then roll over again." The purge deletes incidents (they are in the audit workbook by then) and turns both login locks off. After a roll-over Home shows "Last camp ended ... Set next camp's dates" (admin button, director text) until new dates are saved.
+
+### At camp: the app is down
+
+P2 runs this box. Do steps 1-2 before ringing anyone. The panel's App row ("Database not answering", or "Can't reach the app" with the page not loading) points here; the same box is on the run-sheet.
+
+1. Open `/ready` on the app address. "ok" means the database is up. (`/health` stays green through a database outage: don't trust it.) Admin > Camp status shows "App healthy" when the page loads at all.
+2. Open the Vercel and Supabase **status pages** (read only). Do not touch keys or the database.
+3. Tell leaders to **keep tapping and not sign out**. Taps queue on the phone and send when the app is back.
+4. Use the **paper sign-in sheet** exported the day before camp.
+5. **Send test check-in alert** to see if alerts work. The in-app notice is the guaranteed channel.
+6. No import stamp by 09:30: do the 3-file **hand import**. Do not run a manual sync.
+7. Ring the infra owner (Thomas): **[number written in before camp]**. Say what steps 1-2 showed. Never fix the app or the console yourself.
+
 ## Settings writes are column-scoped; Phase B SQL checked on prod — `camp-v152` — 7 Nov 2026 (Phase B)
 
 Round folder `src/camp-arch-2026-11-07` (`build/b-*.md`, `build/phase-b-merge.md`). Tests are in-memory plus vm harnesses; the new Supabase SQL was checked with read-only SELECTs on production (`build/phase-b-merge.md`). No migration.
