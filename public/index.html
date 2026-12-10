@@ -8370,7 +8370,7 @@ function switchMode(){
   // SAFETY-WORDS H3 (IA-23): the switch back keeps its sign-out warning.
   const title=newMode==='at-camp'?'Switch everyone to camp mode?':'Switch everyone back to before camp?';
   const changes=newMode==='at-camp'
-    ?`${start&&start>today?'Camp starts '+esc(dayFmt(start))+'. ':''}Leaders will see Check-in and Students instead of My Youth. You can't switch back until camp ends.`
+    ?`${start&&start>today?'Camp starts '+esc(dayFmt(start))+'. ':''}Leaders will see Check-in and Students instead of My Youth. You can't switch back until camp ends. It also deletes all first-aid and prayer records logged before camp.`
     :'Leaders will see My Youth instead of Check-in and Students. Anyone signed in to camp, students and leaders, will be signed out of camp.';
   modal(`<h3>${title}</h3>
     <p class="sub" style="margin:8px 0 14px">${changes}</p>

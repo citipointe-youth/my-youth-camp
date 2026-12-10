@@ -26,4 +26,15 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   ctx.SETTINGS = { checkinWindowAmStart: '07:00' };
   ok(f(am, 'D', '06:30') === false, 'custom AM start honoured');
 }
+// ---- S14: switchMode confirm sheet ----
+{
+  let sheet = '';
+  const ctx = { CAMP_MODE: 'pre-camp', SETTINGS: { startDate: '2999-01-01' }, _modeSwitchLocked: () => false, toast() {}, localDateISO: () => '2026-12-10', esc: x => x, dayFmt: x => x, modal: h => { sheet = h; } };
+  vm.createContext(ctx); vm.runInContext(extract('function switchMode'), ctx);
+  ctx.switchMode();
+  ok(sheet.includes('deletes all first-aid and prayer records'), 'at-camp sheet names the deletion');
+  ok(sheet.includes("You can't switch back until camp ends. It also deletes all first-aid and prayer records logged before camp."), 'exact copy');
+  ctx.CAMP_MODE = 'at-camp'; ctx.switchMode();
+  ok(!sheet.includes('deletes all first-aid and prayer records'), 'back sheet does not');
+}
 console.log('status-panel-harness: ' + pass + ' checks passed');
