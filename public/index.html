@@ -1131,7 +1131,8 @@ function _invalidate(path){
     // goes through `api()`, whose 30s GET cache returned the PRE-allocation arrays, so the person
     // stayed in "Unallocated" and never appeared under "Designated from OTHER" until the cache
     // aged out. The write had actually succeeded; only the screen was stale.
-    Cache.del('/registrants','/campers','/accommodation','/checkin','/import');
+    // '/settings' too: the import and audit-export stamps (lastImportedAt, lastExportedAt) live there.
+    Cache.del('/registrants','/campers','/accommodation','/checkin','/import','/settings');
   }
   else if(path.startsWith('/accounts'))Cache.del('/accounts','/registrants');
   // Check-in SESSIONS derive from settings.checkInDays, so a settings write can change them →
@@ -9081,18 +9082,25 @@ function _exportName(base,ext){
 }
 // B-13: through _doFetch's blob mode, so a wifi sign-in page is never saved as the file, a 401 ends
 // the session and a stalled network times out. _doFetch, not api(): a Blob must not enter Cache.
-async function downloadAuditExport(){return downloadCsvExport('/export/audit',_exportName('audit-workbook','xlsx'));}
+// Returns true once the file is saved: the stamp `lastExportedAt` moved on the server, so drop the cached
+// /settings and, if the Data screen is open, redraw it so "Last exported" is not stale.
+async function downloadAuditExport(){
+  const ok=await downloadCsvExport('/export/audit',_exportName('audit-workbook','xlsx'));
+  if(ok){Cache.del('/settings');if(_navId==='adminData')RENDER.adminData();}
+  return ok;
+}
 // Gate B UX 5: one download at a time (a slow one can take 90 s, and a second tap made a second
 // file), with a "working" toast up front and the file name on success.
 let _dlBusy=false;
 async function downloadCsvExport(path,filename){
-  if(_dlBusy){toast('Still preparing the last file. Please wait.');return;}
+  if(_dlBusy){toast('Still preparing the last file. Please wait.');return false;}
   _dlBusy=true;toast('Preparing the file. This can take up to a minute.');
   try{
     const blob=await _doFetch(path,{as:'blob'});
     _rlSaveBlob(blob,filename);
     toast('Downloaded '+filename+'. Check your Downloads folder.');
-  }catch(e){toast(e.message||'Export failed');}
+    return true;
+  }catch(e){toast(e.message||'Export failed');return false;}
   finally{_dlBusy=false;}
 }
 
@@ -11436,7 +11444,7 @@ async function _renderImportPreview(){
         <div style="flex:1;min-width:130px"><label style="font-size:var(--t-micro)">Zone</label>${zoneSel('pzZone_'+i)}</div>
         <div style="flex:2;min-width:140px"><label style="font-size:var(--t-micro)">Username base</label><input class="fld" id="pzUser_${i}" value="${esc(autoUser(n))}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
       </div></div>`).join('');
-    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file. Set the zone and username base, then create them.</div>
+    phantomHtml=`<div class="warnbox">${icSm('alert')} ${phantoms.length} unrecognised church${phantoms.length===1?'':'es'} in the Form file. Set the zone and username base, then create them. Creating saves the churches and their logins now; the import is the next step.</div>
       <p class="note-hint" style="margin:0 0 8px">${_NEW_LOGINS_HINT}</p>
       ${rows}
       <button class="btn" onclick="_createPhantomChurches(${esc(JSON.stringify(phantoms))})">Create ${phantoms.length} church${phantoms.length===1?'':'es'} ${icSm('arrowr')}</button>`;
@@ -11491,6 +11499,7 @@ async function _confirmImport(){
   const reviewBtn=(flagged||unmatched)?`<button class="btn alt" style="margin-top:8px" onclick="_goReviewData()">${icSm('alert')} Review ${flagged+unmatched} flagged record${flagged+unmatched===1?'':'s'} ${icSm('arrowr')}</button>`:'';
   if(box){box.style.display='block';box.innerHTML=`<div class="callbox"><b>Imported. ${done.reduce((a,x)=>a+(x.r.created||0),0)} added${done.some(x=>x.r.deleted)?', '+done.reduce((a,x)=>a+(x.r.deleted||0),0)+' removed':''}.</b></div>${lines}${reviewBtn}`;}
   _loadImportStamps(); // refresh the per-source "last imported" lines
+  _loadAllocation(); // the Unallocated / designated cards re-read the people just imported
   toast('Import complete');
 }
 async function _goReviewData(){await go('data');const r=document.getElementById('dfReview');if(r){r.value='1';dataApply();}}

@@ -407,9 +407,10 @@ async function downloads() {
       fetch: async () => { out.fetches = (out.fetches || 0) + 1; return answer(); }, _npStart() {}, _npDone() {}, _showChangePasswordGate() {},
       _rlSaveBlob: (b, n) => out.saved.push([b, n]), toast: (m) => out.toasts.push(m),
       sessionExpired: () => { out.expired++; }, localStorage: { setItem() {} },
+      Cache: { del: (...k) => { out.cacheDel = (out.cacheDel || []).concat(k); } }, RENDER: { adminData: () => { out.rendered = (out.rendered || 0) + 1; } },
     };
     vm.createContext(c);
-    vm.runInContext('var TOKEN="t",ACTOR={},SETTINGS={year:2026},_dlBusy=false;' + stmt('const API_TIMEOUT_MS=')
+    vm.runInContext('var TOKEN="t",ACTOR={},SETTINGS={year:2026},_dlBusy=false,_navId="adminData";' + stmt('const API_TIMEOUT_MS=')
       + ['function _isAppAnswer(', 'async function _doFetch(', 'function _exportName(', 'async function downloadAuditExport(',
         'async function downloadCsvExport(', 'async function downloadOfflineSignInTemplate('].map(extract).join('\n'), c);
     return Promise.resolve(call(c)).then((r) => ({ ...out, r }));
@@ -433,6 +434,15 @@ async function downloads() {
     assert.strictEqual(await ok.saved[0][0].text(), 'PK-xlsx');
     assert.deepStrictEqual(ok.timeouts, [90000], 'downloads get the 90 s timeout');
     assert.ok(/^Downloaded youth-camp-.*\.xlsx\. Check your Downloads folder\.$/.test(ok.toasts.at(-1)), ok.toasts.at(-1));
+  }
+  // S9: a successful audit download clears the cached /settings (Last exported) and redraws the Data screen; a failed one does not.
+  {
+    const good = await run(res('PK', 200, XLSX), (c) => c.downloadAuditExport());
+    assert.deepStrictEqual([good.cacheDel, good.rendered], [['/settings'], 1], 'success: /settings cleared, adminData redrawn');
+    const bad = await run(res('<html>503</html>', 503, 'text/html'), (c) => c.downloadAuditExport());
+    assert.deepStrictEqual([bad.cacheDel, bad.rendered], [undefined, undefined], 'failure: nothing cleared');
+    const tpl = await run(res('PK', 200, XLSX), (c) => c.downloadOfflineSignInTemplate());
+    assert.strictEqual(tpl.cacheDel, undefined, 'other downloads do not clear /settings');
   }
   // A second tap while the first file is still coming starts no second download.
   let release;
