@@ -301,8 +301,13 @@ export function makeAdminService(
     // camp settings (bumps year, forces pre-camp). Requires a saved snapshot.
     async newYear(actor, year, opts) {
       if (actor.role !== 'admin') throw new ForbiddenError('Only admin can advance the year');
+      // Handover B8: refused on any camp day (camp-zone date, any mode), before anything is
+      // read for the wipe or written. Also the 404 if the settings row is missing.
+      const current = await settingsService.get();
+      if (isCampDay(current)) {
+        throw new BadRequestError('Camp is running. The roll-over is locked until after the last camp day.');
+      }
       await assertExported(opts);
-      await settingsService.get(); // 404 if the settings row is missing
       const defaults = await snapshotRepo.getDefaults();
       if (!defaults) {
         throw new NotFoundError('No defaults snapshot saved — run Save Defaults before New Year');
