@@ -12,7 +12,7 @@ const APP_SHELL = ['/', '/fonts/PlusJakartaSans.woff2'];
 // `push` ADDED 2026-07-30 — the SPA now calls GET /push/config and POST/DELETE
 // /push/subscribe. `internal` is still deliberately absent: /internal/cron/tick is
 // server-to-server (Supabase pg_cron → pg_net) and never passes through a service worker.
-const API_RE = /^\/(auth|home|settings|admin|registrants|accommodation|campers|checkin|attendance|notes|search|notifications|schedule|faq|devotional|import|export|accounts|health|setup|incidents|push)(\/|$|\?)/;
+const API_RE = /^\/(auth|home|settings|admin|registrants|accommodation|campers|checkin|attendance|notes|search|notifications|schedule|faq|devotional|import|export|accounts|health|setup|incidents|push|ready)(\/|$|\?)/;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

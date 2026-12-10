@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import type { Server } from 'node:http';
 import { createApp } from './express-adapter';
 import { env } from '../../config/env';
@@ -94,5 +94,57 @@ describe('GET /ready', () => {
     const body = (await res.json()) as { status: string; db?: unknown };
     expect(body.status).toBe('ok');
     expect(body).not.toHaveProperty('db');
+  });
+});
+
+// S3 (handover): the sign-in throttle message shows the wait. loginLimiter is a module
+// singleton, so each test uses its own username.
+describe('POST /auth/login throttle message', () => {
+  let server: Server;
+  let baseUrl: string;
+  const failing: Route = {
+    method: 'POST',
+    path: '/auth/login',
+    auth: false,
+    handler: async () => {
+      throw new Error('bad password');
+    },
+  };
+  const login = (username: string) =>
+    fetch(`${baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password: 'x' }),
+    });
+
+  beforeAll(async () => {
+    const started = await startApp([failing]);
+    server = started.server;
+    baseUrl = started.baseUrl;
+  });
+  afterAll(() => {
+    server.close();
+    vi.restoreAllMocks();
+  });
+
+  it('16th failed login is 429 with Retry-After and "Try again in 15 min"', async () => {
+    for (let i = 0; i < 15; i++) await login('throttle-a');
+    const res = await login('throttle-a');
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).not.toBeNull();
+    const body = (await res.json()) as { code: string; message: string };
+    expect(body.code).toBe('RATE_LIMITED');
+    expect(body.message).toContain('Try again in 15 min');
+    expect(body.message).toContain("A new password won't unlock it sooner.");
+  });
+
+  it('a wait under a minute reads "1 min", never 0', async () => {
+    for (let i = 0; i < 15; i++) await login('throttle-b');
+    const real = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(real + 15 * 60 * 1000 - 20_000);
+    const res = await login('throttle-b');
+    expect(res.status).toBe(429);
+    const body = (await res.json()) as { message: string };
+    expect(body.message).toContain('Try again in 1 min');
   });
 });
