@@ -93,3 +93,32 @@ describe('S8: newYear refused on a camp day', () => {
     await expect(yesterday.services.admin.newYear(admin, 2027, FORCE)).resolves.toMatchObject({ year: 2027 });
   });
 });
+
+describe('S5/S6: newYear deletes incidents and turns both login locks off', () => {
+  const ended = () => ({ startDate: bne(-3), endDate: bne(-1), checkInDays: [] as string[] });
+
+  it('incidents: one before, zero after', async () => {
+    const c = await setup(ended());
+    expect(await c.repos.incidents.findAll()).toHaveLength(1);
+    await c.services.admin.newYear(admin, 2027, FORCE);
+    expect(await c.repos.incidents.findAll()).toHaveLength(0);
+  });
+
+  it('both locks on before, both off after; churchSessionsValidFrom untouched', async () => {
+    const c = await setup(ended(), true);
+    await c.services.admin.newYear(admin, 2027, FORCE);
+    const s = (await c.repos.settings.getSingleton())!;
+    expect(s.churchLoginLocked).toBe(false);
+    expect(s.zoneLeaderLoginLocked).toBe(false);
+    expect(s.churchSessionsValidFrom).toBe(T0);
+  });
+
+  it('a church temp password from the result logs in', async () => {
+    const c = await setup(ended(), true);
+    const res = await c.services.admin.newYear(admin, 2027, FORCE);
+    const entry = res.tempPasswords.find((t) => t.username === 'victory')!;
+    expect(entry).toBeTruthy();
+    await expect(c.services.auth.login({ username: 'victory', password: entry.tempPassword }))
+      .resolves.toMatchObject({ user: { username: 'victory' } });
+  });
+});

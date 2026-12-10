@@ -334,6 +334,8 @@ export function makeAdminService(
         // The audit's rows name people who are about to be deleted; carrying them into a new
         // camp would leave an export full of names that no longer resolve to anyone.
         revealAuditRepo.deleteAll(),
+        // Handover B5: last camp's incident summaries about minors must not cross years. The export guard above has already put them in the audit workbook (EST-Q6).
+        incidentRepo.deleteAll(),
       ]);
 
       // Restore the scaffold from the baseline. Accounts: replace all EXCEPT the
@@ -367,6 +369,9 @@ export function makeAdminService(
       const updated = await settingsRepo.patchSingleton({
         year,
         campMode: 'pre-camp',
+        // Handover B6: the new year's churches and zone leaders must be able to sign in.
+        churchLoginLocked: false,
+        zoneLeaderLoginLocked: false,
         lastTempPasswords: tempPasswords,
         // Keep the stamp cleared (A-2): the rollover is itself a wipe.
         lastExportedAt: null,
