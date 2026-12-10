@@ -9157,7 +9157,9 @@ async function doNewYear(){
         <button class="btn ghost" style="margin-top:6px" onclick="closeModal()">Cancel</button>`);
     }else if(e.message&&e.message.toLowerCase().includes('export')){
       // Gate A UX 4: the user is already on the close-out page; point at Step 1's Download button.
-      toast('Download the audit workbook first (Step 1, the Download button), then roll over again.');
+      // Handover B10: an export older than the newest record gets its own reason (server text unchanged).
+      if(/newer than the last audit export/i.test(e.message))toast('There are check-ins, notes, first-aid records or incidents newer than the last audit export. Download the audit workbook again (Step 1 on this page), then roll over again.',{error:1});
+      else toast('Download the audit workbook first (Step 1, the Download button), then roll over again.');
     }else{toast(e.message,{error:1});}
   }
 }

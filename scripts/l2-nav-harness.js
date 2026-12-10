@@ -115,4 +115,20 @@ for (const r in vm.runInContext('NAV', ctx)) for (const m of ['pre-camp', 'at-ca
   c3.CAMP_MODE = 'at-camp'; c3.SETTINGS = { startDate: '2026-07-01', endDate: '2026-07-04' };
   ok(c3._modeReminderHtml().includes('Camp finished 4 Jul. Export, then switch back'), 'S7: at-camp after end unchanged');
 }
-console.log('l2-nav-harness: ' + pass + ' checks passed');
+// 6. Handover S10: doNewYear's refusal toasts
+{
+  const toasts = []; let err;
+  const c4 = { SETTINGS: { year: 2026 }, Date, String, esc: x => String(x), modal: () => { toasts.push(['modal']); }, icSm: () => '',
+    toast: (m, o) => toasts.push([m, o]), api: async () => { throw err; } };
+  vm.createContext(c4); vm.runInContext(extract('async function doNewYear'), c4);
+  const run = async (msg) => { toasts.length = 0; err = new Error(msg); await c4.doNewYear(); return toasts[0]; };
+  (async () => {
+    const stale = await run('There are check-ins, notes, first-aid records or incidents newer than the last audit export. Download the audit workbook export again (Records & Export), then retry.');
+    ok(stale[0] === 'There are check-ins, notes, first-aid records or incidents newer than the last audit export. Download the audit workbook again (Step 1 on this page), then roll over again.' && stale[1] && stale[1].error, 'S10 stale: exact copy, error style');
+    const bare = await run('No audit export since the last wipe');
+    ok(bare[0] === 'Download the audit workbook first (Step 1, the Download button), then roll over again.', 'S10 bare: old Step 1 line');
+    const camp = await run('Camp is running. The roll-over is locked until after the last camp day.');
+    ok(camp[0] === 'Camp is running. The roll-over is locked until after the last camp day.' && camp[1] && camp[1].error, 'S8 message verbatim');
+    console.log('l2-nav-harness: ' + pass + ' checks passed');
+  })().catch(e => { console.error(e); process.exit(1); });
+}
