@@ -60,6 +60,7 @@ const PARTS = [
   'function _accomReqBase(key,eff,groups)',
   'function tentDist(regs)',
   'function _accomExportRows()',
+  'function _withCampers(regs,campers)',
 ];
 
 const ctx = {
@@ -391,5 +392,60 @@ const pick = (d, k) => (d.sumRows.find((r) => r[0] === k) || [])[1];
   ctx.window._accomFreeze = null;
 }
 
-console.log('\n' + (failures ? failures + ' CHECK(S) FAILED' : 'All checks passed.'));
-process.exit(failures ? 1 : 0);
+// ── 22. Arrived people (S1/S2, 2026-12-10): /registrants drops anyone who has arrived, so the
+//        Accommodation screen and the cancel card must merge /campers in (deduped by id) ──────
+// (7) source-text: RENDER.accom fetches /campers and merges (async + DOM, cannot run here)
+checkTrue("RENDER.accom calls _scoped('/campers') and _withCampers(",
+  /_scoped\(['"]\/campers['"]\)/.test(renderAccomSrc) && /_withCampers\(/.test(renderAccomSrc));
+{
+  console.log('\n22. _withCampers + arrived people on Accommodation and the allocation cards');
+  const reg = many(4, {}), arr = many(4, {});
+  const w = ctx._withCampers(reg, arr);
+  check('merged list has 8', w.length, 8);
+  const dupe = Object.assign({}, reg[0], { marker: 'camper-copy' });
+  const w2 = ctx._withCampers(reg, [dupe, arr[0]]);
+  check('id in both lists counted once', w2.length, 5);
+  checkTrue('registrant copy kept', w2.find((x) => x.id === reg[0].id).marker === undefined);
+  check('null-safe', ctx._withCampers(null, null), []);
+  // (4) a room of 8: 4 registrants + 4 arrived reads 8 / 8 (accomGroups -> _accomEffective -> used)
+  ctx.window._accomFreeze = null;
+  const rooms = [{ id: 'r1', name: 'Room A', capacity: 8 }];
+  const grpOnly = ctx.accomGroups(reg);
+  const grpAll = ctx.accomGroups(w);
+  check('registrants only: group of 4 (the old bug)', grpOnly.map((g) => g.n), [4]);
+  check('with arrived: group of 8', grpAll.map((g) => g.n), [8]);
+  const eff = ctx._accomEffective({ r1: [{ key: grpAll[0].key, n: 8 }] }, grpAll, rooms, null);
+  check('room reads 8 / 8', [ctx._accomRoomUsed(eff, 'r1'), rooms[0].capacity], [8, 8]);
+  // (5) a cancelled registrant never counts; /campers never returns cancelled people
+  const wc = ctx._withCampers([...reg, person({ status: 'cancelled' })], arr);
+  check('cancelled stays out of the groups', ctx.accomGroups(wc).map((g) => g.n), [8]);
+
+  // (2)/(3) _loadAllocation: regsAll gets arrived people, regs does not; a /campers failure is an _allocErrs line
+  const lctx = { window: {}, console, Promise, Array, Object, String,
+    document: { getElementById: () => ({}) }, _scoped: (p) => p, _renderAllocCards() { lctx.rendered++; }, rendered: 0 };
+  lctx.globalThis = lctx; vm.createContext(lctx);
+  vm.runInContext('let _allocErrs=[];let _allocState={};' + extract('function _withCampers(regs,campers)') + extract('async function _loadAllocation(){'), lctx);
+  const stub = (campersFail) => {
+    lctx.api = async (p) => {
+      if (p === '/import/unallocated' || p === '/accounts/churches' || p === '/import/allocations') return [];
+      if (p.startsWith('/registrants')) return [Object.assign({}, reg[0]), person({ status: 'cancelled' })];
+      if (p === '/campers') { if (campersFail) throw new Error('boom'); return [Object.assign({}, arr[0]), Object.assign({}, reg[0])]; }
+      throw new Error('unexpected ' + p);
+    };
+  };
+  stub(false);
+  vm.runInContext('_loadAllocation()', lctx).then(() => {
+    const st = vm.runInContext('_allocState', lctx);
+    check('regsAll = registrants (incl. cancelled) + arrived, deduped', st.regsAll.length, 3);
+    checkTrue('arrived person is in regsAll', st.regsAll.some((x) => x.id === arr[0].id));
+    checkTrue('arrived person is NOT in regs', !st.regs.some((x) => x.id === arr[0].id));
+    stub(true);
+    return vm.runInContext('_loadAllocation()', lctx);
+  }).then(() => {
+    const errs = vm.runInContext('_allocErrs', lctx);
+    checkTrue('/campers failure adds an "Arrived people" line', errs.some((e) => e.startsWith('Arrived people')), JSON.stringify(errs));
+    check('card still rendered after the failure', lctx.rendered, 2);
+    console.log('\n' + (failures ? failures + ' CHECK(S) FAILED' : 'All checks passed.'));
+    process.exit(failures ? 1 : 0);
+  });
+}

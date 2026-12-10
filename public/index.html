@@ -5906,6 +5906,12 @@ function computeDiscountSummaryClient(regs,filterId){
     .sort((a,b)=>b.count-a.count||a.code.localeCompare(b.code));
   return {totalInScope:people.length,rows};
 }
+/* Anyone who has arrived drops out of /registrants (lifecycle !== 'registered'); /campers has them.
+   Merge deduped by id, registrant copy wins. /campers never returns cancelled people. */
+function _withCampers(regs,campers){
+  const ids=new Set((regs||[]).map(r=>r.id));
+  return [...(regs||[]),...(campers||[]).filter(c=>!ids.has(c.id))];
+}
 async function _budLoadRegs(){
   /* ⚠️ This used to be `.catch(()=>[])` — a failure silently dropped every already-arrived
      person (all leaders, and every student who has signed in) from the budget, with no error,
@@ -5923,8 +5929,7 @@ async function _budLoadRegs(){
   // Anyone already at camp (esp. leaders, bulk-signed-in on the mode switch) has
   // lifecycle !== 'registered' and drops out of /registrants — merge in /campers
   // (deduped by id) so registration fees for arrived people still count.
-  const regIds=new Set((regs||[]).map(r=>r.id));
-  window._budgetRegs=[...(regs||[]),...campers.filter(c=>!regIds.has(c.id))];
+  window._budgetRegs=_withCampers(regs,campers);
   window._budgetFetch={count:window._budgetRegs.length,error:fetchErr};
   return regs;
 }
@@ -6553,8 +6558,8 @@ RENDER.accom=async function(){
   // tents while the server treats it as placeable (the 2026-08-01 `.catch(()=>[])` lesson).
   // `/accommodation/state` (2026-09-24) = the healed stored map + soft-freeze snapshot + which stale
   // placements were cleared. Stale entries are never on the client, so a request can't resend them.
-  const [regs,rooms,st,churches]=await Promise.all([api(_scoped('/registrants?includeCancelled=1')),api('/accommodation/classrooms'),api('/accommodation/state'),api('/accounts/churches')]);
-  window._accomRegs=regs||[];window._accomRooms=rooms||[];_accomApplyState(st);
+  const [regs,rooms,st,churches,campers]=await Promise.all([api(_scoped('/registrants?includeCancelled=1')),api('/accommodation/classrooms'),api('/accommodation/state'),api('/accounts/churches'),api(_scoped('/campers'))]);
+  window._accomRegs=_withCampers(regs,Array.isArray(campers)?campers:(campers&&campers.items)||[]);window._accomRooms=rooms||[];_accomApplyState(st);
   window._accomPerReg=Object.fromEntries((churches||[]).filter(c=>c.accommodationPerRegistration).map(c=>[c.id,true]));
   /* The overrides card sits OUTSIDE `#accomBody` on purpose — `drawAccom()` rewrites that div on
      every allocation change, and rebuilding the card there would slam the <details> shut (and drop
@@ -10522,19 +10527,21 @@ async function _loadAllocation(){
   const wrap=document.getElementById('allocWrap'); if(!wrap) return;
   _allocErrs=[];
   const grab=(p,label)=>api(p).catch(e=>{_allocErrs.push(label+': '+((e&&e.message)||'failed'));return [];});
-  const [unallocated,allRegs,churches,overrides]=await Promise.all([
+  const [unallocated,allRegs,churches,overrides,campersRaw]=await Promise.all([
     grab('/import/unallocated','Unallocated registrants'),
     grab(_scoped('/registrants?includeCancelled=1'),'Registrants'),
     grab('/accounts/churches','Churches'),
     grab('/import/allocations','Church overrides'),
+    grab(_scoped('/campers'),'Arrived people'),
   ]);
   /* ONE fetch, two views. `regs` stays exactly what it always was — active registrants — so the
      unallocated/designated/church-override cards and their search are untouched. `regsAll` keeps
      the cancelled people the cancels/refunds card needs to still show after a cancel lands.
      A church login is re-gated server-side and just gets the active list back either way. */
   const _all=allRegs||[];
+  const _arrived=Array.isArray(campersRaw)?campersRaw:(campersRaw&&campersRaw.items)||[];
   _allocState={unallocated:unallocated||[],regs:_all.filter(r=>r.status!=='cancelled'),
-    regsAll:_all,churches:churches||[],overrides:overrides||[]};
+    regsAll:_withCampers(_all,_arrived),churches:churches||[],overrides:overrides||[]};
   _renderAllocCards();
 }
 
