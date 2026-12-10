@@ -100,4 +100,19 @@ for (const r in vm.runInContext('NAV', ctx)) for (const m of ['pre-camp', 'at-ca
   c2.ACTOR = { role: 'church', churchName: 'Grace Point' }; ok(c2._hdrSubText('') === 'Grace Point · Day 2' && c2._hdrSubText('3 remaining') === '3 remaining', 'identity + own sub');
   c2.ACTOR = { role: 'admin' }; c2.CAMP_MODE = 'pre-camp'; ok(c2._hdrSubText('') === 'All churches', 'admin identity');
 }
+// 5. Handover S7: after a roll-over (pre-camp, last camp's end date past) Home asks for next camp's dates
+{
+  let today = '2026-07-05';
+  const c3 = { esc: x => String(x), dayFmt: d => 'Sat 7 Jul', _dm: d => '4 Jul', localDateISO: () => today, ACTOR: { role: 'admin' }, CAMP_MODE: 'pre-camp', PREVIEW_MODE: false,
+    SETTINGS: { startDate: '2026-07-01', endDate: '2026-07-04' }, Date, Math };
+  vm.createContext(c3); vm.runInContext(extract('function _modeReminderHtml'), c3);
+  const a = c3._modeReminderHtml();
+  ok(a.includes("Last camp ended 4 Jul. Set next camp's dates") && a.includes(`onclick="go('adminSettings')"`) && /class="hrow remind"/.test(a), 'S7 admin: set-dates button ' + a);
+  c3.ACTOR = { role: 'director' }; const d = c3._modeReminderHtml();
+  ok(d === `<p class="remind">Last camp ended 4 Jul. An admin sets next camp's dates.</p>`, 'S7 director: plain text ' + d);
+  c3.ACTOR = { role: 'admin' }; c3.SETTINGS = { startDate: '2026-07-07', endDate: '2026-07-10' };
+  ok(c3._modeReminderHtml().includes('Camp starts Sat 7 Jul. Switch to camp mode') && /switchMode\(\)/.test(c3._modeReminderHtml()), 'S7: start in 2 days unchanged');
+  c3.CAMP_MODE = 'at-camp'; c3.SETTINGS = { startDate: '2026-07-01', endDate: '2026-07-04' };
+  ok(c3._modeReminderHtml().includes('Camp finished 4 Jul. Export, then switch back'), 'S7: at-camp after end unchanged');
+}
 console.log('l2-nav-harness: ' + pass + ' checks passed');
