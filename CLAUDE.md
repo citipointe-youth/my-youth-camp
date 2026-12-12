@@ -26,7 +26,7 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
 - Any SPA change: bump `CACHE` in `public/sw.js` (`camp-vNNN`; latest **camp-v163** = handover round, 10 Dec 2026 (status panel, roll-over guards, arrived people); previous camp-v162 = layout round 2, 7 Dec 2026; rollback: revert commit + new label).
   Find a label with `git log -S"camp-vNNN" -- public/sw.js`, not commit messages.
 - Apply a migration to prod **before** pushing code that needs it; reconcile its history label to `'00NN'`.
-  `supabase/migrations/` is truth: 0001-0037 in repo, **0036 is the latest applied**. `0037` (drops dead tables/columns) is NOT applied: apply it alone, only after its header's ship condition holds. Check `supabase_migrations.schema_migrations` for what is applied.
+  `supabase/migrations/` is truth: 0001-0037 in repo, **0036 is the latest applied**. `0037` (drops dead tables/columns) is NOT applied and, by the 13 Dec backlog cut, will not be: empty columns, no benefit. Check `supabase_migrations.schema_migrations` for what is applied.
 - Two deploy-only gotchas (not caught by tsc/vitest): `tsconfig` must emit CommonJS (`module: CommonJS`,
   `moduleResolution: Node`); `.gitignore` must keep `/data/` anchored (else `src/data/seed.ts` drops from git).
 - Security rulings in force (do not re-raise): `docs/reference/auth-and-accounts.md`. Accepted limits: deleted or
@@ -42,7 +42,6 @@ Prod: https://my-youth-camp.vercel.app. Stack: TS/Express + one-file SPA (`publi
   arithmetic. A plan upgrade buys no connections (`max_connections` scales with compute; Micro = 60). Set compute first, then pool size.
 - `ALTER ROLE postgres SET statement_timeout='15s'` lives on the role, not in migrations: re-apply if the project is recreated,
   re-check after any resize (`select rolconfig from pg_roles where rolname='postgres'`). Runbook: `docs/SESSION-MODE-CUTOVER.md`.
-- Burst load test of check-in (runbook step 8) is still owed before next camp (C9 added 3 statements per tap under a row lock).
 - Cron `camp-push-tick` reads its bearer from Vault (`cron_secret`).
 
 ## Commands
