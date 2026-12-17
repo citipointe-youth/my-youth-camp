@@ -335,3 +335,10 @@ Deployment Runbook) — code alone does not change prod data.
   the four legacy plaintext `people` columns) → `VACUUM FULL people; VACUUM FULL notes;` to
   physically purge plaintext from disk. Rollback is safe any time before `023`.
 
+## Egress: lists check for changes first (17 Dec 2026)
+
+- **`cachedRows(sql, table, key, order?)`** (`src/repositories/supabase/table-cache.ts`) serves the people lists and search. It asks for a fingerprint of the table and downloads only the buckets (of 64) that changed since this instance last read it. Any writer changes the fingerprint, so a list is as fresh as a plain read. **Never use it to decide a check-in or sign-out:** those read locked rows inside their own transaction.
+- **`settings.getSingleton()` does not carry `site_map_image`** (370 KB). Read it with `getSiteMapImage()`; `settings.service.get()` puts the two together.
+- **Array columns:** the client runs with `fetch_types: false`, so postgres.js knows only the array types listed in `pg-arrays.ts` (text, uuid, int4). A migration that adds an array column of another type must add a line there.
+- **`egress.db.test.ts`** runs only with `CAMP_TEST_DATABASE_URL` set to a local Postgres (it refuses any other host and writes made-up people). CI has no Postgres, so run it by hand after touching these files.
+- Spec and numbers: `docs/superpowers/specs/2026-12-17-egress-design.md`.

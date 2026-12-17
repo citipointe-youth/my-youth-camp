@@ -24,3 +24,6 @@ run. So:
   `this.sql` there takes a second pool connection while the first holds a lock.
 - `where x in ${sql(ids)}` throws on an empty array; guard first.
 - `users.deleteAll` keeps admin accounts.
+
+- **People lists go through `cachedRows`** (`table-cache.ts`); anything that decides a check-in or sign-out
+  must not. See "Egress" in `docs/reference/infrastructure-and-safety.md`.
