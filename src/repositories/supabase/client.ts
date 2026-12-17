@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 import { env } from '../../config/env';
 import { PG_ARRAY_TYPES } from './pg-arrays';
+import { dbSsl } from '../../utils/db-ssl';
 
 export type SqlClient = ReturnType<typeof postgres>;
 /** Type for the transaction-scoped client passed to sql.begin() callbacks. */
@@ -38,6 +39,7 @@ export function getSqlClient(): SqlClient {
       // is needed, the move is Small + pool 50, not a smaller number here.
       max: 3,
       prepare: false,
+      ssl: dbSsl(env.DATABASE_URL),
       fetch_types: false, // no pg_type download per connection; the array types are in pg-arrays.ts
       types: PG_ARRAY_TYPES,
       idle_timeout: 10, // close idle connections after 10s (stale TCP in serverless)

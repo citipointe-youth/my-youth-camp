@@ -340,5 +340,6 @@ Deployment Runbook) — code alone does not change prod data.
 - **`cachedRows(sql, table, key, order?)`** (`src/repositories/supabase/table-cache.ts`) serves the people lists and search. It asks for a fingerprint of the table and downloads only the buckets (of 64) that changed since this instance last read it. Any writer changes the fingerprint, so a list is as fresh as a plain read. **Never use it to decide a check-in or sign-out:** those read locked rows inside their own transaction.
 - **`settings.getSingleton()` does not carry `site_map_image`** (370 KB). Read it with `getSiteMapImage()`; `settings.service.get()` puts the two together.
 - **Array columns:** the client runs with `fetch_types: false`, so postgres.js knows only the array types listed in `pg-arrays.ts` (text, uuid, int4). A migration that adds an array column of another type must add a line there.
+- **Encrypted connections:** `dbSsl()` (`src/utils/db-ssl.ts`) sets `ssl: 'require'` on every database connection except to this machine. It costs about 4 KB a connection. Every new `postgres()` client must pass it.
 - **`egress.db.test.ts`** runs only with `CAMP_TEST_DATABASE_URL` set to a local Postgres (it refuses any other host and writes made-up people). CI has no Postgres, so run it by hand after touching these files.
 - Spec and numbers: `docs/superpowers/specs/2026-12-17-egress-design.md`.
