@@ -1,6 +1,6 @@
 // postgres.js downloads the whole pg_type list (about 9 KB) on EVERY new connection just to learn the array types.
 // `fetch_types: false` skips that, so the array types this app uses are registered here instead. A new array column type
-// needs a line below (pg-arrays.test.ts checks the real schema against this list).
+// needs a line below (egress.db.test.ts checks the real schema against this list; it needs a local Postgres).
 // ponytail: one-dimensional arrays only; nothing here stores nested ones.
 
 export function parsePgArray(x: string): (string | null)[] {

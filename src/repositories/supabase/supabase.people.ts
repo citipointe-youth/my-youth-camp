@@ -235,8 +235,8 @@ export class SupabasePersonRepository implements IPersonRepository {
 
   /** People matching `want` from the change-checked copies (table-cache.ts), in the database's own order. */
   private async cached(want: (r: Record<string, unknown>) => boolean): Promise<Person[]> {
-    const [people, checkIns, signOuts] = await Promise.all([
-      cachedRows(this.sql, 'people', 'id'),
+    const people = await cachedRows(this.sql, 'people', 'id'); // first, so history is never older than the people shown with it
+    const [checkIns, signOuts] = await Promise.all([
       cachedRows(this.sql, 'check_in_history', 'person_id', this.sql`order by timestamp, id`),
       cachedRows(this.sql, 'sign_out_history', 'person_id', this.sql`order by timestamp, id`),
     ]);
