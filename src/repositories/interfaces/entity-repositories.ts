@@ -169,7 +169,9 @@ export interface IFaqRepository extends IRepository<FaqItem> {
 }
 
 export interface ISettingsRepository {
+  /** The row WITHOUT `siteMapImage` in the Supabase store (it is 370 KB): read that with getSiteMapImage. */
   getSingleton(): Promise<CampSettings | null>;
+  getSiteMapImage(): Promise<string | null>;
   /** Full-row write, for seed and first insert only. Every other settings write uses patchSingleton (B-7). */
   saveSingleton(settings: CampSettings): Promise<CampSettings>;
   /**

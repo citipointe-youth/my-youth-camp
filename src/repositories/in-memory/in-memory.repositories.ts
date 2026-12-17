@@ -541,6 +541,10 @@ export class InMemorySettingsRepository implements ISettingsRepository {
     return this.settings ? (JSON.parse(JSON.stringify(this.settings)) as CampSettings) : null;
   }
 
+  async getSiteMapImage(): Promise<string | null> {
+    return (await this.getSingleton())?.siteMapImage ?? null;
+  }
+
   async saveSingleton(settings: CampSettings): Promise<CampSettings> {
     this.settings = JSON.parse(JSON.stringify(settings)) as CampSettings;
     await this.persistence.write(this.settings ? [this.settings] : []);

@@ -23,6 +23,7 @@ function fakeSettings(over: Partial<CampSettings> = {}): ISettingsRepository {
   };
   return {
     async init() {},
+    async getSiteMapImage() { return null; },
     async getSingleton() { return settings; },
     async saveSingleton(s: CampSettings) { return s; },
     async patchSingleton() { throw new Error('not used'); },
@@ -600,7 +601,8 @@ describe('AuthService — per-role session revocation epoch', () => {
     // ...then resolve it against a service whose settings read always throws.
     const throwing: ISettingsRepository = {
       async init() {},
-      async getSingleton(): Promise<CampSettings | null> {
+      async getSiteMapImage() { return null; },
+    async getSingleton(): Promise<CampSettings | null> {
         throw new Error('DB blip');
       },
       async saveSingleton(s: CampSettings) { return s; },

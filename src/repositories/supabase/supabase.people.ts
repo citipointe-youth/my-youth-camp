@@ -7,6 +7,7 @@
 // `people`, encrypted `*_enc` columns, and the check-in / sign-out histories hydrated
 // from CHILD TABLES (check_in_history, sign_out_history).
 import type { SqlClient, TxClient } from './client';
+import { cachedRows, isHeld } from './table-cache';
 import type { IPersonRepository, PresenceDecide, PresenceWrite } from '../interfaces/entity-repositories';
 import { withPresenceWrite } from '../interfaces/entity-repositories';
 import { NotFoundError } from '../../core/errors/app-error';
@@ -177,6 +178,21 @@ export function toPerson(
   };
 }
 
+function byPerson<T>(rows: readonly Record<string, unknown>[], to: (r: Record<string, unknown>) => T): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const r of rows) {
+    const pid = r['person_id'] as string;
+    (m.get(pid) ?? m.set(pid, []).get(pid)!).push(to(r));
+  }
+  return m;
+}
+
+// `order by last_name, first_name` as the database does it (ICU, en-US), with the id so ties never shuffle.
+const { compare } = new Intl.Collator('en-US');
+const byName = (a: Record<string, unknown>, b: Record<string, unknown>): number =>
+  compare(a['last_name'] as string, b['last_name'] as string) || compare(a['first_name'] as string, b['first_name'] as string)
+  || ((a['id'] as string) < (b['id'] as string) ? -1 : 1);
+
 export class SupabasePersonRepository implements IPersonRepository {
   constructor(private sql: SqlClient) {}
 
@@ -191,26 +207,16 @@ export class SupabasePersonRepository implements IPersonRepository {
     checkIns: Map<string, CheckInEntry[]>;
     signOuts: Map<string, SignOutEvent[]>;
   }> {
-    const checkIns = new Map<string, CheckInEntry[]>();
-    const signOuts = new Map<string, SignOutEvent[]>();
-    if (ids.length === 0) return { checkIns, signOuts };
+    if (ids.length === 0) return { checkIns: new Map(), signOuts: new Map() };
 
     // `, id` breaks timestamp ties so the order is stable (last-entry-wins depends on it).
     const ciRows = await db`
       select * from check_in_history where person_id in ${db(ids)} order by timestamp, id
     `;
-    for (const r of ciRows) {
-      const pid = r['person_id'] as string;
-      (checkIns.get(pid) ?? checkIns.set(pid, []).get(pid)!).push(toCheckInEntry(r));
-    }
     const soRows = await db`
       select * from sign_out_history where person_id in ${db(ids)} order by timestamp, id
     `;
-    for (const r of soRows) {
-      const pid = r['person_id'] as string;
-      (signOuts.get(pid) ?? signOuts.set(pid, []).get(pid)!).push(toSignOutEvent(r));
-    }
-    return { checkIns, signOuts };
+    return { checkIns: byPerson(ciRows, toCheckInEntry), signOuts: byPerson(soRows, toSignOutEvent) };
   }
 
   private async hydrate(rows: readonly Record<string, unknown>[], db: SqlClient | TxClient = this.sql): Promise<Person[]> {
@@ -224,8 +230,23 @@ export class SupabasePersonRepository implements IPersonRepository {
   // --- reads -----------------------------------------------------------------
 
   async findAll(): Promise<Person[]> {
-    const rows = await this.sql`select * from people order by last_name, first_name`;
-    return this.hydrate(rows);
+    return this.cached(() => true);
+  }
+
+  /** People matching `want` from the change-checked copies (table-cache.ts), in the database's own order. */
+  private async cached(want: (r: Record<string, unknown>) => boolean): Promise<Person[]> {
+    const [people, checkIns, signOuts] = await Promise.all([
+      cachedRows(this.sql, 'people', 'id'),
+      cachedRows(this.sql, 'check_in_history', 'person_id', this.sql`order by timestamp, id`),
+      cachedRows(this.sql, 'sign_out_history', 'person_id', this.sql`order by timestamp, id`),
+    ]);
+    const ins = byPerson(checkIns, toCheckInEntry);
+    const outs = byPerson(signOuts, toSignOutEvent);
+    return people.filter(want).sort(byName).map((r) => toPerson(
+      // toPerson hands these two objects straight to the caller; the held row must not be reachable through them.
+      { ...r, elvanto_meta: structuredClone(r['elvanto_meta']), invoice_numbers: structuredClone(r['invoice_numbers']) },
+      ins.get(r['id']) ?? [], outs.get(r['id']) ?? [],
+    ));
   }
 
   async findById(id: string): Promise<Person | null> {
@@ -235,6 +256,9 @@ export class SupabasePersonRepository implements IPersonRepository {
   }
 
   async findByChurch(churchId: string): Promise<Person[]> {
+    if (isHeld(this.sql, 'people')) {
+      return this.cached((r) => r['church_id'] === (churchId === UNALLOCATED_CHURCH_ID ? null : churchId));
+    }
     if (churchId === UNALLOCATED_CHURCH_ID) {
       return this.hydrate(await this.sql`select * from people where church_id is null order by last_name, first_name`);
     }
@@ -242,18 +266,17 @@ export class SupabasePersonRepository implements IPersonRepository {
   }
 
   async findByZone(zone: string): Promise<Person[]> {
+    if (isHeld(this.sql, 'people')) return this.cached((r) => r['zone'] === zone);
     return this.hydrate(await this.sql`select * from people where zone = ${zone} order by last_name, first_name`);
   }
 
   async search(query: string): Promise<Person[]> {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length === 0) return [];
-    const rows = await this.sql`select * from people order by last_name, first_name`;
-    const matched = rows.filter((r: Record<string, unknown>) => {
+    return this.cached((r) => {
       const full = `${r['first_name']} ${r['last_name']}`.toLowerCase();
       return terms.every((t) => full.includes(t));
     });
-    return this.hydrate(matched);
   }
 
   // --- writes ----------------------------------------------------------------

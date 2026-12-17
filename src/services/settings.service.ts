@@ -74,9 +74,9 @@ export interface SettingsServiceDeps {
 
 export function makeSettingsService(repo: ISettingsRepository, deps: SettingsServiceDeps = {}): SettingsService {
   async function get(): Promise<CampSettings> {
-    const s = await repo.getSingleton();
+    const [s, siteMapImage] = await Promise.all([repo.getSingleton(), repo.getSiteMapImage()]);
     if (!s) throw new NotFoundError('Camp settings not initialised');
-    return s;
+    return { ...s, siteMapImage };
   }
 
   /**

@@ -104,6 +104,8 @@ const UPDATE_COLS = [
   'updated_at',
 ] as const;
 
+const LEAN_COLS = ['id', 'created_at', ...UPDATE_COLS.filter((c) => c !== 'site_map_image')];
+
 const toSnake = (k: string): string => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 /**
@@ -123,13 +125,29 @@ export function patchCols(fields: Partial<CampSettings>, updatedAt: string): Rec
 }
 
 export class SupabaseSettingsRepository implements ISettingsRepository {
+  private map: { v: string; image: string } | null = null;
+
   constructor(private sql: SqlClient) {}
 
   async init(): Promise<void> {}
 
+  /** Every column but the site map image (about 370 KB): this runs every 5 minutes and on every check-in. */
   async getSingleton(): Promise<CampSettings | null> {
-    const rows = await this.sql`select * from settings where id = 'settings'`;
-    return rows[0] ? toSettings(rows[0]) : null;
+    const rows = await this.sql`select ${this.sql(LEAN_COLS)} from settings where id = 'settings'`;
+    if (!rows[0]) return null;
+    const { siteMapImage: _unread, ...s } = toSettings(rows[0]);
+    return s;
+  }
+
+  /** The site map image, downloaded again only when its md5 differs from the copy held here. */
+  async getSiteMapImage(): Promise<string | null> {
+    const [r] = await this.sql`select md5(site_map_image) as v from settings where id = 'settings'`;
+    if (!r?.['v']) return (this.map = null);
+    if (this.map?.v !== r['v']) {
+      const [m] = await this.sql`select md5(site_map_image) as v, site_map_image as image from settings where id = 'settings'`;
+      this.map = m?.['image'] ? { v: m['v'] as string, image: m['image'] as string } : null;
+    }
+    return this.map?.image ?? null;
   }
 
   async saveSingleton(settings: CampSettings): Promise<CampSettings> {
